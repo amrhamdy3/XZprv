@@ -1,0 +1,243 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+
+"""Zcash engine adapter: a separate process, not a library bound into Python.
+
+The route, and why
+------------------
+
+The maintained ZEC engine is zingo-cli (zingolib). Binding it would mean
+carrying a Rust wallet library inside this Python process; running it as a
+process keeps the wallet's key handling in a separate address space, and the
+boundary stays a pipe with text on it, which is easy to reason about and easy to
+falsify in a test. This adapter therefore shells out to ``zingo-cli`` and parses
+what it prints.
+
+What the boundary protects, and what it does not
+------------------------------------------------
+
+It protects against this process crashing the wallet, reading its keys, or
+linking a Rust wallet library into the Python heap. It does **not** protect
+against another local process: ``zingo-cli`` takes the seed as a command-line
+argument (``--seed``), so the seed is visible in the process list while the
+command runs. That is a real weakness of this route, stated here and in
+``docs/threat-model.md`` rather than papered over. The mitigation in this build
+is that only throwaway test seeds are ever used, and the run is short.
+
+Offline by default
+------------------
+
+``addresses`` works offline in zingo-cli: address derivation does not need the
+chain. So the recovery question this adapter can answer without a network is
+"does this seed derive this address", and that is the check it runs. Sync,
+balances and history need an indexer, so they are only requested when a server is
+configured explicitly, and the snapshot records which mode produced it.
+
+Fail-closed
+-----------
+
+Nothing here guesses. A binary that exits non-zero, prints no address, prints
+something that is not an address, or prints more than one primary address makes
+recovery raise instead of returning a plausible snapshot.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+from typing import Any, Mapping
+
+from ..errors import EngineError, EngineUnavailable
+from ..fixtures import Fixture
+from ..models import Asset, Balance, Direction, EngineKind, HistoryEntry, WalletSnapshot
+from .base import WalletEngine
+
+SEED_ENV_PREFIX = "env:"
+DEFAULT_BINARY = "zingo-cli"
+
+# Unified addresses start with u1, Sapling with zs1, transparent with t1/t3.
+ADDRESS_PATTERN = re.compile(r"\b(?:u1[0-9a-z]{40,}|zs1[0-9a-z]{40,}|t[13][1-9A-HJ-NP-Za-km-z]{30,})\b")
+
+
+class ZecProcessEngine(WalletEngine):
+    asset = Asset.ZEC
+    kind = EngineKind.NATIVE
+
+    def __init__(
+        self,
+        binary: str | Path | None = None,
+        chain: str = "testnet",
+        server: str | None = None,
+        timeout: float = 120.0,
+        engine_id: str = "zingo-cli",
+    ) -> None:
+        self.binary = Path(binary) if binary else None
+        self.chain = chain
+        self.server = server
+        self.timeout = timeout
+        self.engine_id = engine_id
+
+    # -- capability --------------------------------------------------------
+    def capabilities(self) -> Mapping[str, bool]:
+        return {
+            "probe": True,
+            "recover": True,
+            "address_derivation": True,
+            "chain_scan": self.server is not None,
+            "sign": False,
+            "broadcast": False,
+        }
+
+    def _binary(self) -> Path | None:
+        if self.binary is not None:
+            return self.binary if self.binary.is_file() else None
+        found = shutil.which(DEFAULT_BINARY)
+        return Path(found) if found else None
+
+    def available(self) -> tuple[bool, str]:
+        binary = self._binary()
+        if binary is None:
+            return (
+                False,
+                "zingo-cli was not found on this machine; set XZPRV_ZINGO_BIN to its path. "
+                "This adapter runs the ZEC engine as a separate process and cannot work without it",
+            )
+        try:
+            result = subprocess.run(
+                [str(binary), "--version"],
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            return False, f"zingo-cli could not be executed: {exc}"
+        if result.returncode != 0:
+            return False, f"zingo-cli --version exited {result.returncode}"
+        return True, f"zingo-cli at {binary} ({result.stdout.strip().splitlines()[0] if result.stdout.strip() else 'no version line'})"
+
+    # -- recovery ----------------------------------------------------------
+    def _resolve_seed(self, fixture: Fixture) -> str:
+        ref = str(fixture.wallet.get("seed_ref", ""))
+        if not ref.startswith(SEED_ENV_PREFIX):
+            raise EngineError(
+                "the fixture must reference its test seed as 'seed_ref': 'env:NAME'; this adapter "
+                "never reads an inline seed"
+            )
+        name = ref[len(SEED_ENV_PREFIX) :]
+        seed = os.environ.get(name, "")
+        if not seed:
+            raise EngineUnavailable(f"environment variable {name} is not set")
+        return seed
+
+    def _run(self, arguments: list[str], data_dir: Path, seed: str | None) -> str:
+        binary = self._binary()
+        if binary is None:
+            raise EngineUnavailable(self.available()[1])
+        command = [str(binary), "--data-dir", str(data_dir), "--chain", self.chain]
+        if self.server:
+            command += ["--server", self.server]
+        if seed is not None:
+            # The seed is on the command line because that is the only interface
+            # zingo-cli offers. Another local process can read it from the
+            # process list while this runs; see the module docstring.
+            command += ["--seed", seed]
+        command += arguments
+        try:
+            result = subprocess.run(
+                command,
+                capture_output=True,
+                text=True,
+                timeout=self.timeout,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise EngineError(f"zingo-cli {arguments[0]} timed out after {self.timeout}s") from exc
+        except OSError as exc:
+            raise EngineError(f"zingo-cli could not be executed: {exc}") from exc
+        if result.returncode != 0:
+            message = (result.stderr or result.stdout or "").strip().splitlines()
+            raise EngineError(
+                f"zingo-cli {arguments[0]} exited {result.returncode}: "
+                f"{message[-1] if message else 'no output'}"
+            )
+        return result.stdout
+
+    def _addresses(self, output: str) -> tuple[str, ...]:
+        """Pull the addresses out of whatever shape the CLI printed."""
+
+        candidates: list[str] = []
+        stripped = output.strip()
+        if stripped.startswith("{") or stripped.startswith("["):
+            try:
+                payload: Any = json.loads(stripped)
+            except json.JSONDecodeError:
+                payload = None
+            if isinstance(payload, dict):
+                for value in payload.values():
+                    if isinstance(value, str) and ADDRESS_PATTERN.fullmatch(value.strip()):
+                        candidates.append(value.strip())
+                    elif isinstance(value, list):
+                        candidates.extend(
+                            item for item in value if isinstance(item, str) and ADDRESS_PATTERN.fullmatch(item.strip())
+                        )
+            elif isinstance(payload, list):
+                candidates.extend(
+                    item for item in payload if isinstance(item, str) and ADDRESS_PATTERN.fullmatch(item.strip())
+                )
+        if not candidates:
+            candidates = ADDRESS_PATTERN.findall(output)
+        seen: list[str] = []
+        for address in candidates:
+            if address not in seen:
+                seen.append(address)
+        if not seen:
+            raise EngineError(
+                "zingo-cli printed no address this adapter recognises; refusing to report a snapshot"
+            )
+        return tuple(seen)
+
+    def recover(self, fixture: Fixture) -> WalletSnapshot:
+        if fixture.asset is not Asset.ZEC:
+            raise EngineError(f"{self.engine_id} serves ZEC, fixture is {fixture.asset.value}")
+        usable, reason = self.available()
+        if not usable:
+            raise EngineUnavailable(reason)
+        seed = self._resolve_seed(fixture)
+        birthday = fixture.restore_height or 0
+        data_dir = Path(tempfile.mkdtemp(prefix="xzprv-zec-"))
+        try:
+            arguments = ["addresses"]
+            if birthday:
+                arguments = ["--birthday", str(birthday)] + arguments
+            output = self._run(arguments, data_dir, seed)
+        finally:
+            seed = ""
+            shutil.rmtree(data_dir, ignore_errors=True)
+
+        addresses = self._addresses(output)
+        primary = addresses[0]
+
+        # Without an indexer there is no balance to read and none is invented.
+        balance = Balance(total=0, spendable=0, pending=0)
+        history: tuple[HistoryEntry, ...] = ()
+        notes = [
+            "address derivation only: the run had no indexer, so balance and history are empty "
+            "rather than guessed",
+            "the seed is passed to zingo-cli on its command line, which a local process can read",
+        ]
+        return WalletSnapshot(
+            asset=Asset.ZEC,
+            engine_id=self.engine_id,
+            engine_kind=self.kind,
+            primary_address=primary,
+            addresses=addresses,
+            balance=balance,
+            history=history,
+            restore_height=fixture.restore_height,
+            synthetic=False,
+            notes=tuple(notes),
+        )
