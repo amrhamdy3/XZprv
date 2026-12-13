@@ -41,6 +41,19 @@ class LiveXmrRecoveryTests(unittest.TestCase):
         self.assertTrue(control["behaved"], control)
         self.assertIn("balance_total_matches", control["failed_checks"])
 
+    def test_the_run_spent_and_verified_change_against_the_chain(self):
+        spend = self.report["spend"]
+        self.assertTrue(spend["precondition_engine_unlocked_equals_chain_sum"], spend)
+        self.assertTrue(spend["chain_amounts_visible"], spend)
+        self.assertGreater(spend["fee_piconero"], 0)
+        self.assertGreater(spend["change_piconero"], 0)
+        self.assertTrue(spend["change_confirmed"], spend)
+        # The engine reports a spend as one outgoing row and does not surface the
+        # change as its own history row; that is why change is checked through
+        # the balance here.
+        self.assertEqual(self.report["expected"]["out_rows"], 1)
+        self.assertEqual(self.report["expected"]["change_rows"], 0)
+
     def test_no_wallet_state_was_left_behind(self):
         self.assertEqual(self.report["workdir"], "deleted")
         self.assertNotIn(xmr_testnet.SEED_ENV, os.environ)
