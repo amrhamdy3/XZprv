@@ -1,0 +1,125 @@
+# Threat model
+
+This file is the honest version of "who could hurt this wallet, and what this
+code does about it". It is written against the code that exists today, not
+against the wallet this project intends to become.
+
+## What is being protected
+
+| asset | where it lives | why it matters |
+| --- | --- | --- |
+| seed (mnemonic) | only inside the engine boundary: an environment variable the adapter reads, the wallet file the engine creates, and process memory | anyone with it owns the funds, forever, on every address derived from it |
+| spend key | derived inside the engine from the seed; never returned by any adapter method | same as the seed |
+| view key | derived inside the engine; used to read history; not exposed by the current adapters | discloses every payment and balance to whoever holds it |
+| funds | not present in this build (test-only, no mainnet, no real coins) | the property that makes this milestone safe to get wrong |
+| evidence and logs | `evidence/*.json`, `docs/`, console output | they travel, get pasted into chats and issues, and are read by people who should not learn a seed |
+
+## Who the attacker is
+
+1. **A malicious local process.** Anything else running as the same user: a
+   rogue script, a compromised editor extension, a second terminal. It can read
+   world-readable files, attach to the environment of processes it starts, and
+   speak to any loopback port that is listening.
+2. **A tampered engine or RPC.** A `monerod`/`monero-wallet-rpc` binary that is
+   not the one this project pinned, or something else answering on the wallet
+   RPC port and replying with plausible but wrong numbers.
+3. **A hostile fixture or config.** A fixture file, or a command line, crafted
+   so that the harness "passes" against wrong expectations, or so that a secret
+   ends up inside a file that gets committed.
+4. **Supply-chain tampering.** A dependency, a wheel, or a downloaded binary
+   that is not what it claims to be.
+5. **Shoulder-surfing and leakage through output.** Seeds, keys or addresses
+   appearing on screen, in a log file, in an exception traceback, in a JSON
+   evidence file, or in a commit.
+6. **A compromised machine.** Root, a kernel attacker, a keylogger, a
+   hypervisor. Nothing in this repository defends against this, and the next
+   section says so in the same breath as what it does defend.
+
+## Trust boundaries as they exist in the code
+
+```
+ fixture JSON  --(validated, no secrets allowed)-->  acceptance harness
+                                                        |
+                                                        |  WalletEngine interface
+                                                        v
+                                              engine adapter (xzprv/engines)
+                                                        |
+                                    env var seed  <-----+
+                                                        |
+                                                        v
+                                          monero-wallet-rpc on 127.0.0.1
+                                                        |
+                                                        v
+                                        monerod --offline (no peers) on 127.0.0.1
+```
+
+- **Harness ↔ adapter.** The adapter is the only place a seed is allowed to
+  exist. `MoneroWalletRpcEngine.recover` resolves `env:NAME` only, refuses any
+  other `seed_ref`, never returns the seed, never logs it, and deletes the
+  throwaway wallet file before returning. The snapshot it returns carries
+  addresses, balances and history: no key material.
+- **Adapter ↔ wallet RPC.** Loopback only, and the adapter refuses a non-loopback
+  endpoint. The wallet RPC is started with `--disable-rpc-login` for the
+  throwaway test wallet, which is acceptable only because it is bound to
+  loopback and short-lived; a real deployment would need authentication here and
+  this file says so rather than implying it is solved.
+- **Chain ↔ world.** `monerod` runs with `--offline` and `--no-igd`, on random
+  loopback ports, with `--hide-my-port`. There are no peers and no route to any
+  public network. `--regtest` additionally means no public chain at all.
+- **UI process.** The console never receives a seed. It starts the same live
+  module the CLI uses, in a worker thread, and reads a JSON report. The seed
+  lives in the child process's environment for the length of the run.
+- **Files that leave the machine.** Evidence JSON and docs contain addresses,
+  txids, amounts and timings. They never contain a seed, a key, or a wallet
+  password. Fixtures are validated for secret-shaped keys before they load.
+
+## Layers this build can actually implement
+
+Each layer is real only if a test proves it. The test named here is the one that
+must fail when the layer is removed.
+
+| layer | what it prevents | test |
+| --- | --- | --- |
+| seed never leaves the engine boundary | a seed reaching the UI, a snapshot, an evidence file or a log | `tests/test_no_network_or_secrets.py` scans the package, the tests, the docs and the evidence for seed-shaped material and forbidden keys; the engine adapter has no method that returns a seed |
+| fixtures cannot carry secrets | a fixture committing a seed, spend key or view key | `xzprv.fixtures._find_forbidden_keys` rejects them at load time, covered by `tests/test_fixtures.py` |
+| no network unless explicitly enabled | a quiet call out to a public node or an analytics endpoint | `tests/test_no_network_or_secrets.py` fails on outbound URLs and non-loopback hosts in the package; the live modules bind loopback only and run the daemon `--offline` |
+| fail-closed on unexpected engine or RPC responses | a wallet RPC that answers with the wrong nettype, a chain below the RingCT fork, a malformed transfer list | the live modules assert `nettype == "fakechain"` and hard-fork version before spending, and the engine raises rather than guessing; `tests/test_native_adapters.py` covers the adapter's error paths |
+| strict address and amount validation | a payment to a mistyped or hostile address, a fractional amount | addresses and amounts are validated by the engine and by `xzprv.models` (amounts are integers in atomic units, addresses must be non-empty and consistent with the declared set) |
+| pinned dependencies and binaries | supply-chain substitution | `pyproject.toml` declares no runtime dependencies; the Monero binaries are pinned by version and SHA256 in `docs/status.md` and re-checked before a live run |
+| `make security` | any of the above silently regressing | runs the secret scan, the boundary tests and the full unit suite in one command |
+
+## What hardening cannot be done in a Python process
+
+These are stated because claiming them would be a lie:
+
+- **Memory zeroization.** Python cannot guarantee that a seed is erased from
+  memory. Strings are immutable and copied freely; the interpreter, the garbage
+  collector, and the OS may keep copies in swap or in a core dump. The adapters
+  clear the variable and drop the reference, which lowers exposure and proves
+  nothing about what remains in RAM.
+- **Side channels.** Timing, cache and power analysis are out of reach here.
+  The engine's constant-time behaviour is Monero's, not this project's.
+- **A compromised OS or hypervisor.** Root, a keylogger, a malicious kernel, or a
+  hostile VM reads the seed no matter what this code does.
+- **The wallet RPC as a trust boundary.** In this test build it is
+  unauthenticated on loopback. A local process that can reach that port while a
+  run is live can talk to it. The mitigation here is that the port is random,
+  the wallet is throwaway, and the run is short; that is not authentication.
+- **A malicious engine binary.** If the pinned `monero-wallet-rpc` is replaced by
+  something that reports a false balance, this project detects it only when the
+  chain disagrees. Pinning plus hash checking narrows that window; it does not
+  close it.
+
+## What this raises and what it does not
+
+The layers above make the obvious failures loud: a seed cannot be committed
+through a fixture, a snapshot cannot carry key material, a run cannot quietly
+reach the internet, and a chain that is not what the run expects stops the run
+instead of producing a green tick. That is a higher bar than a prototype that
+does none of it.
+
+It does not make the wallet hack-proof. It does not protect funds on a machine
+an attacker already controls, it does not make Python's memory handling safe for
+secrets, and it does not replace an audit. Anyone reading this should treat the
+project as a test prototype that keeps its boundaries honestly, not as a wallet
+that is safe to hold real money.
