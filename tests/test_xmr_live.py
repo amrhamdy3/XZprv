@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+
 """Opt-in live check: native XMR recovery against a throwaway local chain.
 
 Skipped unless ``XZPRV_MONERO_BIN`` points at a directory holding the official
