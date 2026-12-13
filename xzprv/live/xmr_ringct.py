@@ -537,6 +537,8 @@ def build_fixture(
     spend_height: int,
     offset: int = 0,
     extra_incoming: list[tuple[str, int, int]] | None = None,
+    extra_addresses: list[str] | None = None,
+    address_balances: list[tuple[str, int, int]] | None = None,
 ):
     """A fixture whose expectations come from the chain, with amounts hidden.
 
@@ -623,10 +625,25 @@ def build_fixture(
         },
         "expected": {
             "primary_address": address,
-            "addresses": [address],
+            "addresses": [address, *(extra_addresses or [])],
             "balance": {"total": total, "spendable": spendable, "pending": total - spendable},
             "history": history,
             "reconciliation_rule": None,
+            **(
+                {
+                    "address_balances": [
+                        {
+                            "address": addr,
+                            "total": total_here,
+                            "spendable": spendable_here,
+                            "pending": total_here - spendable_here,
+                        }
+                        for addr, total_here, spendable_here in address_balances
+                    ]
+                }
+                if address_balances
+                else {}
+            ),
         },
         "notes": [
             "amounts on this chain are hidden by RingCT: the fixture's numbers come from emission, "
