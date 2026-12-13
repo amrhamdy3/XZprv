@@ -1,83 +1,92 @@
 # XZprv
 
-XZprv is a self-custody wallet project for Monero (XMR) and Zcash (ZEC), with a
-Python application layer and native wallet engines behind it.
+XZprv is a self-custody wallet project for Monero (XMR) and Zcash (ZEC): a
+Python application layer with native wallet engines behind it.
 
-This repository currently contains the **first milestone**: the Python scaffold
-and a synthetic, offline recovery acceptance harness. It holds no wallet engine,
-no key material and no chain access yet.
+This repository is the **test prototype**. It answers one question: does a
+wallet restore return what the chain actually says it should? It is not a
+wallet, it holds no funds, and it cannot send anything to a public network.
 
-## What is here
+Read [docs/security-model.md](docs/security-model.md) before anything else. It
+states what is proven, what is not, and the boundaries the code keeps.
 
-```
-xzprv/
-  models.py            integer-only amounts, balance, history rows, snapshots
-  fixtures.py          fixture loading and safety validation
-  acceptance.py        the recovery acceptance harness and its CLI
-  engines/
-    base.py            the engine boundary (keys and signing live behind it)
-    mock.py            synthetic fixture engine, always labelled as mock
-    xmr_rpc.py         monero-wallet-rpc: recovery from a seed in a throwaway wallet
-    zec_native.py      librustzcash adapter: reports unavailable, never fakes data
-    registry.py        which engines this build knows about
-  live/xmr_testnet.py  throwaway local testnet chain, mining, chain-derived fixture
-  ui/                  the test console (GTK 3), clearly marked test-only
-tests/                 48 tests, including the harness's own failure modes
-docs/                  architecture, acceptance plan, current status
-```
+## What works today
+
+| area | state |
+| --- | --- |
+| recovery acceptance harness | working, 18 named checks, each with a stated meaning (`xzprv checks`) |
+| native XMR recovery | **proven** on a throwaway local testnet chain: address, balance, split and every history row, including a real spend |
+| native ZEC recovery | **not integrated**: the adapter reports unavailable with a reason; the engine choice is an open decision |
+| graphical console | working (GTK 3), clearly marked test-only |
+| signing, broadcasting, mainnet | **absent by design** |
 
 ## Run it
 
 ```sh
-make test        # unit tests, no network, no wallet (live tests skip)
-make acceptance  # acceptance report for every known engine
-make live-xmr    # native XMR recovery on a throwaway local testnet chain
-make ui          # the test console window
+python3 -m xzprv checks                 # what each acceptance check proves
+python3 -m xzprv acceptance             # run the harness over every known engine
+python3 -m xzprv acceptance --only-mock # synthetic engines only, no wallet needed
+python3 -m xzprv ui                     # the test console
+make test                               # 56 tests, no wallet, no network
 ```
 
-`make live-xmr` and the live test need the official Monero binaries:
+The live check needs the official Monero binaries and is opt-in:
 
 ```sh
-XZPRV_MONERO_BIN=/path/to/monero-x86_64-linux-gnu-v0.18.5.5 make live-xmr
+XZPRV_MONERO_BIN=/path/to/monero-x86_64-linux-gnu-v0.18.5.5 python3 -m xzprv live-xmr
 ```
 
-Requires Python 3.10 or newer. The harness and the tests need nothing else. The
-UI needs GTK 3 through PyGObject (`python3-gi`), which is how it runs here.
+It starts `monerod --testnet --offline` on random loopback ports, mines a
+throwaway wallet, spends from it to a second throwaway wallet, then asks the
+official `monero-wallet-rpc` to restore the first wallet from its seed and
+compares the result against values read from the chain.
 
-## The rule this milestone is built around
+Requires Python 3.10 or newer. The harness needs nothing else; the console needs
+GTK 3 through PyGObject.
+
+## Layout
+
+```
+xzprv/
+  cli.py             one entry point: checks, acceptance, live-xmr, ui
+  models.py          integer-only atomic amounts, balances, history rows, snapshots
+  fixtures.py        fixture loading and safety validation
+  acceptance.py      the harness, its named checks and the check catalogue
+  engines/
+    base.py          the engine boundary: keys and signing live behind it
+    mock.py          synthetic engine, always labelled as mock
+    xmr_rpc.py       monero-wallet-rpc adapter: restore, scan, read, clean up
+    zec_native.py    librustzcash adapter: reports unavailable, never fakes data
+  live/xmr_testnet.py  throwaway local chain: mine, spend, read chain facts
+  ui/app.py          the test console
+docs/                architecture, acceptance plan, security model, status
+tests/               56 tests, including the harness's own failure modes
+```
+
+## The rule this build is built around
 
 A restore is not accepted because the same address appeared. It is accepted when
 the recovered wallet returns the expected balance and the expected history,
-including the change outputs from earlier spends. That rule came out of the
+including the change outputs from earlier spends. That rule came out of a
 13 Dec 2026 finding on Cake v6.6.1, whose restore path calls `newAccount` with
 `useInternal` true and still carries a warning about importing a Zashi wallet.
 
-The harness therefore checks, for every engine and fixture: address set,
-balance total and split, every history row, the presence and identity of change
-outputs, balance-from-history reconciliation when the fixture declares a rule,
-and repeatability of the recovery.
+Every expected value in the live check comes from the chain, not from the wallet
+under test: coinbase outputs read through the daemon, the spend transaction's
+fee and its change, and the 60-block lock rule.
 
 ## What a passing run does not mean
 
 A mock pass exercises the models, the harness and the reporting path. It is not
-evidence that XMR or ZEC recovery works. Both native adapters report themselves
-unavailable today, and the harness prints that as `UNAVAILABLE`, not as a pass.
-
-## Safety stance for this stage
-
-- No mainnet, no real funds, no signing, no broadcasting.
-- No cryptography in this repository: no key derivation, no address encoding, no
-  transaction building.
-- No secret material in fixtures. A fixture may reference a seed, never contain
-  one, and a non-synthetic fixture is rejected at load time.
-- No network calls in the harness; a test blocks `socket.connect` and asserts the
-  suite still passes.
-- The Monero adapter refuses any non-loopback RPC host, because the wallet RPC
-  holds spending authority.
+evidence that XMR or ZEC recovery works. A native XMR pass is evidence for the
+case it ran: a throwaway local chain, with amounts visible because the chain is
+young, and change verified through the balance because the engine does not
+report change as a history row. It is not evidence of production readiness.
 
 ## ملخص بالعربي
 
-المحتوى الحالي هو أول مرحلة: هيكل بايثون + اختبار استرداد شغّال على بيانات
-اصطناعية فقط. مفيش محرك محفظة حقيقي، ولا مفاتيح، ولا شبكة. نجاح الاختبار
-بأدوات المحاكاة معناه إن الهيكل والاختبارات سليمة، مش إن الاسترداد الحقيقي
-بيشتغل. تفاصيل الخطة والمرحلة الجاية في `docs/acceptance-plan.md`.
+المشروع ده نسخة اختبار لمحفظة XZprv: بيقيس حاجة واحدة بدقة، هل استرداد المحفظة
+بيرجّع نفس العنوان والرصيد والسجل اللي الشبكة بتقوله. استرداد XMR اتأكد بمحرك
+Monero الرسمي على شبكة اختبار محلية معزولة، بما فيها عملية صرف حقيقية ومخرجات
+الباقي. ZEC لسه مش متوصل بأي محرك. مفيش أموال حقيقية، ولا شبكة عامة، ولا توقيع،
+ولا إرسال. الحدود والتفاصيل في `docs/security-model.md`.
