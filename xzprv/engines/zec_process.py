@@ -59,9 +59,18 @@ from .base import WalletEngine
 
 SEED_ENV_PREFIX = "env:"
 DEFAULT_BINARY = "zingo-cli"
+BINARY_ENV = "XZPRV_ZINGO_BIN"
 
-# Unified addresses start with u1, Sapling with zs1, transparent with t1/t3.
-ADDRESS_PATTERN = re.compile(r"\b(?:u1[0-9a-z]{40,}|zs1[0-9a-z]{40,}|t[13][1-9A-HJ-NP-Za-km-z]{30,})\b")
+# Mainnet unified addresses start with u1, testnet ones with utest1; Sapling
+# with zs1 / ztestsapling1; transparent with t1, t2, t3, tm or tex. The testnet
+# forms matter here: this build defaults to --chain testnet, so a mainnet-only
+# pattern would reject the addresses the engine actually prints.
+ADDRESS_PATTERN = re.compile(
+    r"\b(?:u1[0-9a-z]{40,}|utest1[0-9a-z]{40,}"
+    r"|zs1[0-9a-z]{40,}|ztestsapling1[0-9a-z]{40,}"
+    r"|t[123][1-9A-HJ-NP-Za-km-z]{30,}|tm[1-9A-HJ-NP-Za-km-z]{30,}"
+    r"|tex[1-9A-HJ-NP-Za-km-z]{30,})\b"
+)
 
 
 class ZecProcessEngine(WalletEngine):
@@ -96,6 +105,10 @@ class ZecProcessEngine(WalletEngine):
     def _binary(self) -> Path | None:
         if self.binary is not None:
             return self.binary if self.binary.is_file() else None
+        configured = os.environ.get(BINARY_ENV, "").strip()
+        if configured:
+            path = Path(configured)
+            return path if path.is_file() else None
         found = shutil.which(DEFAULT_BINARY)
         return Path(found) if found else None
 
