@@ -54,8 +54,9 @@ class XmrRpcAdapterTests(unittest.TestCase):
 
     def test_fixture_seed_reference_must_be_an_environment_name(self):
         engine = MoneroWalletRpcEngine(port=1, timeout=1.0)
+        fixture = _fixture_with_seed_ref("an-inline-seed-nobody-should-store")
         with self.assertRaises(EngineUnavailable) as caught:
-            engine.recover(load_fixture(FIXTURE_DIR / "xmr-synthetic-0001.json"))
+            engine.recover(fixture)
         self.assertIn("env:", str(caught.exception))
 
     def test_missing_seed_variable_is_unavailable_not_a_pass(self):
