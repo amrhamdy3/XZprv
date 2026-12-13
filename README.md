@@ -10,6 +10,13 @@ wallet, it holds no funds, and it cannot send anything to a public network.
 Read [docs/security-model.md](docs/security-model.md) before anything else. It
 states what is proven, what is not, and the boundaries the code keeps.
 
+## In development (not yet published)
+
+A hybrid post-quantum prototype (X25519 with ML-KEM, Ed25519 with ML-DSA) and its
+benchmark are being built in a separate private repository while they are
+unfinished. They are not part of this repository and are not published yet.
+Nothing in this repository depends on them, and no claim here rests on them.
+
 ## Ownership and licence
 
 XZprv is Amr Hamdy's project. All rights in this repository and in the software
