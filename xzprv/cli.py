@@ -7,6 +7,9 @@ One entry point, three jobs, each of which is also importable:
 * ``live-xmr``   build a throwaway local Monero testnet chain, spend on it, and
                  check that the official engine recovers the wallet the chain
                  describes;
+* ``live-ringct`` the same check on a local chain where RingCT is active, so the
+                 amounts are hidden and the change has to be proven by spending
+                 it;
 * ``ui``         open the test console.
 
 Nothing here touches a public network, real funds or a real wallet. See
@@ -20,7 +23,7 @@ import sys
 from typing import Sequence
 
 from . import acceptance
-from .live import xmr_testnet
+from .live import xmr_ringct, xmr_testnet
 
 
 def _add_common(parser: argparse.ArgumentParser) -> None:
@@ -62,6 +65,23 @@ def build_parser() -> argparse.ArgumentParser:
     live.add_argument("--json-out", default=None, help="write the full report here")
     live.add_argument("--keep", action="store_true", help="keep the throwaway data directory")
 
+    hidden = subparsers.add_parser(
+        "live-ringct",
+        help="recover a wallet on a local chain with RingCT active (hidden amounts)",
+    )
+    hidden.add_argument(
+        "--monero-bin",
+        default=None,
+        help=(
+            "directory holding monerod and monero-wallet-rpc (default: $XZPRV_MONERO_BIN); "
+            "the wallet must be v0.18.1.0, see docs/status.md"
+        ),
+    )
+    hidden.add_argument("--blocks", type=int, default=70, help="blocks to mine to the wallet under test")
+    hidden.add_argument("--decoy-blocks", type=int, default=40, help="blocks mined to a second wallet, for ring decoys")
+    hidden.add_argument("--json-out", default=None, help="write the full report here")
+    hidden.add_argument("--keep", action="store_true", help="keep the throwaway data directory")
+
     ui = subparsers.add_parser("ui", help="open the test console (GTK 3)")
     ui.add_argument("--auto", action="store_true", help="walk the states, then quit")
     ui.add_argument("--live", action="store_true", help="tick the local testnet box at start")
@@ -100,6 +120,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.keep:
             forwarded.append("--keep")
         return xmr_testnet.main(forwarded)
+
+    if args.command == "live-ringct":
+        forwarded = []
+        binary = args.monero_bin or ""
+        if binary:
+            forwarded += ["--monero-bin", binary]
+        forwarded += ["--blocks", str(args.blocks), "--decoy-blocks", str(args.decoy_blocks)]
+        if args.json_out:
+            forwarded += ["--json-out", args.json_out]
+        if args.keep:
+            forwarded.append("--keep")
+        return xmr_ringct.main(forwarded)
 
     if args.command == "ui":
         from .ui.app import main as ui_main
