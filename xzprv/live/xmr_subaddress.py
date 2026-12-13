@@ -50,6 +50,7 @@ from typing import Any
 from ..acceptance import FAIL, PASS, run_acceptance
 from ..engines.xmr_rpc import MoneroWalletRpcEngine
 from ..errors import XzprvError
+from ..exposure import Severity, assess_receipt, summarise
 from ..live.xmr_ringct import (
     SEED_ENV,
     RingCtChain,
@@ -198,6 +199,12 @@ def run(
         chain.open_wallet("decoy")
         transfer = chain.transfer(created[0]["address"], amount)
         txid = str(transfer.get("tx_hash", ""))
+        # The disclosure check, on real events: the first payment goes to a
+        # fresh derived address, the second deliberately reuses it.
+        fresh = assess_receipt(created[0]["address"], previous_receipts=[address])
+        reuse = assess_receipt(created[0]["address"], previous_receipts=[address, created[0]["address"]])
+        second = chain.transfer(created[0]["address"], amount)
+        second_txid = str(second.get("tx_hash", ""))
         chain.open_wallet("miner")
         chain.mine(address, blocks_after_spend)
         chain.refresh()
@@ -207,6 +214,11 @@ def run(
         tip_after = chain.tip()
         emission = chain.emission(list(range(first_height, tip_after + 1)))
         tx = chain.tx_facts(txid)
+        second_tx = chain.tx_facts(second_txid)
+        report["exposure"] = {
+            "fresh_receipt": summarise(fresh),
+            "reused_receipt": summarise(reuse),
+        }
         before = wallet_view(chain)
         before_incoming = incoming_by_subaddress(chain)
         report["wallet_before_restore"] = before
@@ -267,6 +279,12 @@ def run(
             "unlocked_by_index": {i: after["unlocked_by_index"].get(i, 0) for i in recoverable},
         }
         report["checks"] = compare_views(recoverable_before, recoverable_after, funded_index=funded)
+        report["checks"]["reuse_warning_fires_on_a_real_second_payment"] = (
+            reuse[0].severity is Severity.WARNING and reuse[0].kind == "address_reuse"
+        )
+        report["checks"]["a_fresh_receipt_is_not_warned_about"] = (
+            fresh[0].severity is Severity.INFO and fresh[0].kind == "fresh_address"
+        )
         report["checks"]["unused_subaddresses_are_not_invented"] = all(
             before["addresses"][index] not in after["addresses"].values() for index in unused
         )
@@ -307,7 +325,7 @@ def run(
             fee=0,
             spend_txid="",
             spend_height=0,
-            extra_incoming=[(txid, amount, tx.height)],
+            extra_incoming=[(txid, amount, tx.height), (second_txid, amount, second_tx.height)],
             extra_addresses=extra,
             address_balances=per_address,
         )
