@@ -109,6 +109,18 @@ class HistoryEntry:
 
 
 @dataclass(frozen=True)
+class AddressBalance:
+    """The balance an engine reports behind one address."""
+
+    address: str
+    balance: Balance
+
+    def __post_init__(self) -> None:
+        if not self.address:
+            raise ModelError("address must not be empty")
+
+
+@dataclass(frozen=True)
 class ExpectedWallet:
     """What a recovered wallet must produce, as declared by a fixture."""
 
@@ -117,6 +129,7 @@ class ExpectedWallet:
     balance: Balance
     history: tuple[HistoryEntry, ...]
     reconciliation_rule: str | None = None
+    address_balances: tuple[AddressBalance, ...] = ()
 
     def __post_init__(self) -> None:
         if not self.primary_address:
@@ -127,6 +140,9 @@ class ExpectedWallet:
             raise ModelError("primary_address must appear in addresses")
         if self.reconciliation_rule not in (None, "in_minus_out"):
             raise ModelError(f"unknown reconciliation_rule {self.reconciliation_rule!r}")
+        for item in self.address_balances:
+            if item.address not in self.addresses:
+                raise ModelError(f"address_balances names {item.address!r}, which is not in addresses")
 
 
 @dataclass(frozen=True)
@@ -143,3 +159,4 @@ class WalletSnapshot:
     restore_height: int | None = None
     synthetic: bool = False
     notes: tuple[str, ...] = ()
+    address_balances: tuple[AddressBalance, ...] = ()
