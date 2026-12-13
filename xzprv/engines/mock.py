@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+
 """Synthetic fixture engine.
 
 This adapter replays the values a fixture declares. It exists so the acceptance
