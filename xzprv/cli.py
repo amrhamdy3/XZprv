@@ -63,9 +63,11 @@ def build_parser() -> argparse.ArgumentParser:
     live.add_argument("--keep", action="store_true", help="keep the throwaway data directory")
 
     ui = subparsers.add_parser("ui", help="open the test console (GTK 3)")
-    ui.add_argument("--screenshot-dir", default=None, help="capture PNGs of each state here")
     ui.add_argument("--auto", action="store_true", help="walk the states, then quit")
     ui.add_argument("--live", action="store_true", help="tick the local testnet box at start")
+    ui.add_argument(
+        "--only-live", action="store_true", help="run only the local testnet state, then quit"
+    )
 
     return parser
 
@@ -103,12 +105,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         from .ui.app import main as ui_main
 
         forwarded = []
-        if args.screenshot_dir:
-            forwarded += ["--screenshot-dir", args.screenshot_dir]
         if args.auto:
             forwarded.append("--auto")
         if args.live:
             forwarded.append("--live")
+        if args.only_live:
+            forwarded.append("--only-live")
         return ui_main(forwarded)
 
     parser.error(f"unknown command {args.command!r}")
