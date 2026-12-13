@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+
 """XZprv Wallet - application layer scaffold.
 
 This package holds the parts of the wallet that are safe to write in Python:
