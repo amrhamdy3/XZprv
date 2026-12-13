@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+
 """Wallet engine adapters.
 
 Every adapter states its kind (MOCK or NATIVE) and what it can actually do
