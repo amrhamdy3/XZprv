@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+
 """Recovery acceptance harness.
 
 The rule this harness encodes, from the 13 Dec 2026 finding on Cake v6.6.1:
