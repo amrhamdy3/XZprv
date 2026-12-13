@@ -134,6 +134,35 @@ def run_checks(fixture: Fixture, snapshot: WalletSnapshot) -> list[Check]:
         )
     )
 
+    expected_by_address = {item.address: item.balance for item in expected.address_balances}
+    got_by_address = {item.address: item.balance for item in snapshot.address_balances}
+    if not expected_by_address:
+        checks.append(
+            Check(
+                "address_balances_match",
+                True,
+                "not applicable: the fixture declares no per-address balances",
+            )
+        )
+    else:
+        disagree = [
+            address
+            for address, want in expected_by_address.items()
+            if address not in got_by_address
+            or (got_by_address[address].total, got_by_address[address].spendable)
+            != (want.total, want.spendable)
+        ]
+        checks.append(
+            Check(
+                "address_balances_match",
+                not disagree,
+                f"all {len(expected_by_address)} declared addresses match on total and spendable"
+                if not disagree
+                else f"{len(disagree)} of {len(expected_by_address)} declared addresses disagree: "
+                + ", ".join(sorted(disagree)[:3]),
+            )
+        )
+
     checks.append(
         Check(
             "balance_total_matches",
@@ -352,6 +381,7 @@ CHECK_CATALOGUE: dict[str, str] = {
     "address_set_matches": "the recovered address set equals the expected set",
     "primary_address_listed": "the primary address appears in the recovered address list",
     "addresses_unique": "the recovered address list repeats nothing",
+    "address_balances_match": "the balance behind each declared address matches, when the fixture declares per-address balances",
     "balance_total_matches": "the recovered total equals the expected total, in atomic units",
     "balance_split_matches": "the recovered spendable and pending split equals the expected split",
     "balance_split_adds_up": "spendable plus pending equals the total the engine reported",
