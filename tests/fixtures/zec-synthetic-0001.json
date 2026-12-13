@@ -12,7 +12,7 @@
   },
   "wallet": {
     "scenario": "recover a wallet with a shielded receipt, a transparent receipt and a change note",
-    "seed_ref": "synthetic-seed-0002",
+    "seed_ref": "env:XZPRV_ZEC_TEST_SEED",
     "wallet_file_ref": "synthetic-wallet-file-0002",
     "restore_height": 3400000
   },
