@@ -536,6 +536,7 @@ def build_fixture(
     spend_txid: str,
     spend_height: int,
     offset: int = 0,
+    extra_incoming: list[tuple[str, int, int]] | None = None,
 ):
     """A fixture whose expectations come from the chain, with amounts hidden.
 
@@ -557,23 +558,41 @@ def build_fixture(
                 "label": "",
             }
         )
-    history.append(
-        {
-            "txid": spend_txid,
-            "direction": Direction.OUT.value,
-            "amount": sent,
-            "confirmations": tip - spend_height + 1,
-            "height": spend_height,
-            "is_change": False,
-            "label": "",
-        }
-    )
+    if spend_txid:
+        history.append(
+            {
+                "txid": spend_txid,
+                "direction": Direction.OUT.value,
+                "amount": sent,
+                "confirmations": tip - spend_height + 1,
+                "height": spend_height,
+                "is_change": False,
+                "label": "",
+            }
+        )
     history.sort(key=lambda row: (row["height"], row["txid"], row["direction"], row["amount"]))
 
-    total = emission.total - sent - fee + offset
+    received = 0
+    for txid, amount, height in extra_incoming or []:
+        history.append(
+            {
+                "txid": txid,
+                "direction": Direction.IN.value,
+                "amount": int(amount),
+                "confirmations": tip - int(height) + 1,
+                "height": int(height),
+                "is_change": False,
+                "label": "",
+            }
+        )
+        received += int(amount)
+    if extra_incoming:
+        history.sort(key=lambda row: (row["height"], row["txid"], row["direction"], row["amount"]))
+
+    total = emission.total + received - sent - fee + offset
     change = max(0, emission.unlocked_sum(tip) - sent - fee)
     if tip - spend_height + 1 >= TRANSFER_UNLOCK_BLOCKS:
-        spendable = change
+        spendable = change + received
     else:
         spendable = 0
     if offset:
