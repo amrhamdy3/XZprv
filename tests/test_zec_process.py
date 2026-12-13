@@ -1,0 +1,171 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+
+"""The ZEC process adapter, driven by a stub engine.
+
+The real zingo-cli binary is not installed here, so these tests exercise the
+adapter's own behaviour against a stand-in that speaks the same interface: what
+it parses, what it refuses, and what it must never report.
+"""
+
+import os
+import stat
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from xzprv.acceptance import run_checks
+from xzprv.engines.zec_process import ZecProcessEngine
+from xzprv.errors import XzprvError
+from xzprv.fixtures import fixture_from_dict
+
+UNIFIED = "u1" + "q" * 100
+OTHER = "u1" + "p" * 100
+
+STUB = """#!/usr/bin/env python3
+import sys
+args = sys.argv[1:]
+if "--version" in args:
+    print("zingo-cli 0.5.0-stub")
+    sys.exit(0)
+mode = "{mode}"
+if mode == "fail":
+    print("engine exploded", file=sys.stderr)
+    sys.exit(3)
+if mode == "empty":
+    sys.exit(0)
+if mode == "garbage":
+    print("no addresses here")
+    sys.exit(0)
+if mode == "json":
+    print('["{address}", "{other}"]')
+    sys.exit(0)
+print("Address: {address}")
+"""
+
+
+def write_stub(directory: Path, mode: str, address: str = UNIFIED) -> Path:
+    path = directory / "zingo-cli"
+    path.write_text(STUB.format(mode=mode, address=address, other=OTHER), encoding="utf-8")
+    path.chmod(path.stat().st_mode | stat.S_IEXEC)
+    return path
+
+
+def zec_fixture(address: str = UNIFIED, seed_ref: str = "env:XZPRV_ZEC_TEST_SEED"):
+    return fixture_from_dict(
+        {
+            "fixture_id": "zec-process-test",
+            "schema_version": 1,
+            "synthetic": True,
+            "asset": "ZEC",
+            "unit": "zatoshi",
+            "wallet": {"scenario": "restore", "seed_ref": seed_ref, "restore_height": 0},
+            "expected": {
+                "primary_address": address,
+                "addresses": [address],
+                "balance": {"total": 0, "spendable": 0, "pending": 0},
+                "history": [],
+                "reconciliation_rule": None,
+            },
+        }
+    )
+
+
+class AvailabilityTests(unittest.TestCase):
+    def test_missing_binary_reports_unavailable(self) -> None:
+        engine = ZecProcessEngine(binary="/nonexistent/zingo-cli")
+        usable, reason = engine.available()
+        self.assertFalse(usable)
+        self.assertIn("zingo-cli", reason)
+
+    def test_stub_binary_reports_available(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            engine = ZecProcessEngine(binary=write_stub(Path(tmp), "plain"))
+            usable, reason = engine.available()
+            self.assertTrue(usable, reason)
+            self.assertIn("0.5.0-stub", reason)
+
+
+class RecoveryTests(unittest.TestCase):
+    def setUp(self) -> None:
+        os.environ["XZPRV_ZEC_TEST_SEED"] = "test seed words only"
+        self.addCleanup(os.environ.pop, "XZPRV_ZEC_TEST_SEED", None)
+
+    def test_plain_output_yields_the_address(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            engine = ZecProcessEngine(binary=write_stub(Path(tmp), "plain"))
+            snapshot = engine.recover(zec_fixture())
+        self.assertEqual(snapshot.primary_address, UNIFIED)
+        self.assertEqual(snapshot.asset.value, "ZEC")
+
+    def test_json_output_yields_the_addresses(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            engine = ZecProcessEngine(binary=write_stub(Path(tmp), "json"))
+            snapshot = engine.recover(zec_fixture())
+        self.assertEqual(snapshot.primary_address, UNIFIED)
+        self.assertIn(OTHER, snapshot.addresses)
+
+    def test_no_address_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            engine = ZecProcessEngine(binary=write_stub(Path(tmp), "garbage"))
+            with self.assertRaises(XzprvError):
+                engine.recover(zec_fixture())
+
+    def test_empty_output_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            engine = ZecProcessEngine(binary=write_stub(Path(tmp), "empty"))
+            with self.assertRaises(XzprvError):
+                engine.recover(zec_fixture())
+
+    def test_a_failing_engine_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            engine = ZecProcessEngine(binary=write_stub(Path(tmp), "fail"))
+            with self.assertRaises(XzprvError):
+                engine.recover(zec_fixture())
+
+    def test_a_fixture_with_an_inline_seed_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            engine = ZecProcessEngine(binary=write_stub(Path(tmp), "plain"))
+            with self.assertRaises(XzprvError):
+                engine.recover(zec_fixture(seed_ref="literal:some words"))
+
+    def test_a_missing_environment_seed_is_refused(self) -> None:
+        os.environ.pop("XZPRV_ZEC_TEST_SEED", None)
+        with tempfile.TemporaryDirectory() as tmp:
+            engine = ZecProcessEngine(binary=write_stub(Path(tmp), "plain"))
+            with self.assertRaises(XzprvError):
+                engine.recover(zec_fixture())
+
+    def test_the_snapshot_carries_no_balance_it_did_not_read(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            engine = ZecProcessEngine(binary=write_stub(Path(tmp), "plain"))
+            snapshot = engine.recover(zec_fixture())
+        self.assertEqual(snapshot.balance.total, 0)
+        self.assertTrue(any("no indexer" in note for note in snapshot.notes))
+
+
+class HarnessIntegrationTests(unittest.TestCase):
+    def setUp(self) -> None:
+        os.environ["XZPRV_ZEC_TEST_SEED"] = "test seed words only"
+        self.addCleanup(os.environ.pop, "XZPRV_ZEC_TEST_SEED", None)
+
+    def test_the_harness_accepts_the_recovered_address(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            engine = ZecProcessEngine(binary=write_stub(Path(tmp), "plain"))
+            fixture = zec_fixture()
+            checks = {c.name: c.ok for c in run_checks(fixture, engine.recover(fixture))}
+        self.assertTrue(checks["primary_address_recovered"])
+        self.assertTrue(checks["address_set_matches"])
+
+    def test_the_harness_rejects_the_wrong_address(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            engine = ZecProcessEngine(binary=write_stub(Path(tmp), "plain"))
+            wrong = zec_fixture(address=OTHER)
+            checks = {c.name: c.ok for c in run_checks(wrong, engine.recover(wrong))}
+        self.assertFalse(checks["primary_address_recovered"])
+        self.assertFalse(checks["address_set_matches"])
+
+
+if __name__ == "__main__":
+    unittest.main()
