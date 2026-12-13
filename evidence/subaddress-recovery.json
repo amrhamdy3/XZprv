@@ -10,39 +10,61 @@
   "created_subaddresses": [
     {
       "label": "invoice-1",
-      "address": "88nCtXamyukGgBypeZsrDYTaicfRNeRxP57wbV9yYNsW7Y9tgRgWqWQM2rzm8Hrefg175GvFi22uB4WY5bi4XCT4EqWZZCC",
+      "address": "8BYs5N43sceMCCez8jdYQr9GMpgiSwVPqNYxbnBtsA4f3de5Qntq83hawAeuZdTyGugSA2NXHdKvASNS8hn6Lqiy4Lv6QP8",
       "index": 1
     },
     {
       "label": "invoice-2",
-      "address": "83s6NfREUXC8WxFu8hS5ek7YrfwmbdKPmb3iwxnhDyPoLU5hdVo8ydiXYafagSwAh1Nro7kn9J26m9rfuCdzFqdV7fwgAR8",
+      "address": "84YxEGXnA6jJRBkCPetdwZdA52MCJcxGdRFcbAzQyEbcexaFHbgBSfv8jsDQRVsDF3JnZ9v5rk5HxDZq24tH4EUj6vwWTw6",
       "index": 2
     }
   ],
+  "exposure": {
+    "fresh_receipt": {
+      "warnings": 0,
+      "items": [
+        {
+          "kind": "fresh_address",
+          "severity": "info",
+          "message": "a fresh address for this receipt keeps it unlinked from earlier payments"
+        }
+      ]
+    },
+    "reused_receipt": {
+      "warnings": 1,
+      "items": [
+        {
+          "kind": "address_reuse",
+          "severity": "warning",
+          "message": "this address has already received a payment; every payment to it is linked to the others by the address alone. Use a fresh subaddress for each receipt"
+        }
+      ]
+    }
+  },
   "wallet_before_restore": {
-    "primary": "4AJ1V3w1FnAR8mZtg7Snr9YH2LUDT54hdF3ht8HSGaWij2Vi3efHp7DRtNk8fDMZozeAfEEfYUacubs3SPAsg67jN5NSdaF",
+    "primary": "46UswMSy3tEHKo4jGpwQJKPQbyJBYFcjnSQhGa3SRtDegZaydUkMRYEWgeBWCg7eq4ZyNN9casaVMVFLqvyyfaMu3CAJrcu",
     "addresses": {
-      "0": "4AJ1V3w1FnAR8mZtg7Snr9YH2LUDT54hdF3ht8HSGaWij2Vi3efHp7DRtNk8fDMZozeAfEEfYUacubs3SPAsg67jN5NSdaF",
-      "1": "88nCtXamyukGgBypeZsrDYTaicfRNeRxP57wbV9yYNsW7Y9tgRgWqWQM2rzm8Hrefg175GvFi22uB4WY5bi4XCT4EqWZZCC",
-      "2": "83s6NfREUXC8WxFu8hS5ek7YrfwmbdKPmb3iwxnhDyPoLU5hdVo8ydiXYafagSwAh1Nro7kn9J26m9rfuCdzFqdV7fwgAR8"
+      "0": "46UswMSy3tEHKo4jGpwQJKPQbyJBYFcjnSQhGa3SRtDegZaydUkMRYEWgeBWCg7eq4ZyNN9casaVMVFLqvyyfaMu3CAJrcu",
+      "1": "8BYs5N43sceMCCez8jdYQr9GMpgiSwVPqNYxbnBtsA4f3de5Qntq83hawAeuZdTyGugSA2NXHdKvASNS8hn6Lqiy4Lv6QP8",
+      "2": "84YxEGXnA6jJRBkCPetdwZdA52MCJcxGdRFcbAzQyEbcexaFHbgBSfv8jsDQRVsDF3JnZ9v5rk5HxDZq24tH4EUj6vwWTw6"
     },
     "balances": {
-      "0": 2955027653673685,
-      "1": 5000000000000
+      "0": 2955030258873685,
+      "1": 10000000000000
     },
     "unlocked_by_index": {
       "0": 879521226246241,
-      "1": 5000000000000
+      "1": 10000000000000
     },
-    "total": 2960027653673685,
-    "unlocked": 884521226246241
+    "total": 2965030258873685,
+    "unlocked": 889521226246241
   },
   "incoming_before_restore": {
     "0": 84,
-    "1": 1
+    "1": 2
   },
   "spend": {
-    "txid": "c7b8f03556e0ffc8cc8ace65802d425e2ae4d7ed4258eb96b093949bb53eacf0",
+    "txid": "6e2e725ce53d4845deec2c57583b25590a5439cf59c659ed524c483e0df99cf3",
     "height": 111,
     "fee_piconero": 2605200000,
     "inputs": 2,
@@ -53,10 +75,10 @@
   },
   "emission": {
     "blocks": 84,
-    "total_piconero": 2955027653673685
+    "total_piconero": 2955030258873685
   },
   "payment": {
-    "txid": "c7b8f03556e0ffc8cc8ace65802d425e2ae4d7ed4258eb96b093949bb53eacf0",
+    "txid": "6e2e725ce53d4845deec2c57583b25590a5439cf59c659ed524c483e0df99cf3",
     "height": 111,
     "amount_piconero": 5000000000000,
     "fee_piconero": 2605200000
@@ -65,27 +87,27 @@
     "invoice-1",
     "invoice-2"
   ],
-  "restored_primary_address": "4AJ1V3w1FnAR8mZtg7Snr9YH2LUDT54hdF3ht8HSGaWij2Vi3efHp7DRtNk8fDMZozeAfEEfYUacubs3SPAsg67jN5NSdaF",
+  "restored_primary_address": "46UswMSy3tEHKo4jGpwQJKPQbyJBYFcjnSQhGa3SRtDegZaydUkMRYEWgeBWCg7eq4ZyNN9casaVMVFLqvyyfaMu3CAJrcu",
   "wallet_after_restore": {
-    "primary": "4AJ1V3w1FnAR8mZtg7Snr9YH2LUDT54hdF3ht8HSGaWij2Vi3efHp7DRtNk8fDMZozeAfEEfYUacubs3SPAsg67jN5NSdaF",
+    "primary": "46UswMSy3tEHKo4jGpwQJKPQbyJBYFcjnSQhGa3SRtDegZaydUkMRYEWgeBWCg7eq4ZyNN9casaVMVFLqvyyfaMu3CAJrcu",
     "addresses": {
-      "0": "4AJ1V3w1FnAR8mZtg7Snr9YH2LUDT54hdF3ht8HSGaWij2Vi3efHp7DRtNk8fDMZozeAfEEfYUacubs3SPAsg67jN5NSdaF",
-      "1": "88nCtXamyukGgBypeZsrDYTaicfRNeRxP57wbV9yYNsW7Y9tgRgWqWQM2rzm8Hrefg175GvFi22uB4WY5bi4XCT4EqWZZCC"
+      "0": "46UswMSy3tEHKo4jGpwQJKPQbyJBYFcjnSQhGa3SRtDegZaydUkMRYEWgeBWCg7eq4ZyNN9casaVMVFLqvyyfaMu3CAJrcu",
+      "1": "8BYs5N43sceMCCez8jdYQr9GMpgiSwVPqNYxbnBtsA4f3de5Qntq83hawAeuZdTyGugSA2NXHdKvASNS8hn6Lqiy4Lv6QP8"
     },
     "balances": {
-      "0": 2955027653673685,
-      "1": 5000000000000
+      "0": 2955030258873685,
+      "1": 10000000000000
     },
     "unlocked_by_index": {
       "0": 879521226246241,
-      "1": 5000000000000
+      "1": 10000000000000
     },
-    "total": 2960027653673685,
-    "unlocked": 884521226246241
+    "total": 2965030258873685,
+    "unlocked": 889521226246241
   },
   "incoming_after_restore": {
     "0": 84,
-    "1": 1
+    "1": 2
   },
   "subaddresses_before_restore": {
     "count": 3,
@@ -107,7 +129,7 @@
       2
     ],
     "addresses": [
-      "83s6NfREUXC8WxFu8hS5ek7YrfwmbdKPmb3iwxnhDyPoLU5hdVo8ydiXYafagSwAh1Nro7kn9J26m9rfuCdzFqdV7fwgAR8"
+      "84YxEGXnA6jJRBkCPetdwZdA52MCJcxGdRFcbAzQyEbcexaFHbgBSfv8jsDQRVsDF3JnZ9v5rk5HxDZq24tH4EUj6vwWTw6"
     ]
   },
   "checks": {
@@ -118,6 +140,8 @@
     "funded_subaddress_holds_the_payment": true,
     "total_matches": true,
     "payment_is_on_the_expected_subaddress": true,
+    "reuse_warning_fires_on_a_real_second_payment": true,
+    "a_fresh_receipt_is_not_warned_about": true,
     "unused_subaddresses_are_not_invented": true,
     "incoming_transfers_landed_on_the_funded_subaddress": true,
     "funded_subaddress_is_not_the_primary_one": true
@@ -161,7 +185,7 @@
       {
         "name": "primary_address_recovered",
         "ok": true,
-        "detail": "got '4AJ1V3w1FnAR8mZtg7Snr9YH2LUDT54hdF3ht8HSGaWij2Vi3efHp7DRtNk8fDMZozeAfEEfYUacubs3SPAsg67jN5NSdaF', expected '4AJ1V3w1FnAR8mZtg7Snr9YH2LUDT54hdF3ht8HSGaWij2Vi3efHp7DRtNk8fDMZozeAfEEfYUacubs3SPAsg67jN5NSdaF'"
+        "detail": "got '46UswMSy3tEHKo4jGpwQJKPQbyJBYFcjnSQhGa3SRtDegZaydUkMRYEWgeBWCg7eq4ZyNN9casaVMVFLqvyyfaMu3CAJrcu', expected '46UswMSy3tEHKo4jGpwQJKPQbyJBYFcjnSQhGa3SRtDegZaydUkMRYEWgeBWCg7eq4ZyNN9casaVMVFLqvyyfaMu3CAJrcu'"
       },
       {
         "name": "address_set_matches",
@@ -186,12 +210,12 @@
       {
         "name": "balance_total_matches",
         "ok": true,
-        "detail": "got 2960027653673685, expected 2960027653673685 piconero"
+        "detail": "got 2965030258873685, expected 2965030258873685 piconero"
       },
       {
         "name": "balance_split_matches",
         "ok": true,
-        "detail": "got spendable=884521226246241 pending=2075506427427444, expected spendable=884521226246241 pending=2075506427427444"
+        "detail": "got spendable=889521226246241 pending=2075509032627444, expected spendable=889521226246241 pending=2075509032627444"
       },
       {
         "name": "balance_split_adds_up",
@@ -201,7 +225,7 @@
       {
         "name": "history_count_matches",
         "ok": true,
-        "detail": "got 85 rows, expected 85"
+        "detail": "got 86 rows, expected 86"
       },
       {
         "name": "history_rows_match",
@@ -254,11 +278,11 @@
   "workdir": "deleted",
   "timings_seconds": {
     "start": 3.41,
-    "mine": 8.96,
-    "spend_to_subaddress": 3.99,
-    "restore": 0.99,
-    "acceptance": 3.45,
-    "teardown": 6.57
+    "mine": 10.16,
+    "spend_to_subaddress": 2.33,
+    "restore": 0.97,
+    "acceptance": 2.57,
+    "teardown": 6.22
   },
-  "total_seconds": 27.5
+  "total_seconds": 25.8
 }
