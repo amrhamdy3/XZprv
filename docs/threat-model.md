@@ -101,6 +101,11 @@ These are stated because claiming them would be a lie:
   The engine's constant-time behaviour is Monero's, not this project's.
 - **A compromised OS or hypervisor.** Root, a keylogger, a malicious kernel, or a
   hostile VM reads the seed no matter what this code does.
+- **The ZEC engine's command line.** `zingo-cli` accepts the seed as a
+  `--seed` argument, so while a ZEC run is live the seed is visible to any local
+  process that can read the process list. This build only uses throwaway test
+  seeds; a real integration would need a different hand-off, and this file says
+  so instead of claiming the process boundary hides it.
 - **The wallet RPC as a trust boundary.** In this test build it is
   unauthenticated on loopback. A local process that can reach that port while a
   run is live can talk to it. The mitigation here is that the port is random,
