@@ -309,24 +309,27 @@ class LocalMoneroChain:
         _wait_for("monero-wallet-rpc", lambda: _rpc(self.wallet_port, "get_version"), timeout=90)
 
     def stop(self) -> None:
+        """Shut the throwaway chain down, bounded: ask nicely, then insist."""
+
         for process, quit_rpc in ((self.wallet, "stop_wallet"), (self.daemon, None)):
             if process is None or process.poll() is not None:
                 continue
             try:
                 if quit_rpc:
-                    _rpc(self.wallet_port, quit_rpc, timeout=5)
+                    _rpc(self.wallet_port, quit_rpc, timeout=3)
                 else:
                     self._console("exit")
             except Exception:  # shutting down anyway
                 pass
             try:
-                process.wait(timeout=20)
+                process.wait(timeout=6)
             except subprocess.TimeoutExpired:
                 process.terminate()
                 try:
-                    process.wait(timeout=10)
+                    process.wait(timeout=4)
                 except subprocess.TimeoutExpired:
                     process.kill()
+                    process.wait(timeout=4)
         self.seed = ""
         if self._owns_workdir:
             shutil.rmtree(self.workdir, ignore_errors=True)
