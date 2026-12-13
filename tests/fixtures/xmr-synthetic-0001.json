@@ -12,7 +12,7 @@
   },
   "wallet": {
     "scenario": "recover a wallet that has a change output from an earlier spend",
-    "seed_ref": "synthetic-seed-0001",
+    "seed_ref": "env:XZPRV_XMR_TEST_SEED",
     "wallet_file_ref": "synthetic-wallet-file-0001",
     "restore_height": 3100000
   },
