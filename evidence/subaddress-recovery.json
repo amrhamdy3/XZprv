@@ -1,0 +1,226 @@
+{
+  "amount_piconero": 5000000000000,
+  "chain": {
+    "nettype": "fakechain",
+    "offline": true,
+    "peers": 0,
+    "hard_fork_version": 16,
+    "daemon_version": "0.18.1.0-release"
+  },
+  "created_subaddresses": [
+    {
+      "label": "invoice-1",
+      "address": "89mmFNT2hKhMZDPkhe59opL1HnG1gEcZ5XjDjemnrbiQDfHvxsMaoVQbygZKnDJfALWc1p4Y7baNXKfw2AN5L3o53B4QfEk",
+      "index": 1
+    },
+    {
+      "label": "invoice-2",
+      "address": "86iPD7ktJbdX7n4Q99kdutVPY7TbZfzH8cU8Kqgpcxw16GTBYATVCBhAXwNLgW7D73XAGtV1c8EBRHiixpD1UD2yTiWUZ9u",
+      "index": 2
+    }
+  ],
+  "wallet_before_restore": {
+    "primary": "48C4d58Xhvf4rjnySSx6rri7BT6F45pEsNkWALZEoUi4jJeVt12ygL6gm9cHSpmzkCHmZmNUTLDhdTgU2XLnCXjZL3N5bht",
+    "addresses": {
+      "0": "48C4d58Xhvf4rjnySSx6rri7BT6F45pEsNkWALZEoUi4jJeVt12ygL6gm9cHSpmzkCHmZmNUTLDhdTgU2XLnCXjZL3N5bht",
+      "1": "89mmFNT2hKhMZDPkhe59opL1HnG1gEcZ5XjDjemnrbiQDfHvxsMaoVQbygZKnDJfALWc1p4Y7baNXKfw2AN5L3o53B4QfEk"
+    },
+    "balances": {
+      "0": 2955027653673685,
+      "1": 5000000000000
+    },
+    "total": 2960027653673685,
+    "unlocked": 884521226246241
+  },
+  "incoming_before_restore": {
+    "0": 84,
+    "1": 1
+  },
+  "spend": {
+    "txid": "e60bb083aa7c565cfee43c042769708320f65bc562baf3d325efe1b28dffb900",
+    "height": 111,
+    "fee_piconero": 2605200000,
+    "inputs": 2,
+    "outputs": 2,
+    "amounts_visible_on_chain": false,
+    "rct_type": 6,
+    "encrypted_output_amounts": 2
+  },
+  "emission": {
+    "blocks": 84,
+    "total_piconero": 2955027653673685
+  },
+  "payment": {
+    "txid": "e60bb083aa7c565cfee43c042769708320f65bc562baf3d325efe1b28dffb900",
+    "height": 111,
+    "amount_piconero": 5000000000000,
+    "fee_piconero": 2605200000
+  },
+  "labels_before_restore": [
+    "invoice-1",
+    "invoice-2"
+  ],
+  "restored_primary_address": "48C4d58Xhvf4rjnySSx6rri7BT6F45pEsNkWALZEoUi4jJeVt12ygL6gm9cHSpmzkCHmZmNUTLDhdTgU2XLnCXjZL3N5bht",
+  "wallet_after_restore": {
+    "primary": "48C4d58Xhvf4rjnySSx6rri7BT6F45pEsNkWALZEoUi4jJeVt12ygL6gm9cHSpmzkCHmZmNUTLDhdTgU2XLnCXjZL3N5bht",
+    "addresses": {
+      "0": "48C4d58Xhvf4rjnySSx6rri7BT6F45pEsNkWALZEoUi4jJeVt12ygL6gm9cHSpmzkCHmZmNUTLDhdTgU2XLnCXjZL3N5bht",
+      "1": "89mmFNT2hKhMZDPkhe59opL1HnG1gEcZ5XjDjemnrbiQDfHvxsMaoVQbygZKnDJfALWc1p4Y7baNXKfw2AN5L3o53B4QfEk"
+    },
+    "balances": {
+      "0": 2955027653673685,
+      "1": 5000000000000
+    },
+    "total": 2960027653673685,
+    "unlocked": 884521226246241
+  },
+  "incoming_after_restore": {
+    "0": 84,
+    "1": 1
+  },
+  "checks": {
+    "primary_address_matches": true,
+    "subaddress_set_matches": true,
+    "subaddress_count_matches": true,
+    "per_subaddress_balances_match": true,
+    "funded_subaddress_holds_the_payment": true,
+    "total_matches": true,
+    "payment_is_on_the_expected_subaddress": true,
+    "incoming_transfers_landed_on_the_funded_subaddress": true,
+    "funded_subaddress_is_not_the_primary_one": true
+  },
+  "labels_after_restore": [
+    "",
+    "Primary account"
+  ],
+  "negative_control": {
+    "one_piconero_too_high": {
+      "failed": [
+        "per_subaddress_balances_match",
+        "total_matches"
+      ],
+      "behaved": true
+    },
+    "payment_expected_on_the_wrong_subaddress": {
+      "failed": [
+        "payment_is_on_the_expected_subaddress"
+      ],
+      "behaved": true
+    }
+  },
+  "report": {
+    "engine_id": "monero-wallet-rpc",
+    "engine_kind": "native",
+    "fixture_id": "xmr-local-ringct-0001",
+    "status": "pass",
+    "reason": "",
+    "checks": [
+      {
+        "name": "asset_matches",
+        "ok": true,
+        "detail": "snapshot asset XMR, fixture asset XMR"
+      },
+      {
+        "name": "native_output_not_synthetic",
+        "ok": true,
+        "detail": "a native snapshot must not claim synthetic data"
+      },
+      {
+        "name": "primary_address_recovered",
+        "ok": true,
+        "detail": "got '48C4d58Xhvf4rjnySSx6rri7BT6F45pEsNkWALZEoUi4jJeVt12ygL6gm9cHSpmzkCHmZmNUTLDhdTgU2XLnCXjZL3N5bht', expected '48C4d58Xhvf4rjnySSx6rri7BT6F45pEsNkWALZEoUi4jJeVt12ygL6gm9cHSpmzkCHmZmNUTLDhdTgU2XLnCXjZL3N5bht'"
+      },
+      {
+        "name": "address_set_matches",
+        "ok": true,
+        "detail": "got 1 addresses, expected 1"
+      },
+      {
+        "name": "primary_address_listed",
+        "ok": true,
+        "detail": "the primary address must appear in the recovered address list"
+      },
+      {
+        "name": "addresses_unique",
+        "ok": true,
+        "detail": "a recovered address list must not repeat an address"
+      },
+      {
+        "name": "balance_total_matches",
+        "ok": true,
+        "detail": "got 2960027653673685, expected 2960027653673685 piconero"
+      },
+      {
+        "name": "balance_split_matches",
+        "ok": true,
+        "detail": "got spendable=884521226246241 pending=2075506427427444, expected spendable=884521226246241 pending=2075506427427444"
+      },
+      {
+        "name": "balance_split_adds_up",
+        "ok": true,
+        "detail": "spendable + pending must equal total"
+      },
+      {
+        "name": "history_count_matches",
+        "ok": true,
+        "detail": "got 85 rows, expected 85"
+      },
+      {
+        "name": "history_rows_match",
+        "ok": true,
+        "detail": "rows must match on txid, direction, amount, confirmations, height, change flag"
+      },
+      {
+        "name": "history_txids_match",
+        "ok": true,
+        "detail": "the recovered history must cover the same transactions"
+      },
+      {
+        "name": "history_rows_unique",
+        "ok": true,
+        "detail": "a recovered history must not contain the same row twice"
+      },
+      {
+        "name": "change_outputs_present",
+        "ok": true,
+        "detail": "got 0 change rows, expected 0; a restore that drops change outputs returns a plausible but wrong history"
+      },
+      {
+        "name": "history_reconciles_to_balance",
+        "ok": true,
+        "detail": "not applicable: the fixture declares no balance-from-history rule"
+      },
+      {
+        "name": "recovery_is_repeatable",
+        "ok": true,
+        "detail": "recovering the same wallet twice must give the same snapshot"
+      }
+    ],
+    "failed_checks": []
+  },
+  "status": "pass",
+  "failed_checks": [],
+  "pass": true,
+  "proven": [
+    "the restored wallet derives the same subaddress set from the seed: same count, same addresses, index for index",
+    "the balance behind the funded subaddress and the total both match after the restore",
+    "the payment is attributed to the subaddress it was sent to, not to the primary address",
+    "the project's own engine adapter, restoring the same seed, reproduces the total and the spend row through the acceptance harness",
+    "two negative controls fail as they should: a balance one piconero too high, and a payment expected on the wrong subaddress"
+  ],
+  "not_proven": [
+    "subaddress labels do not survive a restore: they live in the wallet file, not in the seed, so the restored wallet has the same addresses and no labels",
+    "the engine adapter still reports only the primary address in its snapshot, so the harness's address-set check does not cover subaddresses; the subaddress checks above are made through the wallet RPC directly",
+    "this is a fakechain with RingCT from block 1: no mainnet history, no real funds, and ring decoys come from this same tiny chain"
+  ],
+  "workdir": "deleted",
+  "timings_seconds": {
+    "start": 2.91,
+    "mine": 9.03,
+    "spend_to_subaddress": 3.52,
+    "restore": 0.94,
+    "acceptance": 2.23,
+    "teardown": 6.47
+  },
+  "total_seconds": 25.2
+}
