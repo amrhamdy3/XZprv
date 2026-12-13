@@ -25,7 +25,7 @@ import argparse
 import sys
 from typing import Sequence
 
-from . import acceptance
+from . import acceptance, exposure
 from .live import xmr_ringct, xmr_subaddress, xmr_testnet
 
 
@@ -102,6 +102,22 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_argument("--json-out", default=None, help="write the full report here")
     sub.add_argument("--keep", action="store_true", help="keep the throwaway data directory")
 
+    exp = subparsers.add_parser(
+        "exposure",
+        help="what an operation would disclose: address reuse, address export, a view key",
+    )
+    exp.add_argument("--receipt", default=None, help="an address you are about to be paid to")
+    exp.add_argument(
+        "--previous-receipt",
+        action="append",
+        default=[],
+        help="an address that has already received a payment (repeatable)",
+    )
+    exp.add_argument("--export", dest="export_address", default=None, help="an address you are about to publish")
+    exp.add_argument("--receipts", type=int, default=0, help="how many payments the exported address has")
+    exp.add_argument("--view-key", dest="view_key_scope", default=None, help="'full' or 'scoped'")
+    exp.add_argument("--json", action="store_true", help="emit JSON")
+
     ui = subparsers.add_parser("ui", help="open the test console (GTK 3)")
     ui.add_argument("--auto", action="store_true", help="walk the states, then quit")
     ui.add_argument("--live", action="store_true", help="tick the local testnet box at start")
@@ -164,6 +180,27 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.keep:
             forwarded.append("--keep")
         return xmr_subaddress.main(forwarded)
+
+    if args.command == "exposure":
+        items = []
+        if args.receipt:
+            items += exposure.assess_receipt(args.receipt, args.previous_receipt)
+        if args.export_address:
+            items += exposure.assess_address_export(args.export_address, args.receipts)
+        if args.view_key_scope:
+            items += exposure.assess_view_key(args.view_key_scope)
+        if not items:
+            parser.error("exposure needs --receipt, --export or --view-key")
+        summary = exposure.summarise(items)
+        if args.json:
+            import json
+
+            print(json.dumps(summary, indent=2))
+        else:
+            for item in summary["items"]:
+                print(f"[{item['severity']}] {item['kind']}: {item['message']}")
+            print(f"\n{summary['warnings']} warning(s)")
+        return 0
 
     if args.command == "ui":
         from .ui.app import main as ui_main
