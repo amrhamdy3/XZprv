@@ -44,6 +44,8 @@ XZPRV_MONERO_BIN=/path/to/monero-x86_64-linux-gnu-v0.18.1.0 python3 -m xzprv liv
                                         # the same check with RingCT on: hidden amounts
 XZPRV_MONERO_BIN=/path/to/monero-x86_64-linux-gnu-v0.18.1.0 python3 -m xzprv live-subaddress
                                         # subaddresses: receive to a derived address, restore, compare
+python3 -m xzprv exposure --receipt ADDR --view-key full
+                                        # what an operation would disclose, before it happens
 python3 -m xzprv ui                     # the test console
 make test                               # 57 tests, no wallet, no network
 ```
