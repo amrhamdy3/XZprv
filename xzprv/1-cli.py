@@ -1,0 +1,119 @@
+"""The command line for XZprv.
+
+One entry point, three jobs, each of which is also importable:
+
+* ``checks``     list the named acceptance checks and what each one proves;
+* ``acceptance`` run the recovery acceptance harness over every known engine;
+* ``live-xmr``   build a throwaway local Monero testnet chain, spend on it, and
+                 check that the official engine recovers the wallet the chain
+                 describes;
+* ``ui``         open the test console.
+
+Nothing here touches a public network, real funds or a real wallet. See
+``docs/security-model.md`` for the boundaries this build keeps.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from typing import Sequence
+
+from . import acceptance
+from .live import xmr_testnet
+
+
+def _add_common(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--fixtures",
+        default="tests/fixtures",
+        help="directory of fixture JSON files (default: tests/fixtures)",
+    )
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="xzprv",
+        description=(
+            "XZprv test prototype: a recovery acceptance harness for a self-custody "
+            "XMR/ZEC wallet. Test-only. No real funds, no mainnet, no signing."
+        ),
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    checks = subparsers.add_parser("checks", help="list the named acceptance checks")
+    checks.add_argument("--json", action="store_true", help="emit JSON")
+
+    acc = subparsers.add_parser("acceptance", help="run the acceptance harness")
+    _add_common(acc)
+    acc.add_argument("--json", action="store_true", help="emit JSON instead of a table")
+    acc.add_argument("--only-mock", action="store_true", help="skip native engine adapters")
+
+    live = subparsers.add_parser(
+        "live-xmr", help="recover a wallet on a throwaway local Monero testnet chain"
+    )
+    live.add_argument(
+        "--monero-bin",
+        default=None,
+        help="directory holding monerod and monero-wallet-rpc (default: $XZPRV_MONERO_BIN)",
+    )
+    live.add_argument("--blocks", type=int, default=70, help="blocks to mine before the spend")
+    live.add_argument("--no-spend", action="store_true", help="skip the spend")
+    live.add_argument("--json-out", default=None, help="write the full report here")
+    live.add_argument("--keep", action="store_true", help="keep the throwaway data directory")
+
+    ui = subparsers.add_parser("ui", help="open the test console (GTK 3)")
+    ui.add_argument("--screenshot-dir", default=None, help="capture PNGs of each state here")
+    ui.add_argument("--auto", action="store_true", help="walk the states, then quit")
+    ui.add_argument("--live", action="store_true", help="tick the local testnet box at start")
+
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+
+    if args.command == "checks":
+        return acceptance.list_checks(as_json=args.json)
+
+    if args.command == "acceptance":
+        forwarded: list[str] = ["--fixtures", args.fixtures]
+        if args.json:
+            forwarded.append("--json")
+        if args.only_mock:
+            forwarded.append("--only-mock")
+        return acceptance.main(forwarded)
+
+    if args.command == "live-xmr":
+        forwarded = []
+        binary = args.monero_bin or ""
+        if binary:
+            forwarded += ["--monero-bin", binary]
+        forwarded += ["--blocks", str(args.blocks)]
+        if args.no_spend:
+            forwarded.append("--no-spend")
+        if args.json_out:
+            forwarded += ["--json-out", args.json_out]
+        if args.keep:
+            forwarded.append("--keep")
+        return xmr_testnet.main(forwarded)
+
+    if args.command == "ui":
+        from .ui.app import main as ui_main
+
+        forwarded = []
+        if args.screenshot_dir:
+            forwarded += ["--screenshot-dir", args.screenshot_dir]
+        if args.auto:
+            forwarded.append("--auto")
+        if args.live:
+            forwarded.append("--live")
+        return ui_main(forwarded)
+
+    parser.error(f"unknown command {args.command!r}")
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
