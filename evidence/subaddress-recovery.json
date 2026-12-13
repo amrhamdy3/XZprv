@@ -10,23 +10,28 @@
   "created_subaddresses": [
     {
       "label": "invoice-1",
-      "address": "89mmFNT2hKhMZDPkhe59opL1HnG1gEcZ5XjDjemnrbiQDfHvxsMaoVQbygZKnDJfALWc1p4Y7baNXKfw2AN5L3o53B4QfEk",
+      "address": "88nCtXamyukGgBypeZsrDYTaicfRNeRxP57wbV9yYNsW7Y9tgRgWqWQM2rzm8Hrefg175GvFi22uB4WY5bi4XCT4EqWZZCC",
       "index": 1
     },
     {
       "label": "invoice-2",
-      "address": "86iPD7ktJbdX7n4Q99kdutVPY7TbZfzH8cU8Kqgpcxw16GTBYATVCBhAXwNLgW7D73XAGtV1c8EBRHiixpD1UD2yTiWUZ9u",
+      "address": "83s6NfREUXC8WxFu8hS5ek7YrfwmbdKPmb3iwxnhDyPoLU5hdVo8ydiXYafagSwAh1Nro7kn9J26m9rfuCdzFqdV7fwgAR8",
       "index": 2
     }
   ],
   "wallet_before_restore": {
-    "primary": "48C4d58Xhvf4rjnySSx6rri7BT6F45pEsNkWALZEoUi4jJeVt12ygL6gm9cHSpmzkCHmZmNUTLDhdTgU2XLnCXjZL3N5bht",
+    "primary": "4AJ1V3w1FnAR8mZtg7Snr9YH2LUDT54hdF3ht8HSGaWij2Vi3efHp7DRtNk8fDMZozeAfEEfYUacubs3SPAsg67jN5NSdaF",
     "addresses": {
-      "0": "48C4d58Xhvf4rjnySSx6rri7BT6F45pEsNkWALZEoUi4jJeVt12ygL6gm9cHSpmzkCHmZmNUTLDhdTgU2XLnCXjZL3N5bht",
-      "1": "89mmFNT2hKhMZDPkhe59opL1HnG1gEcZ5XjDjemnrbiQDfHvxsMaoVQbygZKnDJfALWc1p4Y7baNXKfw2AN5L3o53B4QfEk"
+      "0": "4AJ1V3w1FnAR8mZtg7Snr9YH2LUDT54hdF3ht8HSGaWij2Vi3efHp7DRtNk8fDMZozeAfEEfYUacubs3SPAsg67jN5NSdaF",
+      "1": "88nCtXamyukGgBypeZsrDYTaicfRNeRxP57wbV9yYNsW7Y9tgRgWqWQM2rzm8Hrefg175GvFi22uB4WY5bi4XCT4EqWZZCC",
+      "2": "83s6NfREUXC8WxFu8hS5ek7YrfwmbdKPmb3iwxnhDyPoLU5hdVo8ydiXYafagSwAh1Nro7kn9J26m9rfuCdzFqdV7fwgAR8"
     },
     "balances": {
       "0": 2955027653673685,
+      "1": 5000000000000
+    },
+    "unlocked_by_index": {
+      "0": 879521226246241,
       "1": 5000000000000
     },
     "total": 2960027653673685,
@@ -37,7 +42,7 @@
     "1": 1
   },
   "spend": {
-    "txid": "e60bb083aa7c565cfee43c042769708320f65bc562baf3d325efe1b28dffb900",
+    "txid": "c7b8f03556e0ffc8cc8ace65802d425e2ae4d7ed4258eb96b093949bb53eacf0",
     "height": 111,
     "fee_piconero": 2605200000,
     "inputs": 2,
@@ -51,7 +56,7 @@
     "total_piconero": 2955027653673685
   },
   "payment": {
-    "txid": "e60bb083aa7c565cfee43c042769708320f65bc562baf3d325efe1b28dffb900",
+    "txid": "c7b8f03556e0ffc8cc8ace65802d425e2ae4d7ed4258eb96b093949bb53eacf0",
     "height": 111,
     "amount_piconero": 5000000000000,
     "fee_piconero": 2605200000
@@ -60,15 +65,19 @@
     "invoice-1",
     "invoice-2"
   ],
-  "restored_primary_address": "48C4d58Xhvf4rjnySSx6rri7BT6F45pEsNkWALZEoUi4jJeVt12ygL6gm9cHSpmzkCHmZmNUTLDhdTgU2XLnCXjZL3N5bht",
+  "restored_primary_address": "4AJ1V3w1FnAR8mZtg7Snr9YH2LUDT54hdF3ht8HSGaWij2Vi3efHp7DRtNk8fDMZozeAfEEfYUacubs3SPAsg67jN5NSdaF",
   "wallet_after_restore": {
-    "primary": "48C4d58Xhvf4rjnySSx6rri7BT6F45pEsNkWALZEoUi4jJeVt12ygL6gm9cHSpmzkCHmZmNUTLDhdTgU2XLnCXjZL3N5bht",
+    "primary": "4AJ1V3w1FnAR8mZtg7Snr9YH2LUDT54hdF3ht8HSGaWij2Vi3efHp7DRtNk8fDMZozeAfEEfYUacubs3SPAsg67jN5NSdaF",
     "addresses": {
-      "0": "48C4d58Xhvf4rjnySSx6rri7BT6F45pEsNkWALZEoUi4jJeVt12ygL6gm9cHSpmzkCHmZmNUTLDhdTgU2XLnCXjZL3N5bht",
-      "1": "89mmFNT2hKhMZDPkhe59opL1HnG1gEcZ5XjDjemnrbiQDfHvxsMaoVQbygZKnDJfALWc1p4Y7baNXKfw2AN5L3o53B4QfEk"
+      "0": "4AJ1V3w1FnAR8mZtg7Snr9YH2LUDT54hdF3ht8HSGaWij2Vi3efHp7DRtNk8fDMZozeAfEEfYUacubs3SPAsg67jN5NSdaF",
+      "1": "88nCtXamyukGgBypeZsrDYTaicfRNeRxP57wbV9yYNsW7Y9tgRgWqWQM2rzm8Hrefg175GvFi22uB4WY5bi4XCT4EqWZZCC"
     },
     "balances": {
       "0": 2955027653673685,
+      "1": 5000000000000
+    },
+    "unlocked_by_index": {
+      "0": 879521226246241,
       "1": 5000000000000
     },
     "total": 2960027653673685,
@@ -78,6 +87,29 @@
     "0": 84,
     "1": 1
   },
+  "subaddresses_before_restore": {
+    "count": 3,
+    "indices": [
+      0,
+      1,
+      2
+    ]
+  },
+  "subaddresses_after_restore": {
+    "count": 2,
+    "indices": [
+      0,
+      1
+    ]
+  },
+  "unused_subaddresses": {
+    "indices": [
+      2
+    ],
+    "addresses": [
+      "83s6NfREUXC8WxFu8hS5ek7YrfwmbdKPmb3iwxnhDyPoLU5hdVo8ydiXYafagSwAh1Nro7kn9J26m9rfuCdzFqdV7fwgAR8"
+    ]
+  },
   "checks": {
     "primary_address_matches": true,
     "subaddress_set_matches": true,
@@ -86,6 +118,7 @@
     "funded_subaddress_holds_the_payment": true,
     "total_matches": true,
     "payment_is_on_the_expected_subaddress": true,
+    "unused_subaddresses_are_not_invented": true,
     "incoming_transfers_landed_on_the_funded_subaddress": true,
     "funded_subaddress_is_not_the_primary_one": true
   },
@@ -128,12 +161,12 @@
       {
         "name": "primary_address_recovered",
         "ok": true,
-        "detail": "got '48C4d58Xhvf4rjnySSx6rri7BT6F45pEsNkWALZEoUi4jJeVt12ygL6gm9cHSpmzkCHmZmNUTLDhdTgU2XLnCXjZL3N5bht', expected '48C4d58Xhvf4rjnySSx6rri7BT6F45pEsNkWALZEoUi4jJeVt12ygL6gm9cHSpmzkCHmZmNUTLDhdTgU2XLnCXjZL3N5bht'"
+        "detail": "got '4AJ1V3w1FnAR8mZtg7Snr9YH2LUDT54hdF3ht8HSGaWij2Vi3efHp7DRtNk8fDMZozeAfEEfYUacubs3SPAsg67jN5NSdaF', expected '4AJ1V3w1FnAR8mZtg7Snr9YH2LUDT54hdF3ht8HSGaWij2Vi3efHp7DRtNk8fDMZozeAfEEfYUacubs3SPAsg67jN5NSdaF'"
       },
       {
         "name": "address_set_matches",
         "ok": true,
-        "detail": "got 1 addresses, expected 1"
+        "detail": "got 2 addresses, expected 2"
       },
       {
         "name": "primary_address_listed",
@@ -144,6 +177,11 @@
         "name": "addresses_unique",
         "ok": true,
         "detail": "a recovered address list must not repeat an address"
+      },
+      {
+        "name": "address_balances_match",
+        "ok": true,
+        "detail": "all 2 declared addresses match on total and spendable"
       },
       {
         "name": "balance_total_matches",
@@ -205,22 +243,22 @@
     "the restored wallet derives the same subaddress set from the seed: same count, same addresses, index for index",
     "the balance behind the funded subaddress and the total both match after the restore",
     "the payment is attributed to the subaddress it was sent to, not to the primary address",
-    "the project's own engine adapter, restoring the same seed, reproduces the total and the spend row through the acceptance harness",
+    "the project's own engine adapter now enumerates the subaddress set, so the harness's own address-set and per-address balance checks cover subaddresses: it restores the same seed and passes those checks along with the total and the payment row",
     "two negative controls fail as they should: a balance one piconero too high, and a payment expected on the wrong subaddress"
   ],
   "not_proven": [
-    "subaddress labels do not survive a restore: they live in the wallet file, not in the seed, so the restored wallet has the same addresses and no labels",
-    "the engine adapter still reports only the primary address in its snapshot, so the harness's address-set check does not cover subaddresses; the subaddress checks above are made through the wallet RPC directly",
+    "subaddress labels do not survive a restore, and neither does a subaddress that never received anything: both live in the wallet file, not in the seed. The run reports the count before and after rather than pretending the whole set is recoverable",
+    "the adapter enumerates every address the wallet reports, so a wallet with hundreds of subaddresses would cost one extra call per address that the account-wide balance list omits; that scaling is untested here",
     "this is a fakechain with RingCT from block 1: no mainnet history, no real funds, and ring decoys come from this same tiny chain"
   ],
   "workdir": "deleted",
   "timings_seconds": {
-    "start": 2.91,
-    "mine": 9.03,
-    "spend_to_subaddress": 3.52,
-    "restore": 0.94,
-    "acceptance": 2.23,
-    "teardown": 6.47
+    "start": 3.41,
+    "mine": 8.96,
+    "spend_to_subaddress": 3.99,
+    "restore": 0.99,
+    "acceptance": 3.45,
+    "teardown": 6.57
   },
-  "total_seconds": 25.2
+  "total_seconds": 27.5
 }
