@@ -13,7 +13,8 @@ real funds.
 | the check can fail | the same run repeats the recovery with an expectation one piconero too high and the harness reports `fail` on `balance_total_matches` |
 | every named check has a stated meaning | `xzprv checks`, plus `tests/test_checks.py`, which fails if a check ships without a description or a description outlives its check |
 | one command line runs everything | `python3 -m xzprv {checks,acceptance,live-xmr,ui}`; `tests/test_cli.py` exercises the wiring |
-| the console shows the real verdict and paints the chosen asset | screenshots at 880x754 for the initial state, an XMR run, a ZEC run and a local testnet run |
+| the console shows the real verdict and paints the chosen asset | screenshots at 900x800 for the initial state, an XMR run and a ZEC run, captured from the X server by `scripts/capture_ui.sh` |
+| the console can start the live check itself | the button runs the same `xzprv.live.xmr_testnet.run` the CLI uses, in a worker thread. **Known environment limit:** on this 1 GB machine the window has not survived a full live run long enough to paint the result. The check reaches `pass` in the log about 22 seconds in, then the app process stalls before the result is drawn; the same code path in the CLI finishes in 24s (no spend) or about 45s (with the spend). The native path's evidence is therefore the CLI run, not a screenshot. On a machine with more memory, capture it with `python3 -m xzprv ui --auto --only-live` under `scripts/capture_ui.sh` |
 | the chain is isolated and leaves nothing behind | `--testnet --offline`, random loopback ports, no peers; the run deletes its data directory and the adapter deletes the wallet file it restored |
 
 56 tests (52 run without a Monero install, 4 skip unless `XZPRV_MONERO_BIN` is
