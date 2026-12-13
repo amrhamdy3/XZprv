@@ -1,4 +1,4 @@
-# Status, 13 Dec 2026 (milestone 3)
+# Status, 13 Dec 2026 (milestone 4)
 
 This file separates what was actually exercised from what is still only planned.
 Nothing in this repository is production ready, and no wallet holds or moves
@@ -11,10 +11,16 @@ real funds.
 | native XMR recovery after a real spend, including the change output | `python3 -m xzprv live-xmr`: the official `monero-wallet-rpc` 0.18.5.5 restores a wallet that mined and then spent on a throwaway local testnet chain; 16/16 harness checks pass, with balance total and split reproduced exactly from chain arithmetic |
 | the expected values come from the chain, not the wallet | the run reads coinbase outputs, the spend transaction, its fee (inputs minus outputs, both visible on this young chain) and its change (outputs minus amount sent) through the daemon, then compares |
 | the check can fail | the same run repeats the recovery with an expectation one piconero too high and the harness reports `fail` on `balance_total_matches` |
+| RingCT: recovery after a spend whose amounts are **hidden** | `python3 -m xzprv live-ringct`: on a local `monerod --regtest --offline` chain at hard-fork version 16, a RingCT spend (`rct_type` 6, both output amounts encrypted, fee public) is made, the wallet is restored from its seed, and the same harness passes 16/16 |
+| the change is proven by being spendable, not by reading its amount | after the restore, a second restore from the same seed sweeps the change to a third wallet, which then reports `change - sweep fee`; that number is compared, not assumed |
+| a hidden-amount run can fail | the same run repeats with an expectation one piconero too high and the harness reports `fail` on `balance_total_matches` and `balance_split_matches` |
+| the chain, not the wallet, supplies the expectations | block coinbase outputs (reward plus the fees that block collected), transaction ids and the public `rct_signatures.txnFee` are read through the daemon; on the hidden-amount run the miner of the spend's block also collected the fee, so coinbase outputs exceed reported emission by exactly that fee (9,938,400,000 piconero on the recorded run) |
+| the run's raw evidence | `xzprv-evidence/ringct-hidden-spend.json`: status `pass`, 29s wall clock, 6 chain checks, 16 harness checks, negative control failing as designed |
 | every named check has a stated meaning | `xzprv checks`, plus `tests/test_checks.py`, which fails if a check ships without a description or a description outlives its check |
 | one command line runs everything | `python3 -m xzprv {checks,acceptance,live-xmr,ui}`; `tests/test_cli.py` exercises the wiring |
 | the console shows the real verdict and paints the chosen asset | screenshots at 900x800 for the initial state, an XMR run and a ZEC run, captured from the X server by `scripts/capture_ui.sh` |
 | the console can start the live check itself | the button runs the same `xzprv.live.xmr_testnet.run` the CLI uses, in a worker thread. **Known environment limit:** on this 1 GB machine the window has not survived a full live run long enough to paint the result. The check reaches `pass` in the log about 22 seconds in, then the app process stalls before the result is drawn; the same code path in the CLI finishes in 24s (no spend) or about 45s (with the spend). The native path's evidence is therefore the CLI run, not a screenshot. On a machine with more memory, capture it with `python3 -m xzprv ui --auto --only-live` under `scripts/capture_ui.sh` |
+| the wallet build matters for a local hidden-amount chain | the wallet in Monero **v0.18.5.5 cannot scan a regtest chain**: it answers every refresh with `Unexpected hard fork version v16 at height 1` (upstream monero-project/monero#8600). The run above pins the **v0.18.1.0** wallet and daemon, whose tarball SHA256 `9318e522a5cf95bc856772f15d7507fdef2c028e01f70d020078ad5e208f1304` matches the hash on the official release page. That pin is a testing detail, not a recommendation |
 | the chain is isolated and leaves nothing behind | `--testnet --offline`, random loopback ports, no peers; the run deletes its data directory and the adapter deletes the wallet file it restored |
 
 56 tests (52 run without a Monero install, 4 skip unless `XZPRV_MONERO_BIN` is
@@ -38,16 +44,19 @@ set), Python 3.10.12, Linux, no third-party packages in the harness.
 - ZEC has no engine. No verified Python binding for librustzcash exists for this
   project; the choice (bind the Rust library, or run it as a separate process)
   is an open decision for the owner.
-- RingCT-era change verification, subaddress enumeration, and any spend on a
-  chain whose amounts are hidden.
+- Subaddress enumeration.
+- Ring signatures against a mature chain: the hidden-amount run builds rings
+  from decoys on its own tiny chain, so decoy selection on mainnet is not
+  exercised, and the change's *value* is still never read off a RingCT chain
+  (it is proven by arithmetic and by the change being spendable).
 - No signing, no broadcasting, no transaction building, no custom cryptography.
 - No mainnet, no public testnet, no real wallet, no real funds.
-- No packaging, no installer, no Windows or macOS build, no mobile bridge, no
-  licence.
+- No packaging, no installer, no Windows or macOS build, no mobile bridge.
 
 ## Open decisions for the user
 
 1. ZEC engine route: FFI bindings to librustzcash, or a separate engine process.
 2. Whether the next XMR milestone should target a chain with hidden amounts, so
    change is proven the way it exists on mainnet.
-3. Licence: still none, and still the owner's choice.
+3. Licence: MIT, copyright Amr Hamdy, as `LICENSE` now records. The owner can
+   replace it; nothing else in the repository depends on the choice.
