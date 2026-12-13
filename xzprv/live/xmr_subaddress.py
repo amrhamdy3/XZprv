@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+
 """Subaddress recovery on the same isolated RingCT chain.
 
 The gap this closes
