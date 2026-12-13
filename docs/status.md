@@ -16,9 +16,10 @@ real funds.
 | a hidden-amount run can fail | the same run repeats with an expectation one piconero too high and the harness reports `fail` on `balance_total_matches` and `balance_split_matches` |
 | the chain, not the wallet, supplies the expectations | block coinbase outputs (reward plus the fees that block collected), transaction ids and the public `rct_signatures.txnFee` are read through the daemon; on the hidden-amount run the miner of the spend's block also collected the fee, so coinbase outputs exceed reported emission by exactly that fee (9,938,400,000 piconero on the recorded run) |
 | the run's raw evidence | `evidence/ringct-hidden-spend.json`: status `pass`, 29s wall clock, 6 chain checks, 16 harness checks, negative control failing as designed |
-| subaddress recovery | `python3 -m xzprv live-subaddress`: on the same local RingCT chain, two subaddresses are created and a **second wallet pays into the first one**; after restoring the seed, the wallet derives the same subaddress set, reports the same balance behind each address (5,000,000,000,000 piconero on index 1, the rest on index 0), the same total, and the same one incoming transfer attributed to index 1 |
+| subaddress recovery, checked by the harness itself | `python3 -m xzprv live-subaddress`: on the same local RingCT chain, two subaddresses are created and a **second wallet pays into the first one**. The engine adapter now enumerates the wallet's addresses (`get_address` with an account index) and reads the balance behind each one, so the harness's own `address_set_matches` and `address_balances_match` checks see subaddresses: 2 addresses declared, 2 recovered, per-address balances matching (5,000,000,000,000 piconero on index 1), total matching, and one incoming transfer attributed to index 1 |
+| an unused subaddress is not invented | before the restore the wallet knows 3 addresses (primary plus two created), after it knows 2: only the primary and the subaddress that actually received something come back. A created-but-unused subaddress is wallet-file metadata, like a label. The run reports the counts rather than assuming the set is fully recoverable |
 | subaddress negative controls | a balance one piconero too high fails `per_subaddress_balances_match` and `total_matches`; a payment expected on the wrong subaddress fails `payment_is_on_the_expected_subaddress` |
-| labels do not survive a restore | the restored wallet has the same addresses with no labels (`invoice-1`, `invoice-2` become empty): labels are wallet-file metadata, not seed material. The run reports this rather than assuming otherwise |
+| labels do not survive a restore | the restored wallet has the same addresses with no labels (`invoice-1`, `invoice-2` become empty): labels are wallet-file metadata, not seed material, exactly like an unused subaddress. The run reports this rather than assuming otherwise |
 | the subaddress run's raw evidence | `evidence/subaddress-recovery.json`: status `pass`, 25s wall clock, 9 wallet checks, 2 negative controls, acceptance harness 16/16 |
 | every named check has a stated meaning | `xzprv checks`, plus `tests/test_checks.py`, which fails if a check ships without a description or a description outlives its check |
 | one command line runs everything | `python3 -m xzprv {checks,acceptance,live-xmr,ui}`; `tests/test_cli.py` exercises the wiring |
@@ -48,10 +49,9 @@ set), Python 3.10.12, Linux, no third-party packages in the harness.
 - ZEC has no engine. No verified Python binding for librustzcash exists for this
   project; the choice (bind the Rust library, or run it as a separate process)
   is an open decision for the owner.
-- Subaddress enumeration through the project's own engine adapter: the adapter
-  still reports only the primary address, so the harness's address-set check
-  does not see subaddresses. The subaddress checks above go through the wallet
-  RPC directly, and wiring them into the adapter is the next step.
+- Subaddress scaling: the adapter asks the wallet for the balance behind each
+  address the account-wide balance list omits, which is one extra call per quiet
+  address. A wallet with hundreds of subaddresses is untested.
 - Ring signatures against a mature chain: the hidden-amount run builds rings
   from decoys on its own tiny chain, so decoy selection on mainnet is not
   exercised, and the change's *value* is still never read off a RingCT chain
