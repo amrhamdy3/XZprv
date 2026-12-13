@@ -19,7 +19,7 @@
   },
   "sent_piconero": 385994506423315,
   "spend": {
-    "txid": "99f1f234d86ac2f6eb26c25696aef8fbe099c4159c451b13f6c7e05a4fd51f41",
+    "txid": "21986f3a7629b14ed628961d4e325ef3f2845a76dcf08eaa62d8fc6af48d8b58",
     "height": 111,
     "fee_piconero": 9938400000,
     "inputs": 11,
@@ -108,7 +108,7 @@
       {
         "name": "primary_address_recovered",
         "ok": true,
-        "detail": "got '49Yg5rogTE4FoStHEPok4GAYCoKMik7JGL25kquscfYrGPnGEdokp3Zfvsk3U6kssTPMcRoFLFjme4Q1wqqZU1uNQMquuyK', expected '49Yg5rogTE4FoStHEPok4GAYCoKMik7JGL25kquscfYrGPnGEdokp3Zfvsk3U6kssTPMcRoFLFjme4Q1wqqZU1uNQMquuyK'"
+        "detail": "got '49GDKDuZkyRNN62K5WKouCVFypmW6PViNM7uX1HrHw5zLEaNDVBfvgrA6vNXAfTRidTJkeqnJJP8eX1XuBhbGk3R7Aqv14b', expected '49GDKDuZkyRNN62K5WKouCVFypmW6PViNM7uX1HrHw5zLEaNDVBfvgrA6vNXAfTRidTJkeqnJJP8eX1XuBhbGk3R7Aqv14b'"
       },
       {
         "name": "address_set_matches",
@@ -124,6 +124,11 @@
         "name": "addresses_unique",
         "ok": true,
         "detail": "a recovered address list must not repeat an address"
+      },
+      {
+        "name": "address_balances_match",
+        "ok": true,
+        "detail": "not applicable: the fixture declares no per-address balances"
       },
       {
         "name": "balance_total_matches",
@@ -179,7 +184,7 @@
     "failed_checks": []
   },
   "status": "pass",
-  "check_count": 16,
+  "check_count": 17,
   "negative_control": {
     "status": "fail",
     "failed_checks": [
@@ -193,7 +198,7 @@
     "restored_address_matches": true,
     "restored_balance_matches": true,
     "restored_unlocked_matches": true,
-    "sweep_txid": "7d42999bb3f36f6cbc344383840643183ce5e8aaa5041ef743cba4bf2542c811",
+    "sweep_txid": "0f50e27064a73859df571a2ca37487da34299268f90689cf0c89d9a4ac6e1eb0",
     "sweep_fee_piconero": 12879600000,
     "third_wallet_balance_piconero": 493503901822926,
     "change_was_spendable": true,
@@ -230,14 +235,14 @@
   ],
   "workdir": "deleted",
   "timings_seconds": {
-    "start": 4.02,
-    "wallet_create": 5.37,
-    "mine": 3.48,
-    "spend_and_mine": 3.13,
-    "acceptance": 2.82,
-    "negative_control": 3.06,
-    "sweep_change": 5.21,
-    "teardown": 0.38
+    "start": 3.41,
+    "wallet_create": 4.66,
+    "mine": 3.49,
+    "spend_and_mine": 3.56,
+    "acceptance": 2.63,
+    "negative_control": 3.25,
+    "sweep_change": 4.87,
+    "teardown": 0.48
   },
-  "total_seconds": 29.1
+  "total_seconds": 28.5
 }
