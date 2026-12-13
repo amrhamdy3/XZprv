@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+
 """The per-address balance check, driven through a mock engine."""
 
 from __future__ import annotations
