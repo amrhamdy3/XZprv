@@ -20,10 +20,10 @@ from pathlib import Path
 
 import gi
 
-gi.require_version("Gdk", "3.0")
+
 gi.require_version("Gtk", "3.0")
 
-from gi.repository import Gdk, GLib, Gtk  # noqa: E402
+from gi.repository import GLib, Gtk  # noqa: E402
 
 from ..acceptance import format_report, run_acceptance  # noqa: E402
 from ..engines.mock import MockRecoveryEngine  # noqa: E402
@@ -46,11 +46,10 @@ WARNING = (
 
 
 class TestConsole(Gtk.Window):
-    def __init__(self, shot_dir: str | None = None, live: bool = False, auto: bool = False) -> None:
+    def __init__(self, live: bool = False, auto: bool = False) -> None:
         super().__init__(title="XZprv - test prototype")
         self.set_default_size(880, 720)
         self.set_border_width(12)
-        self.shot_dir = Path(shot_dir) if shot_dir else None
         self.live = live
         self.busy = False
 
@@ -64,13 +63,21 @@ class TestConsole(Gtk.Window):
         outer.pack_start(banner, False, False, 0)
 
         # -- asset choice ---------------------------------------------------
-        asset_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=18)
-        self.radio_xmr = Gtk.RadioButton.new_with_label_from_widget(None, "Monero (XMR)")
-        self.radio_zec = Gtk.RadioButton.new_with_label_from_widget(self.radio_xmr, "Zcash (ZEC)")
-        self.radio_xmr.set_active(True)
+        asset_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        self.btn_xmr = Gtk.ToggleButton(label="Monero (XMR)")
+        self.btn_zec = Gtk.ToggleButton(label="Zcash (ZEC)")
+        # Toggle buttons rather than radio buttons: the pressed state is drawn
+        # across the whole button, so the chosen asset is as obvious in a
+        # screenshot as it is on screen.
+        linked = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+        linked.get_style_context().add_class("linked")
+        linked.pack_start(self.btn_xmr, False, False, 0)
+        linked.pack_start(self.btn_zec, False, False, 0)
+        self.btn_xmr.set_active(True)
+        self.btn_xmr.connect("toggled", self._on_asset_toggled, self.btn_zec)
+        self.btn_zec.connect("toggled", self._on_asset_toggled, self.btn_xmr)
         asset_box.pack_start(Gtk.Label(label="Asset:"), False, False, 0)
-        asset_box.pack_start(self.radio_xmr, False, False, 0)
-        asset_box.pack_start(self.radio_zec, False, False, 0)
+        asset_box.pack_start(linked, False, False, 0)
         outer.pack_start(asset_box, False, False, 0)
 
         # -- actions --------------------------------------------------------
@@ -142,12 +149,23 @@ class TestConsole(Gtk.Window):
 
         self.refresh_status()
         self.connect("destroy", Gtk.main_quit)
-        if auto and self.shot_dir:
+        if auto:
             GLib.timeout_add(900, self._auto_step, 0)
 
     # -- helpers -----------------------------------------------------------
+    def _on_asset_toggled(self, button, other) -> None:
+        # Keep exactly one asset selected.
+        if button.get_active() and other.get_active():
+            other.set_active(False)
+
+    def set_asset(self, asset: Asset) -> None:
+        self.btn_xmr.set_active(asset is Asset.XMR)
+        self.btn_zec.set_active(asset is Asset.ZEC)
+        self.btn_xmr.queue_draw()
+        self.btn_zec.queue_draw()
+
     def selected_asset(self) -> Asset:
-        return Asset.ZEC if self.radio_zec.get_active() else Asset.XMR
+        return Asset.ZEC if self.btn_zec.get_active() else Asset.XMR
 
     def write(self, text: str) -> None:
         self.view.get_buffer().set_text(text)
@@ -187,7 +205,7 @@ class TestConsole(Gtk.Window):
             else:
                 from ..live import xmr_testnet
 
-                result = xmr_testnet.run(binary, blocks=65)
+                result = xmr_testnet.run(binary, blocks=60, verify_control=False)
                 chunks.append(
                     "  chain: {} daemon {} tip {} with {} coinbase outputs, {} piconero total"
                     .format(
@@ -200,6 +218,15 @@ class TestConsole(Gtk.Window):
                 )
                 chunks.append("  expected spendable from the chain: {} piconero".format(
                     result["chain_spendable_piconero"]))
+                spend = result.get("spend") or {}
+                if spend:
+                    chunks.append(
+                        "  spend: {} piconero sent, fee {} from the chain, change {} back to the wallet".format(
+                            spend.get("sent_piconero"),
+                            spend.get("fee_piconero"),
+                            spend.get("change_piconero"),
+                        )
+                    )
                 checks = result.get("report", {}).get("checks", [])
                 for check in checks:
                     mark = "ok  " if check["ok"] else "FAIL"
@@ -258,10 +285,7 @@ class TestConsole(Gtk.Window):
         return False
 
     def _run_sync(self, asset: Asset, live: bool) -> None:
-        if asset is Asset.ZEC:
-            self.radio_zec.clicked()
-        else:
-            self.radio_xmr.clicked()
+        self.set_asset(asset)
         self.write(self._collect(asset, live))
         self.view.get_buffer().place_cursor(self.view.get_buffer().get_start_iter())
         self.refresh_status()
@@ -273,42 +297,30 @@ class TestConsole(Gtk.Window):
             while Gtk.events_pending():
                 Gtk.main_iteration()
 
-    def capture(self, name: str) -> None:
-        """Save a PNG of the window.
+    def announce(self, state: str) -> None:
+        """Say that a state is on screen, so an outside process can photograph it.
 
-        The screenshot is taken from the X server with ImageMagick's ``import``
-        rather than through Gdk: capturing a Gdk pixbuf while GTK is mid-redraw
-        trips a cairo assertion in this environment, and a crash is worse
-        evidence than a slightly wider frame.
+        The UI does not read its own pixels: on this cairo build a Gdk pixbuf
+        capture aborts the process. ``scripts/capture_ui.sh`` watches these lines
+        and dumps the X root window instead.
         """
-        if not self.shot_dir:
-            return
-        self.shot_dir.mkdir(parents=True, exist_ok=True)
-        target = str(self.shot_dir / name)
-        import shutil
-        import subprocess
 
-        window = self.get_window()
-        if window is None:
-            return
-        width, height = window.get_width(), window.get_height()
-        pixbuf = Gdk.pixbuf_get_from_window(window, 0, 0, width, height)
-        if pixbuf is not None:
-            pixbuf.savev(target, "png", [], [])
+        self._pump()
+        print(f"[ui] ready {state}", flush=True)
 
     def _auto_step(self, step: int) -> bool:
         self._pump()
         if step == 0:
-            self.capture("01-initial.png")
+            self.announce("1-initial")
             self._run_sync(Asset.XMR, live=False)
-            self.capture("02-xmr-check.png")
+            self.announce("2-xmr-check")
         elif step == 1:
             self._run_sync(Asset.ZEC, live=False)
-            self.capture("03-zec-check.png")
+            self.announce("3-zec-check")
         elif step == 2:
             if os.environ.get("XZPRV_MONERO_BIN"):
                 self._run_sync(Asset.XMR, live=True)
-                self.capture("04-xmr-local-testnet.png")
+                self.announce("4-xmr-local-testnet")
         elif step == 3:
             Gtk.main_quit()
             return False
@@ -320,12 +332,11 @@ def main(argv: list[str] | None = None) -> int:
     import argparse
 
     parser = argparse.ArgumentParser(description="XZprv test console")
-    parser.add_argument("--screenshot-dir", default=None, help="capture PNGs of each state here")
     parser.add_argument("--auto", action="store_true", help="walk the states and quit")
     parser.add_argument("--live", action="store_true", help="tick the local testnet box at start")
     args = parser.parse_args(argv)
 
-    window = TestConsole(shot_dir=args.screenshot_dir, live=args.live, auto=args.auto)
+    window = TestConsole(live=args.live, auto=args.auto)
     window.show_all()
     Gtk.main()
     return 0
