@@ -341,6 +341,44 @@ def format_report(reports: Sequence[EngineReport]) -> str:
     return "\n".join(lines)
 
 
+# What each named check proves. Kept next to the checks themselves so a new
+# check cannot ship without a stated meaning: tests/test_checks.py fails if the
+# catalogue and the checks drift apart.
+CHECK_CATALOGUE: dict[str, str] = {
+    "asset_matches": "the engine served the asset the fixture describes",
+    "mock_output_labelled_synthetic": "a replayed snapshot is marked synthetic, so it cannot pass as a real recovery",
+    "native_output_not_synthetic": "a native snapshot does not claim to be synthetic data",
+    "primary_address_recovered": "the recovered primary address equals the expected one",
+    "address_set_matches": "the recovered address set equals the expected set",
+    "primary_address_listed": "the primary address appears in the recovered address list",
+    "addresses_unique": "the recovered address list repeats nothing",
+    "balance_total_matches": "the recovered total equals the expected total, in atomic units",
+    "balance_split_matches": "the recovered spendable and pending split equals the expected split",
+    "balance_split_adds_up": "spendable plus pending equals the total the engine reported",
+    "history_count_matches": "the recovered history has the expected number of rows",
+    "history_rows_match": "every recovered row matches on txid, direction, amount, confirmations, height and change flag",
+    "history_txids_match": "the recovered history covers exactly the expected transactions",
+    "history_rows_unique": "no row appears twice",
+    "change_outputs_present": "the number of change rows matches what the fixture expects",
+    "change_outputs_match": "every change row matches exactly",
+    "history_reconciles_to_balance": "incoming minus outgoing equals the reported total, when the fixture declares that rule",
+    "recovery_is_repeatable": "recovering the same wallet twice gives the same snapshot",
+}
+
+
+def list_checks(as_json: bool = False) -> int:
+    """Print the named checks and what each one proves."""
+
+    if as_json:
+        print(json.dumps(CHECK_CATALOGUE, indent=2, sort_keys=True))
+        return 0
+    width = max(len(name) for name in CHECK_CATALOGUE)
+    for name in sorted(CHECK_CATALOGUE):
+        print(f"{name:<{width}}  {CHECK_CATALOGUE[name]}")
+    print(f"\n{len(CHECK_CATALOGUE)} named checks")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="XZprv recovery acceptance harness")
     parser.add_argument("--fixtures", default="tests/fixtures", help="directory of fixture JSON files")
