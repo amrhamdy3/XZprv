@@ -221,6 +221,28 @@ class Emission:
         return sorted(h for h in self.rewards if tip - h + 1 >= COINBASE_UNLOCK_BLOCKS)
 
 
+def check_chain(info: Mapping[str, Any], fork: Mapping[str, Any]) -> None:
+    """Refuse to run against anything that is not the chain this run claims.
+
+    Fail-closed: a daemon that answers with another network, or a chain below the
+    RingCT fork, stops the run instead of producing a green tick about amounts
+    that were never hidden. Kept separate from the chain object so the refusal
+    itself can be tested with hostile payloads.
+    """
+
+    nettype = info.get("nettype")
+    if nettype != "fakechain":
+        raise RingCtHarnessError(f"daemon came up as {nettype!r}, refusing to use it")
+    version = int(fork.get("version", 0))
+    if version < RINGCT_MIN_VERSION or not fork.get("enabled"):
+        raise RingCtHarnessError(
+            f"chain is at hard-fork version {version!r}, below RingCT "
+            f"(version {RINGCT_MIN_VERSION}); refusing to call the amounts hidden"
+        )
+    if int(info.get("height", 0)) < 1:
+        raise RingCtHarnessError("daemon reports no blocks; refusing to run against an empty chain")
+
+
 class RingCtChain:
     """A throwaway regtest chain (hidden amounts) plus one wallet RPC."""
 
@@ -292,14 +314,8 @@ class RingCtChain:
             timeout=90,
         )
         info = _rpc(self.daemon_port, "get_info")
-        if info.get("nettype") != "fakechain":
-            raise RingCtHarnessError(f"daemon came up as {info.get('nettype')!r}, refusing to use it")
         fork = _rpc(self.daemon_port, "hard_fork_info")
-        if int(fork.get("version", 0)) < RINGCT_MIN_VERSION or not fork.get("enabled"):
-            raise RingCtHarnessError(
-                f"chain is at hard-fork version {fork.get('version')!r}, below RingCT "
-                f"(version {RINGCT_MIN_VERSION}); refusing to call the amounts hidden"
-            )
+        check_chain(info, fork)
         self.hard_fork = fork
 
         self.wallet = subprocess.Popen(
