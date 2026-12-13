@@ -26,20 +26,37 @@ not a partial pass.
 
 Stage 0 proves the harness has teeth. It proves nothing about recovery.
 
-## Stage 1: XMR against a real engine, still no funds
+## Stage 1: XMR against a real engine, still no funds (done, by a different route)
 
-- Source a public, published test wallet: a stagenet seed and its expected
-  address and balance, from Monero's own published test material or a public
-  test vector, with the source URL and retrieval date recorded in the fixture's
-  `provenance`. Publish the citation, not the seed.
-- Run `monero-wallet-rpc` on Linux against a stagenet daemon, in a throwaway data
-  directory, and implement the adapter's `recover` with exactly the calls listed
-  in `xzprv/engines/xmr_rpc.py`: `restore_deterministic_wallet`, `get_address`,
-  `get_balance`, `get_transfers`, `get_height`.
-- Acceptance: the same six checks, on stagenet. A stagenet wallet holds no value,
-  so this stays inside the "no real funds" rule.
-- Expected work: the first real signal on the change-output question, because a
-  restore that mishandles change will show it in checks 3, 4 and 5.
+What this stage planned was a public stagenet wallet and a stagenet daemon. What
+was built is an **isolated local chain instead**, deliberately: the project's own
+scope forbids any public network, and a stagenet daemon would put this build on
+one. The plan is corrected here rather than left to disagree with the code.
+
+What actually runs (`xzprv/live/xmr_testnet.py`, `python3 -m xzprv live-xmr`):
+
+- start the official `monerod` with `--testnet --offline` on random loopback
+  ports, so it has no peers and reaches no network;
+- mine a throwaway wallet to a real balance through the daemon console, then
+  **spend** from it to a second throwaway wallet on the same chain, so a real
+  change output exists;
+- read the coinbase outputs and the spend transaction from the chain, including
+  its fee and its change, and build the fixture's expectations from those chain
+  facts rather than from the wallet under test;
+- restore the wallet from its seed with the official `monero-wallet-rpc` and run
+  the same acceptance checks;
+- repeat the recovery with an expectation one piconero too high, to prove the
+  checks can fail on live data.
+
+What this route cannot show, and a stagenet wallet would: a chain whose amounts
+are hidden by RingCT. A young local chain sits on an early hard fork, so its
+transactions carry visible amounts, which is exactly what makes the change
+readable from the chain. Change on a hidden-amount chain is still unverified, and
+that is the natural next stage rather than a detail to skip.
+
+A stagenet run with a published test wallet remains a valid later stage, once
+the scope allows a public network; it would need the fixture's `provenance` to
+carry the citation and retrieval date.
 
 ## Stage 2: ZEC engine decision, then the same acceptance
 
