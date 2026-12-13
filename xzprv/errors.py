@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+
 """Error types for the XZprv scaffold."""
 
 from __future__ import annotations
