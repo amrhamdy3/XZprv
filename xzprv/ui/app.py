@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+
 """Minimal desktop UI for the XZprv test prototype.
 
 This is deliberately a test console, not a wallet:
