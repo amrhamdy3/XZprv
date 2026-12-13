@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+
 """The command line for XZprv.
 
 One entry point, three jobs, each of which is also importable:
