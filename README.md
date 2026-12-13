@@ -26,6 +26,8 @@ states what is proven, what is not, and the boundaries the code keeps.
 python3 -m xzprv checks                 # what each acceptance check proves
 python3 -m xzprv acceptance             # run the harness over every known engine
 python3 -m xzprv acceptance --only-mock # synthetic engines only, no wallet needed
+XZPRV_MONERO_BIN=/path/to/monero-x86_64-linux-gnu-v0.18.1.0 python3 -m xzprv live-ringct
+                                        # the same check with RingCT on: hidden amounts
 python3 -m xzprv ui                     # the test console
 make test                               # 57 tests, no wallet, no network
 ```
@@ -86,9 +88,15 @@ fee and its change, and the 60-block lock rule.
 
 A mock pass exercises the models, the harness and the reporting path. It is not
 evidence that XMR or ZEC recovery works. A native XMR pass is evidence for the
-case it ran: a throwaway local chain, with amounts visible because the chain is
-young, and change verified through the balance because the engine does not
-report change as a history row. It is not evidence of production readiness.
+case it ran. On the testnet run the amounts are visible because the chain is
+young, and change is verified through the balance because the engine does not
+report change as a history row. On the regtest run RingCT is active, so the
+amounts are hidden and the change is verified by spending it after a restore.
+Neither run is evidence of production readiness.
+
+## Licence
+
+MIT, copyright Amr Hamdy. See `LICENSE`.
 
 ## ملخص بالعربي
 
