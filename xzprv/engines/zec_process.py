@@ -60,6 +60,8 @@ from .base import WalletEngine
 SEED_ENV_PREFIX = "env:"
 DEFAULT_BINARY = "zingo-cli"
 BINARY_ENV = "XZPRV_ZINGO_BIN"
+CHAIN_ENV = "XZPRV_ZEC_CHAIN"
+DEFAULT_CHAIN = "testnet"
 
 # Mainnet unified addresses start with u1, testnet ones with utest1; Sapling
 # with zs1 / ztestsapling1; transparent with t1, t2, t3, tm or tex. The testnet
@@ -80,13 +82,16 @@ class ZecProcessEngine(WalletEngine):
     def __init__(
         self,
         binary: str | Path | None = None,
-        chain: str = "testnet",
+        chain: str | None = None,
         server: str | None = None,
         timeout: float = 120.0,
         engine_id: str = "zingo-cli",
     ) -> None:
         self.binary = Path(binary) if binary else None
-        self.chain = chain
+        # The chain is configuration, not a hard-coded default: an explicit
+        # argument wins, then XZPRV_ZEC_CHAIN, then testnet. A fixture may name
+        # its own chain, which recover() prefers over this.
+        self.chain = chain or os.environ.get(CHAIN_ENV, "").strip() or DEFAULT_CHAIN
         self.server = server
         self.timeout = timeout
         self.engine_id = engine_id
@@ -147,11 +152,11 @@ class ZecProcessEngine(WalletEngine):
             raise EngineUnavailable(f"environment variable {name} is not set")
         return seed
 
-    def _run(self, arguments: list[str], data_dir: Path, seed: str | None) -> str:
+    def _run(self, arguments: list[str], data_dir: Path, seed: str | None, chain: str | None = None) -> str:
         binary = self._binary()
         if binary is None:
             raise EngineUnavailable(self.available()[1])
-        command = [str(binary), "--data-dir", str(data_dir), "--chain", self.chain]
+        command = [str(binary), "--data-dir", str(data_dir), "--chain", chain or self.chain]
         if self.server:
             command += ["--server", self.server]
         if seed is not None:
@@ -220,13 +225,16 @@ class ZecProcessEngine(WalletEngine):
         if not usable:
             raise EngineUnavailable(reason)
         seed = self._resolve_seed(fixture)
+        # A fixture that names its own chain is exercised as written, without
+        # anyone editing code to reach a mainnet or regtest vector.
+        chain = fixture.chain or self.chain
         birthday = fixture.restore_height or 0
         data_dir = Path(tempfile.mkdtemp(prefix="xzprv-zec-"))
         try:
             arguments = ["addresses"]
             if birthday:
                 arguments = ["--birthday", str(birthday)] + arguments
-            output = self._run(arguments, data_dir, seed)
+            output = self._run(arguments, data_dir, seed, chain)
         finally:
             seed = ""
             shutil.rmtree(data_dir, ignore_errors=True)
@@ -241,6 +249,7 @@ class ZecProcessEngine(WalletEngine):
             "address derivation only: the run had no indexer, so balance and history are empty "
             "rather than guessed",
             "the seed is passed to zingo-cli on its command line, which a local process can read",
+            f"addresses were derived with --chain {chain}",
         ]
         return WalletSnapshot(
             asset=Asset.ZEC,
