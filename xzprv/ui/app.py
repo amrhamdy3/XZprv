@@ -46,11 +46,12 @@ WARNING = (
 
 
 class TestConsole(Gtk.Window):
-    def __init__(self, live: bool = False, auto: bool = False) -> None:
+    def __init__(self, live: bool = False, auto: bool = False, only_live: bool = False) -> None:
         super().__init__(title="XZprv - test prototype")
         self.set_default_size(880, 720)
         self.set_border_width(12)
         self.live = live
+        self.only_live = only_live
         self.busy = False
 
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
@@ -292,10 +293,17 @@ class TestConsole(Gtk.Window):
         self._pump()
 
     @staticmethod
-    def _pump() -> None:
-        for _ in range(40):
-            while Gtk.events_pending():
-                Gtk.main_iteration()
+    def _pump(limit: int = 400) -> None:
+        """Let GTK draw before a state is photographed, with a hard bound.
+
+        A bare ``while Gtk.events_pending()`` can spin forever when the window
+        keeps queueing redraws, which would hang the run instead of showing it.
+        """
+
+        for _ in range(limit):
+            if not Gtk.events_pending():
+                return
+            Gtk.main_iteration()
 
     def announce(self, state: str) -> None:
         """Say that a state is on screen, so an outside process can photograph it.
@@ -310,6 +318,21 @@ class TestConsole(Gtk.Window):
 
     def _auto_step(self, step: int) -> bool:
         self._pump()
+        if self.only_live:
+            # Only the slow state, and in the worker thread the button uses, so the
+            # window keeps drawing while the throwaway chain is mined and spent.
+            if step == 0 and os.environ.get("XZPRV_MONERO_BIN"):
+                self.set_asset(Asset.XMR)
+                self.live_check.set_active(True)
+                self.on_run_clicked()
+                GLib.timeout_add(1000, self._auto_step, 1)
+                return False
+            if self.busy:
+                GLib.timeout_add(1000, self._auto_step, step)
+                return False
+            self.announce("4-xmr-local-testnet")
+            Gtk.main_quit()
+            return False
         if step == 0:
             self.announce("1-initial")
             self._run_sync(Asset.XMR, live=False)
@@ -334,9 +357,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="XZprv test console")
     parser.add_argument("--auto", action="store_true", help="walk the states and quit")
     parser.add_argument("--live", action="store_true", help="tick the local testnet box at start")
+    parser.add_argument(
+        "--only-live", action="store_true", help="run only the local testnet state, then quit"
+    )
     args = parser.parse_args(argv)
 
-    window = TestConsole(live=args.live, auto=args.auto)
+    window = TestConsole(live=args.live, auto=args.auto, only_live=args.only_live)
     window.show_all()
     Gtk.main()
     return 0
