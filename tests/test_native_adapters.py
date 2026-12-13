@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+
 """Native adapters must report themselves honestly.
 
 Nothing here needs a running wallet engine: the point is that an engine which
