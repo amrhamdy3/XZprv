@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+
 """The check catalogue must match the checks the harness actually runs.
 
 A named check is a promise about what a green run means. If someone adds a
