@@ -24,6 +24,8 @@ real funds.
 | the subaddress run's raw evidence | `evidence/subaddress-recovery.json`: status `pass`, 25s wall clock, 9 wallet checks, 2 negative controls, acceptance harness 16/16 |
 | disclosure warnings before an operation | `python3 -m xzprv exposure --receipt ADDR --previous-receipt OLD --view-key full` names what an operation would reveal: address reuse, exporting an address that already has history, and sharing a view key (full or scoped, which always warns because a view key reads every payment it covers). Nine tests in `tests/test_exposure.py`, including the cases that must warn |
 | quantum readiness, honestly stated | `docs/quantum-readiness.md` says what Shor and Grover break, why a privacy coin carries harvest-now-decrypt-later exposure beyond theft, that neither XMR nor ZEC is post-quantum today, and what this build can and cannot do about it. The hybrid prototype lives in a separate private repository and is not part of this one |
+| ZEC recovery through a separate engine process | `xzprv/engines/zec_process.py` runs `zingo-cli` as a child process and parses what it prints: `addresses` works offline, so the check it can answer without a network is "does this seed derive this address". Twelve tests drive it with a stub engine: plain and JSON output, no address, empty output, a non-zero exit, an inline seed refused, a missing environment seed refused, and the harness accepting the recovered address and rejecting the wrong one. **Not yet run against the real binary**: zingo-cli is not installed on this machine |
+| what the ZEC process boundary does not protect | `zingo-cli` takes the seed as `--seed` on its command line, so another local process can read it from the process list while a run is live. That is a real weakness of this route and it is stated in the module and in `docs/threat-model.md`; this build only ever uses throwaway test seeds |
 | every named check has a stated meaning | `xzprv checks`, plus `tests/test_checks.py`, which fails if a check ships without a description or a description outlives its check |
 | one command line runs everything | `python3 -m xzprv {checks,acceptance,live-xmr,ui}`; `tests/test_cli.py` exercises the wiring |
 | the console shows the real verdict and paints the chosen asset | screenshots at 900x800 for the initial state, an XMR run and a ZEC run, captured from the X server by `scripts/capture_ui.sh` |
@@ -52,6 +54,7 @@ set), Python 3.10.12, Linux, no third-party packages in the harness.
 - ZEC has no engine. No verified Python binding for librustzcash exists for this
   project; the choice (bind the Rust library, or run it as a separate process)
   is an open decision for the owner.
+- ZEC balances and history: the process adapter reads addresses only, because balance and history need an indexer; nothing is invented when there is none.
 - Subaddress scaling: the adapter asks the wallet for the balance behind each
   address the account-wide balance list omits, which is one extra call per quiet
   address. A wallet with hundreds of subaddresses is untested.
