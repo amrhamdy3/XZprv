@@ -8,6 +8,7 @@ adapter's own behaviour against a stand-in that speaks the same interface: what
 it parses, what it refuses, and what it must never report.
 """
 
+import dataclasses
 import os
 import stat
 import tempfile
@@ -28,6 +29,10 @@ OTHER = "u1" + "p" * 100
 STUB = """#!/usr/bin/env python3
 import sys
 args = sys.argv[1:]
+import os
+record = os.environ.get("XZPRV_STUB_ARGS_FILE")
+if record:
+    open(record, "w").write(" ".join(args))
 if "--version" in args:
     print("zingo-cli 0.5.0-stub")
     sys.exit(0)
@@ -226,6 +231,37 @@ class ConfiguredBinaryTests(unittest.TestCase):
         self.assertFalse(available)
         self.assertIn("not found", detail)
 
+
+
+class ChainConfigurationTests(unittest.TestCase):
+    """The chain is configuration: an argument, the environment, or the fixture."""
+
+    def setUp(self) -> None:
+        os.environ["XZPRV_ZEC_TEST_SEED"] = "test seed words only"
+        self.addCleanup(os.environ.pop, "XZPRV_ZEC_TEST_SEED", None)
+        for name in ("XZPRV_ZEC_CHAIN", "XZPRV_STUB_ARGS_FILE"):
+            os.environ.pop(name, None)
+
+    def test_the_default_chain_is_testnet(self) -> None:
+        self.assertEqual(ZecProcessEngine().chain, "testnet")
+
+    def test_the_environment_can_select_the_chain(self) -> None:
+        with mock.patch.dict(os.environ, {"XZPRV_ZEC_CHAIN": "mainnet"}):
+            self.assertEqual(ZecProcessEngine().chain, "mainnet")
+
+    def test_an_explicit_argument_wins_over_the_environment(self) -> None:
+        with mock.patch.dict(os.environ, {"XZPRV_ZEC_CHAIN": "mainnet"}):
+            self.assertEqual(ZecProcessEngine(chain="testnet").chain, "testnet")
+
+    def test_a_fixture_can_name_its_own_chain(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            stub = write_stub(Path(tmp), "plain")
+            record = Path(tmp) / "args.txt"
+            fixture = dataclasses.replace(zec_fixture(), wallet=dict(zec_fixture().wallet, chain="mainnet"))
+            with mock.patch.dict(os.environ, {"XZPRV_STUB_ARGS_FILE": str(record)}):
+                engine = ZecProcessEngine(binary=stub, chain="testnet")
+                engine.recover(fixture)
+            self.assertIn("--chain mainnet", record.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
