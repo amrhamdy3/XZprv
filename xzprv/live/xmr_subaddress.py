@@ -64,16 +64,25 @@ def wallet_view(chain: RingCtChain) -> dict:
 
     raw = _rpc(chain.wallet_port, "get_balance", {"account_index": 0}, timeout=60)
     per_address = {}
+    unlocked_by_index = {}
+    # The address list comes from get_address: it is the wallet's own view of
+    # every address it knows, including ones that never received anything. The
+    # balance list is narrower and omits quiet addresses, so both are read.
     addresses = {}
+    for row in _rpc(chain.wallet_port, "get_address", {"account_index": 0}).get("addresses") or []:
+        if isinstance(row, dict) and row.get("address"):
+            addresses[int(row.get("address_index", 0))] = str(row["address"])
     for row in raw.get("per_subaddress") or []:
         index = int(row.get("address_index", 0))
         per_address[index] = int(row.get("balance", 0))
-        addresses[index] = str(row.get("address", ""))
+        unlocked_by_index[index] = int(row.get("unlocked_balance", 0))
+        addresses.setdefault(index, str(row.get("address", "")))
     primary = str(_rpc(chain.wallet_port, "get_address").get("address", ""))
     return {
         "primary": primary,
         "addresses": addresses,
         "balances": per_address,
+        "unlocked_by_index": unlocked_by_index,
         "total": int(raw.get("balance", 0)),
         "unlocked": int(raw.get("unlocked_balance", 0)),
     }
@@ -214,8 +223,50 @@ def run(
         report["restored_primary_address"] = restored_address
         report["wallet_after_restore"] = after
         report["incoming_after_restore"] = after_incoming
+        # A restored wallet can only come back with the addresses it can find
+        # on chain: the primary one and any subaddress that actually received
+        # something. A created-but-unused subaddress is wallet-file metadata,
+        # like a label, so it is not expected back. Both sets are reported.
+        recoverable = [
+            index
+            for index in sorted(before["addresses"])
+            if index == 0 or before["balances"].get(index, 0) > 0
+        ]
+        unused = [index for index in sorted(before["addresses"]) if index not in recoverable]
+        report["subaddresses_before_restore"] = {
+            "count": len(before["addresses"]),
+            "indices": sorted(before["addresses"]),
+        }
+        report["subaddresses_after_restore"] = {
+            "count": len(after["addresses"]),
+            "indices": sorted(after["addresses"]),
+        }
+        report["unused_subaddresses"] = {
+            "indices": unused,
+            "addresses": [before["addresses"][index] for index in unused],
+        }
+        extra = [before["addresses"][index] for index in recoverable if index != 0]
+        per_address = [
+            (before["addresses"][index], before["balances"].get(index, 0), before["unlocked_by_index"].get(index, 0))
+            for index in recoverable
+        ]
 
-        report["checks"] = compare_views(before, after, funded_index=funded)
+        recoverable_before = {
+            **before,
+            "addresses": {i: before["addresses"][i] for i in recoverable},
+            "balances": {i: before["balances"].get(i, 0) for i in recoverable},
+            "unlocked_by_index": {i: before["unlocked_by_index"].get(i, 0) for i in recoverable},
+        }
+        recoverable_after = {
+            **after,
+            "addresses": {i: after["addresses"][i] for i in recoverable if i in after["addresses"]},
+            "balances": {i: after["balances"].get(i, 0) for i in recoverable},
+            "unlocked_by_index": {i: after["unlocked_by_index"].get(i, 0) for i in recoverable},
+        }
+        report["checks"] = compare_views(recoverable_before, recoverable_after, funded_index=funded)
+        report["checks"]["unused_subaddresses_are_not_invented"] = all(
+            before["addresses"][index] not in after["addresses"].values() for index in unused
+        )
         report["checks"]["incoming_transfers_landed_on_the_funded_subaddress"] = (
             before_incoming == after_incoming and after_incoming.get(funded, 0) >= 1
         )
@@ -228,8 +279,10 @@ def run(
             if isinstance(row, dict)
         )
 
-        wrong_amount = compare_views(before, after, funded_index=funded, offset=1)
-        wrong_index = compare_views(before, after, funded_index=funded, payment_index=funded + 1)
+        wrong_amount = compare_views(recoverable_before, recoverable_after, funded_index=funded, offset=1)
+        wrong_index = compare_views(
+            recoverable_before, recoverable_after, funded_index=funded, payment_index=funded + 1
+        )
         report["negative_control"] = {
             "one_piconero_too_high": {
                 "failed": [name for name, ok in wrong_amount.items() if not ok],
@@ -252,6 +305,8 @@ def run(
             spend_txid="",
             spend_height=0,
             extra_incoming=[(txid, amount, tx.height)],
+            extra_addresses=extra,
+            address_balances=per_address,
         )
         engine = MoneroWalletRpcEngine(port=chain.wallet_port, timeout=240.0, wallet_dir=chain.wallet_dir)
         os.environ[SEED_ENV] = chain.seed
@@ -275,17 +330,19 @@ def run(
             "addresses, index for index",
             "the balance behind the funded subaddress and the total both match after the restore",
             "the payment is attributed to the subaddress it was sent to, not to the primary address",
-            "the project's own engine adapter, restoring the same seed, reproduces the total and the "
-            "spend row through the acceptance harness",
+            "the project's own engine adapter now enumerates the subaddress set, so the harness's "
+            "own address-set and per-address balance checks cover subaddresses: it restores the same "
+            "seed and passes those checks along with the total and the payment row",
             "two negative controls fail as they should: a balance one piconero too high, and a "
             "payment expected on the wrong subaddress",
         ]
         report["not_proven"] = [
-            "subaddress labels do not survive a restore: they live in the wallet file, not in the "
-            "seed, so the restored wallet has the same addresses and no labels",
-            "the engine adapter still reports only the primary address in its snapshot, so the "
-            "harness's address-set check does not cover subaddresses; the subaddress checks above "
-            "are made through the wallet RPC directly",
+            "subaddress labels do not survive a restore, and neither does a subaddress that never "
+            "received anything: both live in the wallet file, not in the seed. The run reports the "
+            "count before and after rather than pretending the whole set is recoverable",
+            "the adapter enumerates every address the wallet reports, so a wallet with hundreds of "
+            "subaddresses would cost one extra call per address that the account-wide balance list "
+            "omits; that scaling is untested here",
             "this is a fakechain with RingCT from block 1: no mainnet history, no real funds, and "
             "ring decoys come from this same tiny chain",
         ]
