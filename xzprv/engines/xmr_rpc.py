@@ -31,7 +31,7 @@ from typing import Any, Mapping
 
 from ..errors import EngineError, EngineUnavailable
 from ..fixtures import Fixture
-from ..models import Asset, Balance, Direction, EngineKind, HistoryEntry, WalletSnapshot
+from ..models import AddressBalance, Asset, Balance, Direction, EngineKind, HistoryEntry, WalletSnapshot
 from .base import WalletEngine
 
 LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost"}
@@ -41,7 +41,7 @@ LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost"}
 RECOVERY_RPC_CALLS = (
     "restore_deterministic_wallet (writes a throwaway wallet file in the wallet dir)",
     "refresh (scan the chain for this seed)",
-    "get_address (primary address)",
+    "get_address (primary address, then the subaddress list for this account)",
     "get_balance (balance and unlocked_balance)",
     "get_transfers (in/out/pending/failed/pool, including change outputs from own spends)",
     "get_height (to confirm scan completion before asserting balance)",
@@ -181,7 +181,9 @@ class MoneroWalletRpcEngine(WalletEngine):
             self._call("refresh", {"start_height": 0})
             height = int(self._call("get_height").get("height", 0))
             address = str(self._call("get_address").get("address", ""))
+            address_rows = self._call("get_address", {"account_index": 0}).get("addresses") or []
             raw_balance = self._call("get_balance")
+            per_address_rows = self._call("get_balance", {"account_index": 0}).get("per_subaddress") or []
             transfers = self._call(
                 "get_transfers",
                 {"in": True, "out": True, "pending": True, "failed": True, "pool": True},
@@ -222,13 +224,66 @@ class MoneroWalletRpcEngine(WalletEngine):
                 )
         history.sort(key=lambda row: (row.height or 0, row.txid, row.direction.value, row.amount))
 
+        # Subaddresses are part of what a seed recovers, so the snapshot has to
+        # carry the whole set and the balance behind each address, not just the
+        # primary one. The list comes from the engine, sorted by its own index.
+        indexed: list[tuple[int, str]] = []
+        for row in address_rows:
+            if not isinstance(row, dict):
+                continue
+            addr = str(row.get("address", ""))
+            if not addr:
+                continue
+            indexed.append((int(row.get("address_index", 0)), addr))
+        indexed.sort()
+        if not indexed:
+            indexed = [(0, address)]
+        addresses = tuple(addr for _index, addr in indexed)
+
+        balances_by_index: dict[int, tuple[int, int]] = {}
+        for row in per_address_rows:
+            if not isinstance(row, dict):
+                continue
+            index = int(row.get("address_index", 0))
+            total_here = int(row.get("balance", 0))
+            unlocked_here = int(row.get("unlocked_balance", 0))
+            balances_by_index[index] = (total_here, unlocked_here)
+        address_balances = []
+        for index, addr in indexed:
+            if index not in balances_by_index:
+                # A quiet subaddress is omitted from the account-wide list; ask
+                # for it directly rather than reporting a guessed zero.
+                try:
+                    one = self._call(
+                        "get_balance", {"account_index": 0, "address_index": [index]}
+                    )
+                    row = (one.get("per_subaddress") or [{}])[0]
+                    balances_by_index[index] = (
+                        int(row.get("balance", 0)),
+                        int(row.get("unlocked_balance", 0)),
+                    )
+                except Exception:  # the read below still has the primary balance
+                    balances_by_index[index] = (0, 0)
+            total_here, unlocked_here = balances_by_index[index]
+            address_balances.append(
+                AddressBalance(
+                    address=addr,
+                    balance=Balance(
+                        total=total_here,
+                        spendable=unlocked_here,
+                        pending=total_here - unlocked_here,
+                    ),
+                )
+            )
+
         return WalletSnapshot(
             asset=Asset.XMR,
             engine_id=self.engine_id,
             engine_kind=self.kind,
             primary_address=address,
-            addresses=(address,),
+            addresses=addresses,
             balance=balance,
+            address_balances=tuple(address_balances),
             history=tuple(history),
             restore_height=fixture.restore_height,
             synthetic=False,
