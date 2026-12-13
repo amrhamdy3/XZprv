@@ -15,7 +15,7 @@ real funds.
 | the change is proven by being spendable, not by reading its amount | after the restore, a second restore from the same seed sweeps the change to a third wallet, which then reports `change - sweep fee`; that number is compared, not assumed |
 | a hidden-amount run can fail | the same run repeats with an expectation one piconero too high and the harness reports `fail` on `balance_total_matches` and `balance_split_matches` |
 | the chain, not the wallet, supplies the expectations | block coinbase outputs (reward plus the fees that block collected), transaction ids and the public `rct_signatures.txnFee` are read through the daemon; on the hidden-amount run the miner of the spend's block also collected the fee, so coinbase outputs exceed reported emission by exactly that fee (9,938,400,000 piconero on the recorded run) |
-| the run's raw evidence | `xzprv-evidence/ringct-hidden-spend.json`: status `pass`, 29s wall clock, 6 chain checks, 16 harness checks, negative control failing as designed |
+| the run's raw evidence | `evidence/ringct-hidden-spend.json`: status `pass`, 29s wall clock, 6 chain checks, 16 harness checks, negative control failing as designed |
 | every named check has a stated meaning | `xzprv checks`, plus `tests/test_checks.py`, which fails if a check ships without a description or a description outlives its check |
 | one command line runs everything | `python3 -m xzprv {checks,acceptance,live-xmr,ui}`; `tests/test_cli.py` exercises the wiring |
 | the console shows the real verdict and paints the chosen asset | screenshots at 900x800 for the initial state, an XMR run and a ZEC run, captured from the X server by `scripts/capture_ui.sh` |
