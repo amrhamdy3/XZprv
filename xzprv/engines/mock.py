@@ -51,6 +51,7 @@ class MockRecoveryEngine(WalletEngine):
             engine_kind=self.kind,
             primary_address=expected.primary_address,
             addresses=tuple(expected.addresses),
+            address_balances=tuple(expected.address_balances),
             balance=expected.balance,
             history=tuple(expected.history),
             restore_height=fixture.restore_height,
