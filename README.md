@@ -27,7 +27,14 @@ python3 -m xzprv checks                 # what each acceptance check proves
 python3 -m xzprv acceptance             # run the harness over every known engine
 python3 -m xzprv acceptance --only-mock # synthetic engines only, no wallet needed
 python3 -m xzprv ui                     # the test console
-make test                               # 56 tests, no wallet, no network
+make test                               # 57 tests, no wallet, no network
+```
+
+To photograph the console from the X server (Xvfb + `xwd` + Pillow):
+
+```sh
+make capture-ui                          # every state it can reach
+XZPRV_MONERO_BIN=... python3 -m xzprv ui --auto --only-live   # just the live state
 ```
 
 The live check needs the official Monero binaries and is opt-in:
