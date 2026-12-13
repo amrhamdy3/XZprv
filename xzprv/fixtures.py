@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+
 """Loading and validation of recovery fixtures.
 
 A fixture is the only input the acceptance harness trusts. Stage 0 fixtures are
