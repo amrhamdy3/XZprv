@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+
 """Monero engine adapter: official monero-wallet-rpc over JSON-RPC.
 
 The official Monero wallet RPC is the desktop route in the architecture brief
