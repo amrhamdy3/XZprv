@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+
 """Isolated local Monero chain with RingCT active, used only to test recovery.
 
 Why this module exists
