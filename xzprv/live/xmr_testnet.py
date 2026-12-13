@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+
 """Isolated local Monero chain, used only to test recovery.
 
 What this does, and nothing more:
