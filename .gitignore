@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+# never commit wallet state or engine logs
+*.keys
+*.address.txt
+*.log
+xzprv-evidence/
