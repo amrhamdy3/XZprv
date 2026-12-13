@@ -1,0 +1,74 @@
+{
+  "fixture_id": "xmr-synthetic-0001",
+  "schema_version": 1,
+  "synthetic": true,
+  "asset": "XMR",
+  "unit": "piconero",
+  "provenance": {
+    "kind": "synthetic",
+    "created": "2026-12-13",
+    "note": "Hand-built placeholder values. The addresses are SYNTH- placeholders and are not valid Monero addresses. Nothing here comes from a real wallet, a live chain or a public test vector.",
+    "source": "xzprv scaffold, docs/acceptance-plan.md stage 0"
+  },
+  "wallet": {
+    "scenario": "recover a wallet that has a change output from an earlier spend",
+    "seed_ref": "synthetic-seed-0001",
+    "wallet_file_ref": "synthetic-wallet-file-0001",
+    "restore_height": 3100000
+  },
+  "expected": {
+    "primary_address": "SYNTH-XMR-PRIMARY-0001",
+    "addresses": [
+      "SYNTH-XMR-PRIMARY-0001",
+      "SYNTH-XMR-SUB-0002"
+    ],
+    "balance": {
+      "total": 2500000000000,
+      "spendable": 2100000000000,
+      "pending": 400000000000
+    },
+    "history": [
+      {
+        "txid": "SYNTH-XMR-TX-0001",
+        "direction": "in",
+        "amount": 2000000000000,
+        "confirmations": 240,
+        "height": 3100000,
+        "is_change": false,
+        "label": "first deposit"
+      },
+      {
+        "txid": "SYNTH-XMR-TX-0002",
+        "direction": "out",
+        "amount": 500000000000,
+        "confirmations": 120,
+        "height": 3100500,
+        "is_change": false,
+        "label": "payment"
+      },
+      {
+        "txid": "SYNTH-XMR-TX-0002",
+        "direction": "in",
+        "amount": 480000000000,
+        "confirmations": 120,
+        "height": 3100500,
+        "is_change": true,
+        "label": "change returned from the payment"
+      },
+      {
+        "txid": "SYNTH-XMR-TX-0003",
+        "direction": "in",
+        "amount": 1000000000000,
+        "confirmations": 30,
+        "height": 3101000,
+        "is_change": false,
+        "label": "second deposit, not yet unlocked"
+      }
+    ],
+    "reconciliation_rule": "in_minus_out"
+  },
+  "notes": [
+    "in_minus_out holds here because the fixture was built so that non-change incoming minus outgoing equals the declared total",
+    "the change row is what a naive restore is most likely to drop, so it is the row this fixture is built to catch"
+  ]
+}
