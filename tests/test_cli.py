@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+
 """The command line wires the pieces together and runs without a wallet."""
 
 import io
