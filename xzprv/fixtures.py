@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from .errors import FixtureError
-from .models import Asset, Balance, Direction, ExpectedWallet, HistoryEntry
+from .models import AddressBalance, Asset, Balance, Direction, ExpectedWallet, HistoryEntry
 
 SCHEMA_VERSION = 1
 
@@ -193,6 +193,28 @@ def fixture_from_dict(data: Mapping[str, Any], path: Path | None = None) -> Fixt
     if not isinstance(addresses_raw, list) or not addresses_raw:
         raise FixtureError(f"{where}.expected.addresses: must be a non-empty list")
 
+    per_address_raw = expected_raw.get("address_balances") or []
+    if not isinstance(per_address_raw, list):
+        raise FixtureError(f"{where}.expected.address_balances: must be a list")
+    address_balances = []
+    for position, item in enumerate(per_address_raw):
+        spot = f"{where}.expected.address_balances[{position}]"
+        if not isinstance(item, dict):
+            raise FixtureError(f"{spot}: must be an object")
+        try:
+            address_balances.append(
+                AddressBalance(
+                    address=str(_require(item, "address", spot)),
+                    balance=Balance(
+                        total=_as_int(_require(item, "total", spot), f"{spot}.total"),
+                        spendable=_as_int(_require(item, "spendable", spot), f"{spot}.spendable"),
+                        pending=_as_int(_require(item, "pending", spot), f"{spot}.pending"),
+                    ),
+                )
+            )
+        except ValueError as exc:
+            raise FixtureError(f"{spot}: {exc}") from exc
+
     try:
         expected = ExpectedWallet(
             primary_address=str(_require(expected_raw, "primary_address", f"{where}.expected")),
@@ -200,6 +222,7 @@ def fixture_from_dict(data: Mapping[str, Any], path: Path | None = None) -> Fixt
             balance=balance,
             history=_parse_history(expected_raw.get("history", []), f"{where}.expected"),
             reconciliation_rule=expected_raw.get("reconciliation_rule"),
+            address_balances=tuple(address_balances),
         )
     except ValueError as exc:
         raise FixtureError(f"{where}.expected: {exc}") from exc
