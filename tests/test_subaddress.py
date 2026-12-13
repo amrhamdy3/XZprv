@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+
 """The subaddress comparison, without starting a chain."""
 
 from __future__ import annotations
