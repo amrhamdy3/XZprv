@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+
 """Core data models shared by the application layer and wallet engines.
 
 Amounts are always integer atomic units exactly as an engine reports them:
