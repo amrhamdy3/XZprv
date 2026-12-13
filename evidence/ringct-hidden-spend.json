@@ -1,0 +1,243 @@
+{
+  "blocks_requested": 70,
+  "change_target_piconero": 1000000000000,
+  "chain": {
+    "nettype": "fakechain",
+    "offline": true,
+    "peers": 0,
+    "hard_fork_version": 16,
+    "hard_fork_earliest_height": 1,
+    "ringct_active": true,
+    "daemon_version": "0.18.1.0-release",
+    "why_regtest": "testnet reaches RingCT at hard-fork version 4, which the Monero fork table puts at block 801219; a local testnet chain cannot mine that far, so the local chain is regtest, which is at version 16 from block 1"
+  },
+  "decoy_blocks": 40,
+  "coinbase_amounts_public": true,
+  "balance_before_spend": {
+    "total": 2462553751374872,
+    "unlocked": 386994506423315
+  },
+  "sent_piconero": 385994506423315,
+  "spend": {
+    "txid": "99f1f234d86ac2f6eb26c25696aef8fbe099c4159c451b13f6c7e05a4fd51f41",
+    "height": 111,
+    "fee_piconero": 9938400000,
+    "inputs": 11,
+    "outputs": 2,
+    "amounts_visible_on_chain": false,
+    "rct_type": 6,
+    "encrypted_output_amounts": 2,
+    "wallet_reported_fee": 9938400000
+  },
+  "balance_after_spend": {
+    "total": 2569030542050370,
+    "unlocked": 493516781422926
+  },
+  "recipient_balance": {
+    "total": 385994506423315,
+    "unlocked": 385994506423315
+  },
+  "emission": {
+    "blocks": 84,
+    "first_height": 41,
+    "last_height": 124,
+    "total_piconero": 2955034986873685,
+    "unlocked_heights": [
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65
+    ],
+    "unlocked_piconero": 879521226246241,
+    "daemon_emission_total_piconero": 2955025048473685,
+    "coinbase_minus_daemon_emission_piconero": 9938400000
+  },
+  "expected_change_piconero": 493516781422926,
+  "checks": {
+    "amounts_hidden_on_chain": true,
+    "fee_is_public": true,
+    "wallet_fee_equals_chain_fee": true,
+    "recipient_received_what_was_sent": true,
+    "sender_balance_equals_emission_minus_sent_minus_fee": true,
+    "change_equals_unlocked_emission_minus_sent_minus_fee": true
+  },
+  "expected": {
+    "total_piconero": 2569030542050370,
+    "spendable_piconero": 493516781422926,
+    "history_rows": 85,
+    "out_rows": 1
+  },
+  "report": {
+    "engine_id": "monero-wallet-rpc",
+    "engine_kind": "native",
+    "fixture_id": "xmr-local-ringct-0001",
+    "status": "pass",
+    "reason": "",
+    "checks": [
+      {
+        "name": "asset_matches",
+        "ok": true,
+        "detail": "snapshot asset XMR, fixture asset XMR"
+      },
+      {
+        "name": "native_output_not_synthetic",
+        "ok": true,
+        "detail": "a native snapshot must not claim synthetic data"
+      },
+      {
+        "name": "primary_address_recovered",
+        "ok": true,
+        "detail": "got '49Yg5rogTE4FoStHEPok4GAYCoKMik7JGL25kquscfYrGPnGEdokp3Zfvsk3U6kssTPMcRoFLFjme4Q1wqqZU1uNQMquuyK', expected '49Yg5rogTE4FoStHEPok4GAYCoKMik7JGL25kquscfYrGPnGEdokp3Zfvsk3U6kssTPMcRoFLFjme4Q1wqqZU1uNQMquuyK'"
+      },
+      {
+        "name": "address_set_matches",
+        "ok": true,
+        "detail": "got 1 addresses, expected 1"
+      },
+      {
+        "name": "primary_address_listed",
+        "ok": true,
+        "detail": "the primary address must appear in the recovered address list"
+      },
+      {
+        "name": "addresses_unique",
+        "ok": true,
+        "detail": "a recovered address list must not repeat an address"
+      },
+      {
+        "name": "balance_total_matches",
+        "ok": true,
+        "detail": "got 2569030542050370, expected 2569030542050370 piconero"
+      },
+      {
+        "name": "balance_split_matches",
+        "ok": true,
+        "detail": "got spendable=493516781422926 pending=2075513760627444, expected spendable=493516781422926 pending=2075513760627444"
+      },
+      {
+        "name": "balance_split_adds_up",
+        "ok": true,
+        "detail": "spendable + pending must equal total"
+      },
+      {
+        "name": "history_count_matches",
+        "ok": true,
+        "detail": "got 85 rows, expected 85"
+      },
+      {
+        "name": "history_rows_match",
+        "ok": true,
+        "detail": "rows must match on txid, direction, amount, confirmations, height, change flag"
+      },
+      {
+        "name": "history_txids_match",
+        "ok": true,
+        "detail": "the recovered history must cover the same transactions"
+      },
+      {
+        "name": "history_rows_unique",
+        "ok": true,
+        "detail": "a recovered history must not contain the same row twice"
+      },
+      {
+        "name": "change_outputs_present",
+        "ok": true,
+        "detail": "got 0 change rows, expected 0; a restore that drops change outputs returns a plausible but wrong history"
+      },
+      {
+        "name": "history_reconciles_to_balance",
+        "ok": true,
+        "detail": "not applicable: the fixture declares no balance-from-history rule"
+      },
+      {
+        "name": "recovery_is_repeatable",
+        "ok": true,
+        "detail": "recovering the same wallet twice must give the same snapshot"
+      }
+    ],
+    "failed_checks": []
+  },
+  "status": "pass",
+  "check_count": 16,
+  "negative_control": {
+    "status": "fail",
+    "failed_checks": [
+      "balance_total_matches",
+      "balance_split_matches"
+    ],
+    "differs_by_piconero": 1,
+    "behaved": true
+  },
+  "change_sweep": {
+    "restored_address_matches": true,
+    "restored_balance_matches": true,
+    "restored_unlocked_matches": true,
+    "sweep_txid": "7d42999bb3f36f6cbc344383840643183ce5e8aaa5041ef743cba4bf2542c811",
+    "sweep_fee_piconero": 12879600000,
+    "third_wallet_balance_piconero": 493503901822926,
+    "change_was_spendable": true,
+    "third_wallet_equals_change_minus_fee": true
+  },
+  "wallet_files_left_after_recovery": [
+    "decoy",
+    "decoy.keys",
+    "dest",
+    "dest.keys",
+    "miner",
+    "miner.keys",
+    "restored",
+    "restored.keys",
+    "sweep",
+    "sweep.keys"
+  ],
+  "engine_kind": "native",
+  "pass": true,
+  "failed_checks": [],
+  "failed_harness_checks": [],
+  "proven": [
+    "the chain runs offline with no peers and is at hard-fork version 16, so RingCT is active",
+    "the spend is a RingCT transaction: output amounts are hidden and the amount sent is encrypted per output, while the fee stays public on chain",
+    "the restored wallet reproduces the address, the total, the unlocked balance and the history row for the spend that the chain describes",
+    "the recipient wallet, which never sees the sender's wallet file, reports exactly the amount that was sent",
+    "the change output is real and spendable: a second restore from the same seed sweeps it to a third wallet, which then reports it",
+    "the same harness fails when the expectation is one piconero too high"
+  ],
+  "not_proven": [
+    "the value of the change output is not read from the chain: RingCT hides it, so the value is established by arithmetic over public numbers and by the change being spendable, not by reading it off a block",
+    "ring signatures here are built against decoys from this same tiny chain, so decoy selection on a mature chain is not exercised",
+    "this is a fakechain: mainnet consensus rules are the same code, but no mainnet block, peer or fork history is involved"
+  ],
+  "workdir": "deleted",
+  "timings_seconds": {
+    "start": 4.02,
+    "wallet_create": 5.37,
+    "mine": 3.48,
+    "spend_and_mine": 3.13,
+    "acceptance": 2.82,
+    "negative_control": 3.06,
+    "sweep_change": 5.21,
+    "teardown": 0.38
+  },
+  "total_seconds": 29.1
+}
