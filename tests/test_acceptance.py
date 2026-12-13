@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+
 """The harness has to have teeth.
 
 These tests take a passing mock run and then break exactly one thing at a time,
