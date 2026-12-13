@@ -4,13 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "xzprv"
-version = "0.0.1"
-description = "XZprv Wallet - Linux-first Python application scaffold with a synthetic recovery acceptance harness (no wallet engine yet)"
+version = "0.1.0"
+description = "XZprv test prototype: a recovery acceptance harness and test console for a self-custody XMR/ZEC wallet. Test-only: no real funds, no mainnet, no signing."
 requires-python = ">=3.10"
 dependencies = []
 
 [project.scripts]
+xzprv = "xzprv.cli:main"
 xzprv-acceptance = "xzprv.acceptance:main"
 
 [tool.setuptools]
-packages = ["xzprv", "xzprv.engines"]
+packages = ["xzprv", "xzprv.engines", "xzprv.live", "xzprv.ui"]
