@@ -10,6 +10,13 @@ wallet, it holds no funds, and it cannot send anything to a public network.
 Read [docs/security-model.md](docs/security-model.md) before anything else. It
 states what is proven, what is not, and the boundaries the code keeps.
 
+## Ownership and licence
+
+XZprv is Amr Hamdy's project. All rights in this repository and in the software
+it contains are his, and it is released under the MIT licence. Copyright (c)
+2026 Amr Hamdy. See `LICENSE`; every source file the project owns carries the
+same two-line header.
+
 ## What works today
 
 | area | state |
@@ -98,7 +105,8 @@ Neither run is evidence of production readiness.
 
 ## Licence
 
-MIT, copyright Amr Hamdy. See `LICENSE`.
+MIT. Copyright (c) 2026 Amr Hamdy, who owns the project and all rights in it.
+See `LICENSE`.
 
 ## ملخص بالعربي
 
