@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+
 import unittest
 
 from xzprv.models import Balance, Direction, ExpectedWallet, HistoryEntry, ModelError
