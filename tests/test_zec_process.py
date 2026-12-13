@@ -16,11 +16,13 @@ from pathlib import Path
 from unittest import mock
 
 from xzprv.acceptance import run_checks
+from xzprv.engines.registry import native_engines
 from xzprv.engines.zec_process import ZecProcessEngine
 from xzprv.errors import XzprvError
 from xzprv.fixtures import fixture_from_dict
 
 UNIFIED = "u1" + "q" * 100
+TESTNET_UNIFIED = "utest1" + "q" * 100
 OTHER = "u1" + "p" * 100
 
 STUB = """#!/usr/bin/env python3
@@ -165,6 +167,65 @@ class HarnessIntegrationTests(unittest.TestCase):
             checks = {c.name: c.ok for c in run_checks(wrong, engine.recover(wrong))}
         self.assertFalse(checks["primary_address_recovered"])
         self.assertFalse(checks["address_set_matches"])
+
+
+class TestnetChainTests(unittest.TestCase):
+    """The regression tests for a defect the real binary found.
+
+    The adapter defaults to --chain testnet, where zingo-cli prints utest1
+    addresses. The pattern it used to accept only mainnet forms, so
+    `python3 -m xzprv acceptance` failed with "printed no address this adapter
+    recognises" while the engine was working. Both tests below would have
+    caught it before the binary ever ran.
+    """
+
+    def setUp(self) -> None:
+        os.environ["XZPRV_ZEC_TEST_SEED"] = "test seed words only"
+        self.addCleanup(os.environ.pop, "XZPRV_ZEC_TEST_SEED", None)
+
+    def test_a_testnet_unified_address_is_recognised(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            engine = ZecProcessEngine(binary=write_stub(Path(tmp), "plain", TESTNET_UNIFIED))
+            self.assertEqual(engine.chain, "testnet")
+            snapshot = engine.recover(zec_fixture(address=TESTNET_UNIFIED))
+        self.assertEqual(snapshot.primary_address, TESTNET_UNIFIED)
+
+    def test_the_harness_accepts_a_testnet_address_from_the_registry_engine(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            stub = write_stub(Path(tmp), "plain", TESTNET_UNIFIED)
+            with mock.patch.dict(os.environ, {"XZPRV_ZINGO_BIN": str(stub)}):
+                engine = next(e for e in native_engines() if isinstance(e, ZecProcessEngine))
+                self.assertTrue(engine.available()[0])
+                fixture = zec_fixture(address=TESTNET_UNIFIED)
+                checks = {c.name: c.ok for c in run_checks(fixture, engine.recover(fixture))}
+        self.assertTrue(checks["primary_address_recovered"])
+        self.assertTrue(checks["address_set_matches"])
+
+
+class ConfiguredBinaryTests(unittest.TestCase):
+    """XZPRV_ZINGO_BIN was named in the error message but never read."""
+
+    def setUp(self) -> None:
+        os.environ["XZPRV_ZEC_TEST_SEED"] = "test seed words only"
+        self.addCleanup(os.environ.pop, "XZPRV_ZEC_TEST_SEED", None)
+
+    def test_the_environment_variable_points_the_engine_at_the_binary(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            stub = write_stub(Path(tmp), "plain")
+            with mock.patch.dict(os.environ, {"XZPRV_ZINGO_BIN": str(stub)}):
+                engine = ZecProcessEngine()
+                available, detail = engine.available()
+                self.assertTrue(available, detail)
+                snapshot = engine.recover(zec_fixture())
+        self.assertEqual(snapshot.primary_address, UNIFIED)
+
+    def test_a_configured_path_that_is_not_a_file_reports_unavailable(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.dict(os.environ, {"XZPRV_ZINGO_BIN": str(Path(tmp) / "missing")}):
+                available, detail = ZecProcessEngine().available()
+        self.assertFalse(available)
+        self.assertIn("not found", detail)
+
 
 
 if __name__ == "__main__":
