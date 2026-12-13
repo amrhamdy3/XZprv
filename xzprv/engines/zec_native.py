@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+
 """Zcash engine adapter: librustzcash (zcash_client_backend / zcash_client_sqlite).
 
 The architecture brief found librustzcash to be the engine the maintained ZEC
