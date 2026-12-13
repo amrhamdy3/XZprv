@@ -37,6 +37,7 @@ ALLOWED_TOP_KEYS = {
 ALLOWED_WALLET_KEYS = {
     "scenario",
     "seed_ref",
+    "chain",
     "wallet_file_ref",
     "restore_height",
 }
@@ -77,6 +78,11 @@ class Fixture:
     @property
     def scenario(self) -> str:
         return str(self.wallet.get("scenario", ""))
+
+    @property
+    def chain(self) -> str | None:
+        value = self.wallet.get("chain")
+        return value.strip() if isinstance(value, str) and value.strip() else None
 
 
 def _find_forbidden_keys(node: Any, trail: str = "") -> list[str]:
