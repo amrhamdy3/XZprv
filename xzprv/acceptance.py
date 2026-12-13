@@ -333,6 +333,20 @@ def run_suite(engines: Iterable[WalletEngine], fixtures: Sequence[Fixture]) -> l
         for engine in engines:
             if engine.asset is not fixture.asset:
                 continue
+            # A synthetic fixture carries placeholder addresses, so a native
+            # engine cannot produce evidence from it: it is reported unavailable
+            # rather than failed, and the engine stays visible in the summary.
+            if fixture.synthetic and engine.kind is EngineKind.NATIVE:
+                reports.append(
+                    EngineReport(
+                        engine_id=engine.engine_id,
+                        engine_kind=engine.kind.value,
+                        fixture_id=fixture.fixture_id,
+                        status=UNAVAILABLE,
+                        reason="synthetic fixture: placeholder addresses are not evidence for a native engine",
+                    )
+                )
+                continue
             reports.append(run_acceptance(engine, fixture))
     return reports
 
