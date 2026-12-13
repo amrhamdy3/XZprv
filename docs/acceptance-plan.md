@@ -48,11 +48,15 @@ What actually runs (`xzprv/live/xmr_testnet.py`, `python3 -m xzprv live-xmr`):
 - repeat the recovery with an expectation one piconero too high, to prove the
   checks can fail on live data.
 
-What this route cannot show, and a stagenet wallet would: a chain whose amounts
-are hidden by RingCT. A young local chain sits on an early hard fork, so its
-transactions carry visible amounts, which is exactly what makes the change
-readable from the chain. Change on a hidden-amount chain is still unverified, and
-that is the natural next stage rather than a detail to skip.
+What this route cannot show: a chain whose amounts are hidden by RingCT. A young
+testnet chain sits on an early hard fork, so its transactions carry visible
+amounts, which is exactly what makes the change readable from the chain. That gap
+is now covered separately by `xzprv/live/xmr_ringct.py` (`python3 -m xzprv
+live-ringct`): a local `--regtest` chain starts at hard-fork version 16, so its
+spends are RingCT, and there the change is proven by being spendable after a
+restore rather than by reading an amount the chain hides. What remains unproven
+there is stated in `docs/status.md`: ring decoys from a tiny chain, and the
+change's value, which is arithmetic over public numbers rather than a chain read.
 
 A stagenet run with a published test wallet remains a valid later stage, once
 the scope allows a public network; it would need the fixture's `provenance` to
