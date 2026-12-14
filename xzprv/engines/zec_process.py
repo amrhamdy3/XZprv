@@ -86,6 +86,39 @@ ADDRESS_PATTERN = re.compile(
 )
 
 
+
+_POOL_LINE = re.compile(r"^\s*(confirmed|unconfirmed|total)_([a-z]+)_balance:\s*([0-9_]+)\s*$", re.MULTILINE)
+
+
+def parse_balance_block(output: str) -> Balance:
+    """Read the balance block zingo-cli prints for ``balance``.
+
+    The block is one line per pool, for example ``total_orchard_balance: 0``,
+    with zatoshi integers that carry ``_`` thousands separators. Confirmed pools
+    are what the wallet can spend now, unconfirmed are still in flight, and the
+    totals are what the indexer says the wallet holds. A block with no pool line
+    at all is an error, not a zero balance: guessing zero here would be exactly
+    the silent fallback this engine refuses to do.
+    """
+
+    spendable = pending = total = 0
+    seen = False
+    for kind, _pool, raw in _POOL_LINE.findall(output):
+        seen = True
+        value = int(raw.replace("_", ""))
+        if kind == "confirmed":
+            spendable += value
+        elif kind == "unconfirmed":
+            pending += value
+        else:
+            total += value
+    if not seen:
+        raise EngineError(
+            f"zingo-cli printed no balance lines; the output was {output.strip()[:200]!r}"
+        )
+    return Balance(total=total, spendable=spendable, pending=pending)
+
+
 class ZecProcessEngine(WalletEngine):
     asset = Asset.ZEC
     kind = EngineKind.NATIVE
@@ -172,11 +205,20 @@ class ZecProcessEngine(WalletEngine):
             raise EngineUnavailable(f"environment variable {name} is not set")
         return seed
 
-    def _run(self, arguments: list[str], data_dir: Path, seed: str | None, chain: str | None = None) -> str:
+    def _run(
+        self,
+        arguments: list[str],
+        data_dir: Path,
+        seed: str | None,
+        chain: str | None = None,
+        waitsync: bool = False,
+    ) -> str:
         binary = self._binary()
         if binary is None:
             raise EngineUnavailable(self.available()[1])
         command = [str(binary), "--data-dir", str(data_dir), "--chain", chain or self.chain]
+        if waitsync:
+            command += ["--waitsync"]
         if self.server:
             command += ["--server", self.server]
         if seed is not None:
@@ -262,9 +304,40 @@ class ZecProcessEngine(WalletEngine):
         addresses = self._addresses(output)
         primary = addresses[0]
 
-        # Without an indexer there is no balance to read and none is invented.
+        # With an indexer the wallet syncs and the balance is read from it; without
+        # one there is no balance to read and none is invented.
         balance = Balance(total=0, spendable=0, pending=0)
         history: tuple[HistoryEntry, ...] = ()
+        if self.server:
+            data_dir = Path(tempfile.mkdtemp(prefix="xzprv-zec-sync-"))
+            try:
+                arguments = ["balance"]
+                if birthday:
+                    arguments = ["--birthday", str(birthday)] + arguments
+                balance_output = self._run(arguments, data_dir, seed, chain, waitsync=True)
+            finally:
+                shutil.rmtree(data_dir, ignore_errors=True)
+            balance = parse_balance_block(balance_output)
+            notes = [
+                f"the wallet synced against {self.server} through the indexer and the balance "
+                "was read from it",
+                "history is not read yet: this engine reports the balance and leaves the history "
+                "empty rather than guessing a format it has not seen",
+                "the seed is passed to zingo-cli on its command line, which a local process can read",
+                f"addresses were derived with --chain {chain}",
+            ]
+            return WalletSnapshot(
+                asset=Asset.ZEC,
+                engine_id=self.engine_id,
+                engine_kind=self.kind,
+                primary_address=primary,
+                addresses=addresses,
+                balance=balance,
+                history=history,
+                restore_height=fixture.restore_height,
+                synthetic=False,
+                notes=tuple(notes),
+            )
         notes = [
             "address derivation only: the run had no indexer, so balance and history are empty "
             "rather than guessed",
@@ -282,4 +355,4 @@ class ZecProcessEngine(WalletEngine):
             restore_height=fixture.restore_height,
             synthetic=False,
             notes=tuple(notes),
-        )
+            )
