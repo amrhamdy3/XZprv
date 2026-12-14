@@ -31,7 +31,7 @@ from gi.repository import GLib, Gtk  # noqa: E402
 from ..acceptance import format_report, run_acceptance  # noqa: E402
 from ..exposure import console_lines
 from ..engines.mock import MockRecoveryEngine  # noqa: E402
-from ..engines.registry import native_engines  # noqa: E402
+from ..engines.registry import all_engines, native_engines  # noqa: E402
 from ..engines.xmr_rpc import MoneroWalletRpcEngine  # noqa: E402
 from ..engines.zec_native import LibrustzcashEngine  # noqa: E402
 from ..fixtures import load_fixture  # noqa: E402
@@ -107,17 +107,15 @@ class TestConsole(Gtk.Window):
         status_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         status_box.set_border_width(8)
         status_frame.add(status_box)
+        # One line per engine, built from the engine list itself: a line can
+        # never claim more than the engine behind it reports, and a new engine
+        # appears here without anyone editing this file.
         self.status_labels = {}
-        for key, text in (
-            ("xmr_mock", "XMR  synthetic engine (mock)"),
-            ("xmr_native", "XMR  native engine (monero-wallet-rpc)"),
-            ("zec_mock", "ZEC  synthetic engine (mock)"),
-            ("zec_native", "ZEC  native engines"),
-        ):
-            label = Gtk.Label(label=f"{text}: ...")
+        for engine in all_engines():
+            label = Gtk.Label(label=f"{engine.asset.value}  {engine.engine_id}: ...")
             label.set_xalign(0)
             label.set_line_wrap(True)
-            self.status_labels[key] = label
+            self.status_labels[engine.engine_id] = label
             status_box.pack_start(label, False, False, 0)
         outer.pack_start(status_frame, False, False, 0)
 
@@ -146,7 +144,9 @@ class TestConsole(Gtk.Window):
         footer = Gtk.Label(
             label=(
                 "Not a wallet. No seed, key or password field exists here, and nothing on this "
-                "screen can send or sign. ZEC has no engine integrated yet."
+                "screen can send or sign. XMR recovery is proven on a throwaway local chain; ZEC "
+                "address derivation is proven through zingo-cli as a separate process, and ZEC "
+                "balances and history are not, because they need an indexer."
             )
         )
         footer.set_line_wrap(True)
@@ -177,27 +177,17 @@ class TestConsole(Gtk.Window):
         self.view.get_buffer().set_text(text)
 
     def refresh_status(self) -> None:
-        xmr_usable, xmr_reason = MoneroWalletRpcEngine(timeout=1.0).available()
-        self.status_labels["xmr_mock"].set_text(
-            "XMR  synthetic engine (mock): available - replays fixture values, recovers nothing"
-        )
-        self.status_labels["xmr_native"].set_text(
-            "XMR  native engine (monero-wallet-rpc): "
-            + ("available - " + xmr_reason if xmr_usable else "unavailable - " + xmr_reason)
-        )
-        self.status_labels["zec_mock"].set_text(
-            "ZEC  synthetic engine (mock): available - replays fixture values, recovers nothing"
-        )
-        # Driven by the engine list, so a new ZEC engine shows up here without
-        # anyone editing this file: zingo-cli is the chosen route, and the
-        # librustzcash stub stays visible beside it as the alternative.
-        parts = []
-        for engine in native_engines():
-            if engine.asset is not Asset.ZEC:
+        """Every line comes from the engine it names, never from a guess here."""
+
+        for engine in all_engines():
+            label = self.status_labels.get(engine.engine_id)
+            if label is None:
                 continue
             usable, reason = engine.available()
-            parts.append(f"{engine.engine_id}: " + ("available - " + reason if usable else "unavailable - " + reason))
-        self.status_labels["zec_native"].set_text("ZEC  native engines: " + ("; ".join(parts) or "none configured"))
+            label.set_text(
+                f"{engine.asset.value}  {engine.engine_id} ({engine.kind.value}): "
+                + ("available - " + reason if usable else "unavailable - " + reason)
+            )
 
     def _collect(self, asset: Asset, live: bool) -> str:
         fixture = load_fixture(FIXTURES[asset])
