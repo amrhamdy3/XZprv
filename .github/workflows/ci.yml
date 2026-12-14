@@ -240,6 +240,9 @@ jobs:
 
       - name: Probe public testnet indexers (read-only, no funds, no spend)
         if: always()
+        # A probe is information, not a gate: a build without the mixnet cannot
+        # open a connected session, and that finding must not paint the branch red.
+        continue-on-error: true
         env:
           XZPRV_ZINGO_BIN: ${{ github.workspace }}/cargo-target/release/zingo-cli
         run: |
