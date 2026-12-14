@@ -29,7 +29,11 @@ cannot be read from the repository and is not stored anywhere.
    ```
 
 4. The `release` workflow builds, checksums and publishes. Its run appears under
-   the repository's Actions tab; the release appears under Releases.
+   the repository's Actions tab; the release appears under Releases. If a
+   release for the tag already exists, the workflow uploads the built artifacts
+   to it instead of failing on a duplicate; v0.2.0 was published by hand from
+   the release form, so its artifacts are the two source archives GitHub
+   generates for the tag, checksummed in the release notes.
 
 ## Verifying a release
 
