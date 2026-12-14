@@ -82,6 +82,23 @@ xzprv exposure --receipt ADDR --view-key full
 Prints what sharing a view key or reusing an address would reveal, before
 anything is shared.
 
+## Optional: syncing ZEC needs an indexer and a mixnet proxy
+
+ZEC address derivation works offline, and that is all the harness proves without
+help. Reading a ZEC balance or history needs two things beside the wallet:
+
+1. a lightwalletd indexer, given as `--server` or `XZPRV_ZEC_INDEXER`;
+2. `nym-proxy`, the Nym mixnet proxy, in the same directory as the engine
+   binary, because this zingolib build refuses a connected session without it.
+
+`zingo-cli` is built with the proxy by the project's own procedure
+(`makers run-cli --build-only`, which puts `zingo-cli` and `nym-proxy` side by
+side). If the proxy is missing the session refuses to start and says so; the
+engine then reports itself unavailable rather than showing a balance of zero.
+
+The one-file desktop binaries from the releases do **not** carry `nym-proxy`, so
+they derive addresses offline and cannot sync ZEC on their own.
+
 ## Optional: the live Monero proof
 
 Download the official Monero binaries (v0.18.1.0) from
