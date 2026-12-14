@@ -54,9 +54,14 @@ peers and the wallet RPC only knows that daemon.
   its transactions carry visible amounts. That is what makes the change
   directly readable from the chain here. A mature chain hides amounts, and this
   build has not verified change on one.
-- **ZEC.** No native engine is integrated. ZEC is exercised only by the mock
-  engine, and the engine choice (bind librustzcash, or run it as a separate
-  process) is an open decision for the owner, not something this build picks.
+- **ZEC.** The engine runs as a separate process (zingo-cli, from zingolib
+  v8.0.0) behind the same boundary as the XMR adapter. What is proven is offline
+  address derivation on testnet from public test vectors, with a wrong-address
+  control that fails. Not proven: funds, chain sync, a recovered balance or a
+  recovered history with activity, or production recovery. Because zingo-cli
+  takes the seed on its command line, where another local process can read it,
+  the adapter accepts test vectors only: the seed variable must have `TEST` in
+  its name or the run is refused.
 - **Subaddresses.** The adapter compares the primary address only.
 - **Everything production.** No packaging, no installer, no Windows or macOS
   build, no mobile bridge, no licence, no release.
