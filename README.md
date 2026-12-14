@@ -18,12 +18,13 @@ fresh clone and an empty virtualenv before it is published.
 
 ## Releases
 
-**v0.1.0 is tagged and published**:
-<https://github.com/amrhamdy3/XZprv/releases/tag/v0.1.0>. The release notes carry
-the measured counts and the SHA256 of both source archives, and the notes were
-re-measured inside the tagged archive rather than in a working tree. The tree
-has moved on since: v0.1.0 shipped with 135 tests, and this working tree runs
-139. It is a test-only prototype; the release does not change that.
+**v0.2.0 is the current release**:
+<https://github.com/amrhamdy3/XZprv/releases/tag/v0.2.0>. Its notes carry the
+measured counts and the SHA256 of both source archives, and the counts were
+re-measured inside the tagged archive rather than in a working tree. `main` moves
+ahead of the last tag, so `QUICKSTART.md` pins the tag it was verified against.
+v0.1.0 was the first tag, with 135 tests. It is a test-only prototype; the
+release does not change that.
 
 ## In development (not yet published)
 
