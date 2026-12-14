@@ -7,7 +7,7 @@ XZprv is a test-only prototype: no signing, no broadcasting, no mainnet. Nothing
 below touches real money.
 
 You need: Linux, Python 3.10 or newer (`python3 --version`), `git`, and network
-access for `pip`.
+access the first time, so `pip` can fetch the build backend.
 
 ## 1. Get the code
 
@@ -88,8 +88,8 @@ xzprv ui
 ```
 
 Needs GTK 3 through PyGObject (`apt install python3-gi gir1.2-gtk-3.0` on
-Debian/Ubuntu) and a display. Without either, it prints one line saying what is
-missing and exits 2.
+Debian/Ubuntu) and a display. Without either, it prints a few lines saying what
+is missing, including the apt command that fixes it, and exits 2.
 
 ## What you just proved, and what you did not
 
