@@ -374,3 +374,66 @@ jobs:
           name: zec-online-transcript
           path: transcript/
           if-no-files-found: warn
+
+  proxy-matrix:
+    name: nym-proxy build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            os: ubuntu-22.04
+            makers: linux
+          - name: macos-arm64
+            os: macos-15
+            makers: macos
+          - name: macos-x86_64
+            os: macos-15-intel
+            makers: macos
+          - name: windows-x64
+            os: windows-2022
+            makers: windows
+    steps:
+      - name: Install cargo-make
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "${{ matrix.makers }}" in
+            linux) url=https://github.com/sagiegurari/cargo-make/releases/download/0.37.24/cargo-make-v0.37.24-x86_64-unknown-linux-musl.zip ;;
+            macos) url=https://github.com/sagiegurari/cargo-make/releases/download/0.37.24/cargo-make-v0.37.24-x86_64-apple-darwin.zip ;;
+            windows) url=https://github.com/sagiegurari/cargo-make/releases/download/0.37.24/cargo-make-v0.37.24-x86_64-pc-windows-msvc.zip ;;
+          esac
+          curl -fsSLo makers.zip "$url"
+          unzip -o -q makers.zip -d "$HOME/makers"
+          makers_bin="$(find "$HOME/makers" -name 'makers*' -type f | head -1)"
+          chmod +x "$makers_bin" || true
+          echo "$(dirname "$makers_bin")" >> "$GITHUB_PATH"
+
+      - name: Build zingo-cli and nym-proxy from the pinned tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch zingolib_v8.0.0 https://github.com/zingolabs/zingolib
+          cd zingolib
+          echo "zingolib commit: $(git rev-parse HEAD)"
+          makers run-cli --build-only
+          ls -l target/release/zingo-cli target/release/nym-proxy* || ls -l target/release/
+
+      - name: Show what the two binaries are
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd zingolib/target/release
+          ./zingo-cli --version || true
+          ./nym-proxy --version || true
+          ls -l
+
+      - name: Keep them for the release
+        uses: actions/upload-artifact@v4
+        with:
+          name: proxy-${{ matrix.name }}
+          path: |
+            zingolib/target/release/zingo-cli*
+            zingolib/target/release/nym-proxy*
+          if-no-files-found: error
