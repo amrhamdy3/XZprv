@@ -41,12 +41,17 @@ Green run: <https://github.com/amrhamdy3/XZprv/actions/runs/49255597557>.
 
 ## Releases
 
-**v0.2.1 is the current release**:
-<https://github.com/amrhamdy3/XZprv/releases/tag/v0.2.1>. Its notes carry the
+**v0.2.2 is the current release**:
+<https://github.com/amrhamdy3/XZprv/releases/tag/v0.2.2>. It attaches one-file
+binaries for Linux x86_64, Windows x64, macOS arm64 and macOS x86_64, each built
+and run on its own OS by the `release` workflow, plus the wheel, the sdist and
+`SHA256SUMS.txt`. Run the binary with no arguments and it prints its version and
+the commit it was built from, says which engines it can reach, and runs the
+checks that need nothing external. Its notes carry the
 measured counts and the SHA256 of both source archives, and the counts were
 re-measured inside the tagged archive rather than in a working tree. `main` moves
 ahead of the last tag, so `QUICKSTART.md` pins the tag it was verified against.
-v0.1.0 was the first tag, with 135 tests; v0.2.0 packaged the quickstart and v0.2.1 ships the fixtures inside the wheel. It is a test-only prototype; the
+v0.1.0 was the first tag, with 135 tests; v0.2.0 packaged the quickstart, v0.2.1 put the fixtures inside the wheel, and v0.2.2 added the prebuilt binaries. It is a test-only prototype; the
 release does not change that.
 
 ## In development (not yet published)
