@@ -391,10 +391,14 @@ class ZecProcessEngine(WalletEngine):
             # and zingo-cli refuses a second session that would create a wallet
             # file where one already exists ("Cannot save to given data directory
             # as a wallet file already exists at ...").
+            # No seed here on purpose: the balance call above already saved the
+            # wallet in this data directory, and zingo-cli treats --seed as "create
+            # a wallet", which fails with "Cannot save to given data directory as a
+            # wallet file already exists". Without --seed it opens the saved one.
             history_arguments = ["--nosync", "transactions"]
             if birthday:
                 history_arguments = ["--birthday", str(birthday)] + history_arguments
-            transactions_output = self._run(history_arguments, work_dir, seed, self.chain)
+            transactions_output = self._run(history_arguments, work_dir, None, self.chain)
             history, history_state = read_history(transactions_output)
         finally:
             if created:
@@ -449,7 +453,7 @@ class ZecProcessEngine(WalletEngine):
                 history_arguments = ["--nosync", "transactions"]
                 if birthday:
                     history_arguments = ["--birthday", str(birthday)] + history_arguments
-                transactions_output = self._run(history_arguments, data_dir, seed, chain)
+                transactions_output = self._run(history_arguments, data_dir, None, chain)
             finally:
                 shutil.rmtree(data_dir, ignore_errors=True)
             history, history_state = read_history(transactions_output)
