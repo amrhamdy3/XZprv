@@ -14,11 +14,12 @@ access the first time, so `pip` can fetch the build backend.
 ```sh
 git clone https://github.com/amrhamdy3/XZprv
 cd XZprv
+git checkout v0.2.0
 ```
 
-The published release is the commit tagged `v0.1.0`; `git log --oneline -1` shows
-where you are. This file arrived after that tag, so it is on `main` rather than in
-the `v0.1.0` tree.
+`main` moves ahead of the last tag, so pin the release you are verifying: this
+guide is written for `v0.2.0` and ships inside it. `git log --oneline -1` shows
+the commit you are on.
 
 ## 2. Install it in a throwaway environment
 
