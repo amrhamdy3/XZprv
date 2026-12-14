@@ -264,5 +264,27 @@ class ChainConfigurationTests(unittest.TestCase):
             self.assertIn("--chain mainnet", record.read_text(encoding="utf-8"))
 
 
+class TestVectorOnlyTests(unittest.TestCase):
+    """The seed is on the command line, so only test vectors are accepted."""
+
+    def test_a_seed_variable_without_test_in_its_name_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            engine = ZecProcessEngine(binary=write_stub(Path(tmp), "plain"))
+            fixture = zec_fixture(seed_ref="env:XZPRV_ZEC_SEED")
+            with mock.patch.dict(os.environ, {"XZPRV_ZEC_SEED": "a seed worth stealing"}):
+                with self.assertRaises(XzprvError) as caught:
+                    engine.recover(fixture)
+        self.assertIn("test vectors only", str(caught.exception))
+        self.assertIn("XZPRV_ZEC_SEED", str(caught.exception))
+
+    def test_a_variable_named_as_a_test_seed_is_accepted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            engine = ZecProcessEngine(binary=write_stub(Path(tmp), "plain"))
+            fixture = zec_fixture(seed_ref="env:XZPRV_ZEC_TEST_SEED")
+            with mock.patch.dict(os.environ, {"XZPRV_ZEC_TEST_SEED": "public test vector words"}):
+                snapshot = engine.recover(fixture)
+        self.assertEqual(snapshot.primary_address, UNIFIED)
+
+
 if __name__ == "__main__":
     unittest.main()
