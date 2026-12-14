@@ -280,3 +280,80 @@ jobs:
           name: zec-transcript
           path: transcript/
           if-no-files-found: warn
+
+  zec-online:
+    name: ZEC online session through the mixnet
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache the Rust build and the cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            zingolib/target
+          key: zingo-mixnet-${{ runner.os }}-zingolib_v8.0.0
+
+      - name: Build zingo-cli with the mixnet transport and bundle nym-proxy
+        run: |
+          set -euo pipefail
+          curl -fsSLo makers.zip https://github.com/sagiegurari/cargo-make/releases/download/0.37.24/cargo-make-v0.37.24-x86_64-unknown-linux-musl.zip
+          unzip -o -q makers.zip -d "$HOME/makers"
+          export PATH="$HOME/makers:$PATH"
+          makers --version
+          if [ ! -d zingolib/.git ]; then
+            rm -rf zingolib
+            git clone --depth 1 --branch zingolib_v8.0.0 https://github.com/zingolabs/zingolib
+          fi
+          cd zingolib
+          echo "zingolib commit: $(git rev-parse HEAD)"
+          makers run-cli --build-only
+          ls -l target/release/zingo-cli target/release/nym-proxy
+
+      - name: Open a session against a testnet indexer through the proxy
+        run: |
+          set -uo pipefail
+          mkdir -p transcript
+          BIN="$PWD/zingolib/target/release/zingo-cli"
+          for uri in https://testnet.zec.rocks:443 https://lightwalletd.testnet.zcash.jp:443 https://testnet.lightwalletd.com:443; do
+            echo "===== $uri : info =====" | tee -a transcript/online.txt
+            timeout 180 "$BIN" --chain testnet --server "$uri" --data-dir "$RUNNER_TEMP/w-$RANDOM" --nosync info 2>&1 | head -40 | tee -a transcript/online.txt
+            echo "===== $uri : balance with a real sync =====" | tee -a transcript/online.txt
+            data="$RUNNER_TEMP/sync-$RANDOM"
+            timeout 420 "$BIN" --chain testnet --server "$uri" --data-dir "$data" --birthday 3000000 --waitsync balance 2>&1 | head -60 | tee -a transcript/online.txt
+            echo "===== $uri : transactions =====" | tee -a transcript/online.txt
+            timeout 180 "$BIN" --chain testnet --server "$uri" --data-dir "$data" --nosync transactions 2>&1 | head -60 | tee -a transcript/online.txt
+          done
+          echo "no wallet was funded, nothing was sent, nothing was spent" | tee -a transcript/online.txt
+
+      - name: Put the online transcript on the run summary
+        if: always()
+        run: |
+          set -euo pipefail
+          {
+            echo "## ZEC online session through the mixnet"
+            echo
+            echo "zingo-cli built by the project's own \`makers run-cli --build-only\`, which builds"
+            echo "the mixnet transport and places nym-proxy beside the CLI."
+            echo
+            echo '```'
+            cat transcript/online.txt || true
+            echo '```'
+            echo
+            echo "Full transcript: the zec-online-transcript artifact of this run."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the transcript
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zec-online-transcript
+          path: transcript/
+          if-no-files-found: warn
