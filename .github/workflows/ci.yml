@@ -62,13 +62,24 @@ jobs:
           export GNUPGHOME="$(mktemp -d)"
           curl -fsSLo binaryfate.asc https://raw.githubusercontent.com/monero-project/monero/v0.18.1.0/utils/gpg_keys/binaryfate.asc
           gpg --batch --import binaryfate.asc
-          echo "signing key fingerprint:"
-          gpg --list-keys --with-colons | awk -F: '/^fpr:/ {print $10; exit}'
-          curl -fsSLo hashes.txt https://www.getmonero.org/downloads/hashes.txt
-          curl -fsSLo hashes.txt.asc https://www.getmonero.org/downloads/hashes.txt.asc
-          gpg --batch --verify hashes.txt.asc hashes.txt
-          echo "the signed list currently covers:"
+          echo "signing key fingerprint: $(gpg --batch --list-keys --with-colons | awk -F: '$1=="fpr" {print $10; exit}')"
+          curl -fsSL -A "Mozilla/5.0" -o hashes.txt https://www.getmonero.org/downloads/hashes.txt
+          gpg --batch --verify hashes.txt
+          echo "the signed list covers:"
           grep -o 'v0\.[0-9.]*' hashes.txt | sort -u
+          echo "its line for the current Linux x64 CLI build:"
+          grep "monero-linux-x64" hashes.txt
+
+      - name: Check the current release binary against that signed list
+        run: |
+          set -euo pipefail
+          expected="$(grep "  monero-linux-x64-v0.18.5.5.tar.bz2$" hashes.txt | awk '{print $1}')"
+          if [ -z "$expected" ]; then
+            echo "the signed list has no v0.18.5.5 Linux x64 line; skipping this cross-check"
+            exit 0
+          fi
+          curl -fsSLo current.tar.bz2 https://downloads.getmonero.org/cli/monero-linux-x64-v0.18.5.5.tar.bz2
+          echo "$expected  current.tar.bz2" | sha256sum -c -
 
       - name: Download the pinned Monero v0.18.1.0 binaries and check their hash
         run: |
