@@ -325,15 +325,29 @@ jobs:
           set -uo pipefail
           mkdir -p transcript
           BIN="$PWD/zingolib/target/release/zingo-cli"
+          ok=0
           for uri in https://testnet.zec.rocks:443 https://lightwalletd.testnet.zcash.jp:443 https://testnet.lightwalletd.com:443; do
             echo "===== $uri : info =====" | tee -a transcript/online.txt
-            timeout 180 "$BIN" --chain testnet --server "$uri" --data-dir "$RUNNER_TEMP/w-$RANDOM" --nosync info 2>&1 | head -40 | tee -a transcript/online.txt
-            echo "===== $uri : balance with a real sync =====" | tee -a transcript/online.txt
+            info="$(timeout 180 "$BIN" --chain testnet --server "$uri" --data-dir "$RUNNER_TEMP/w-$RANDOM" --nosync info 2>&1 || true)"
+            echo "$info" | tee -a transcript/online.txt
+            height="$(echo "$info" | sed -n 's/.*"latest_block_height": \([0-9]*\).*/\1/p' | head -1)"
+            echo "indexer height: ${height:-unknown}" | tee -a transcript/online.txt
+            echo "===== $uri : balance after a real sync =====" | tee -a transcript/online.txt
             data="$RUNNER_TEMP/sync-$RANDOM"
-            timeout 420 "$BIN" --chain testnet --server "$uri" --data-dir "$data" --birthday 3000000 --waitsync balance 2>&1 | head -60 | tee -a transcript/online.txt
+            bal="$(timeout 420 "$BIN" --chain testnet --server "$uri" --data-dir "$data" --birthday 3000000 --waitsync balance 2>&1 || true)"
+            echo "$bal" | tee -a transcript/online.txt
             echo "===== $uri : transactions =====" | tee -a transcript/online.txt
-            timeout 180 "$BIN" --chain testnet --server "$uri" --data-dir "$data" --nosync transactions 2>&1 | head -60 | tee -a transcript/online.txt
+            timeout 180 "$BIN" --chain testnet --server "$uri" --data-dir "$data" --nosync transactions 2>&1 | head -60 | tee -a transcript/online.txt || true
+            if echo "$bal" | grep -q "total_orchard_balance" && echo "$bal" | grep -q "confirmed_transparent_balance" && [ -n "${height:-}" ]; then
+              echo "PROVED: a connected session synced against $uri and printed a balance block" | tee -a transcript/online.txt
+              ok=1
+              break
+            fi
           done
+          if [ "$ok" -ne 1 ]; then
+            echo "no indexer produced a synced balance block" | tee -a transcript/online.txt
+            exit 1
+          fi
           echo "no wallet was funded, nothing was sent, nothing was spent" | tee -a transcript/online.txt
 
       - name: Put the online transcript on the run summary
