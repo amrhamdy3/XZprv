@@ -301,10 +301,20 @@ class ZecProcessEngine(WalletEngine):
         except OSError as exc:
             raise EngineError(f"zingo-cli could not be executed: {exc}") from exc
         if result.returncode != 0:
-            message = (result.stderr or result.stdout or "").strip().splitlines()
+            # Name the command, not the first flag, and keep the last few lines:
+            # a mixnet failure prints its real cause above the wallet path, and
+            # the last line alone (".../zingo-wallet.dat") tells a user nothing.
+            message = [
+                line.strip()
+                for line in (result.stderr or result.stdout or "").strip().splitlines()
+                if line.strip()
+            ]
+            command_name = next(
+                (token for token in reversed(arguments) if not token.startswith("-")), "command"
+            )
+            detail = " | ".join(message[-3:]) if message else "no output"
             raise EngineError(
-                f"zingo-cli {arguments[0]} exited {result.returncode}: "
-                f"{message[-1] if message else 'no output'}"
+                f"zingo-cli {command_name} exited {result.returncode}: {detail}"
             )
         return result.stdout
 
