@@ -85,7 +85,7 @@ must fail when the layer is removed.
 | no network unless explicitly enabled | a quiet call out to a public node or an analytics endpoint | `tests/test_no_network_or_secrets.py` fails on outbound URLs and non-loopback hosts in the package; the live modules bind loopback only and run the daemon `--offline` |
 | fail-closed on unexpected engine or RPC responses | a wallet RPC that answers with the wrong nettype, a chain below the RingCT fork, a malformed transfer list | the live modules assert `nettype == "fakechain"` and hard-fork version before spending, and the engine raises rather than guessing; `tests/test_native_adapters.py` covers the adapter's error paths |
 | strict address and amount validation | a payment to a mistyped or hostile address, a fractional amount | addresses and amounts are validated by the engine and by `xzprv.models` (amounts are integers in atomic units, addresses must be non-empty and consistent with the declared set) |
-| pinned dependencies and binaries | supply-chain substitution | `pyproject.toml` declares no runtime dependencies; the Monero binaries are pinned by version and SHA256 in `docs/status.md` and re-checked before a live run |
+| pinned dependencies and binaries | supply-chain substitution | `pyproject.toml` declares no runtime dependencies; the Monero binaries are pinned by version and SHA256 in `docs/status.md`. Nothing in `xzprv/` computes a hash of them, so that pin is a record of what was used, not a check the code performs; verifying it is a manual step for whoever runs a live test |
 | `make security` | any of the above silently regressing | runs the secret scan, the boundary tests and the full unit suite in one command |
 
 ## What hardening cannot be done in a Python process
