@@ -46,6 +46,67 @@ same two-line header.
 | --- | --- |
 | recovery acceptance harness | working, 19 named checks, each with a stated meaning (`xzprv checks`) |
 | native XMR recovery | **proven** on a throwaway local testnet chain: address, balance, split and every history row, including a real spend |
+
+XZprv is a self-custody wallet project for Monero (XMR) and Zcash (ZEC): a
+Python application layer with native wallet engines behind it.
+
+This repository is the **test prototype**. It answers one question: does a
+wallet restore return what the chain actually says it should? It is not a
+wallet, it holds no funds, and it cannot send anything to a public network.
+
+Read [docs/security-model.md](docs/security-model.md) before anything else. It
+states what is proven, what is not, and the boundaries the code keeps.
+
+## Quickstart
+
+`QUICKSTART.md` takes a stranger from a clean Linux box to a passing acceptance
+run in five commands, with the optional steps marked. It is verified from a
+fresh clone and an empty virtualenv before it is published.
+
+## The native proof you can check yourself
+
+The strongest claim here is native XMR recovery: a wallet mined, spent, and was
+restored from its seed, with the balance reproduced from chain arithmetic. That
+run needs the official Monero binaries, so CI does it on every push instead of
+asking you to trust a number in a document. The job
+`native XMR proofs (Monero binaries)` downloads Monero v0.18.1.0 from
+downloads.getmonero.org, verifies binaryFate's signing key and the GPG signature
+on getmonero's signed hash list, cross-checks the current release binary against
+that list, then runs `live-xmr`, `live-ringct` and `live-subaddress` on the
+runner. The transcript is kept as the `native-xmr-transcript` artifact of the run
+and the verdict is on its summary. Green run:
+<https://github.com/amrhamdy3/XZprv/actions/runs/49250126153>.
+
+## Releases
+
+**v0.2.1 is the current release**:
+<https://github.com/amrhamdy3/XZprv/releases/tag/v0.2.1>. Its notes carry the
+measured counts and the SHA256 of both source archives, and the counts were
+re-measured inside the tagged archive rather than in a working tree. `main` moves
+ahead of the last tag, so `QUICKSTART.md` pins the tag it was verified against.
+v0.1.0 was the first tag, with 135 tests; v0.2.0 packaged the quickstart and v0.2.1 ships the fixtures inside the wheel. It is a test-only prototype; the
+release does not change that.
+
+## In development (not yet published)
+
+A hybrid post-quantum prototype (X25519 with ML-KEM, Ed25519 with ML-DSA) and its
+benchmark are being built in a separate private repository while they are
+unfinished. They are not part of this repository and are not published yet.
+Nothing in this repository depends on them, and no claim here rests on them.
+
+## Ownership and licence
+
+XZprv is Amr Hamdy's project. All rights in this repository and in the software
+it contains are his, and it is released under the MIT licence. Copyright (c)
+2026 Amr Hamdy. See `LICENSE`; every source file the project owns carries the
+same two-line header.
+
+## What works today
+
+| area | state |
+| --- | --- |
+| recovery acceptance harness | working, 19 named checks, each with a stated meaning (`xzprv checks`) |
+| native XMR recovery | **proven** on a throwaway local testnet chain: address, balance, split and every history row, including a real spend |
 | native ZEC recovery | **address derivation proven, and only that**. The ZEC engine runs as a separate process (zingo-cli, built from zingolib v8.0.0) behind the same boundary as the XMR adapter. With public BIP-39 test vectors, on the mainnet chain argument (the evidence records `--chain mainnet`), it derives the address the fixture expects, and a deliberately wrong fixture fails on `primary_address_recovered` and `address_set_matches`. **Not proven**: funds, chain sync, a recovered balance or history with any activity, or production recovery |
 | graphical console | working (GTK 3), clearly marked test-only |
 | signing, broadcasting, mainnet | **absent by design** |
