@@ -43,7 +43,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" dist/* \
-            --title "XZprv ${GITHUB_REF_NAME}" \
-            --generate-notes \
-            --notes "Test-only prototype: no real funds, no mainnet, no signing, no production use. Verify the artifacts against SHA256SUMS.txt before installing."
+          # A tag can arrive after a release was created by hand for the same
+          # tag. In that case attach the built artifacts to it instead of
+          # failing on a duplicate release.
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" dist/* --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" dist/* \
+              --title "XZprv ${GITHUB_REF_NAME}" \
+              --generate-notes \
+              --notes "Test-only prototype: no real funds, no mainnet, no signing, no production use. Verify the artifacts against SHA256SUMS.txt before installing."
+          fi
