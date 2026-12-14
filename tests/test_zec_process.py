@@ -18,7 +18,7 @@ from unittest import mock
 
 from xzprv.acceptance import run_checks
 from xzprv.engines.registry import native_engines
-from xzprv.engines.zec_process import parse_balance_block, parse_transactions_output, ZecProcessEngine
+from xzprv.engines.zec_process import parse_balance_block, parse_transactions_output, read_history, ZecProcessEngine
 from xzprv.errors import EngineError, XzprvError
 from xzprv.fixtures import fixture_from_dict
 
@@ -334,3 +334,18 @@ class TestVectorOnlyTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HistoryBoundaryTests(unittest.TestCase):
+    """An unread history format is a stated limitation, never a crash."""
+
+    def test_an_unknown_format_gives_a_stated_limitation_and_no_rows(self) -> None:
+        rows, state = read_history("TransactionSummary { txid: deadbeef, value: 12 }")
+        self.assertEqual(rows, ())
+        self.assertNotEqual(state, "read")
+        self.assertIn("not supported", state)
+
+    def test_the_captured_empty_output_is_read_normally(self) -> None:
+        rows, state = read_history(TransactionsOutputTests.CAPTURED_EMPTY)
+        self.assertEqual(rows, ())
+        self.assertEqual(state, "read")
