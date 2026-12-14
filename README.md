@@ -16,6 +16,20 @@ states what is proven, what is not, and the boundaries the code keeps.
 run in five commands, with the optional steps marked. It is verified from a
 fresh clone and an empty virtualenv before it is published.
 
+## The native proof you can check yourself
+
+The strongest claim here is native XMR recovery: a wallet mined, spent, and was
+restored from its seed, with the balance reproduced from chain arithmetic. That
+run needs the official Monero binaries, so CI does it on every push instead of
+asking you to trust a number in a document. The job
+`native XMR proofs (Monero binaries)` downloads Monero v0.18.1.0 from
+downloads.getmonero.org, verifies binaryFate's signing key and the GPG signature
+on getmonero's signed hash list, cross-checks the current release binary against
+that list, then runs `live-xmr`, `live-ringct` and `live-subaddress` on the
+runner. The transcript is kept as the `native-xmr-transcript` artifact of the run
+and the verdict is on its summary. Green run:
+<https://github.com/amrhamdy3/XZprv/actions/runs/49250126153>.
+
 ## Releases
 
 **v0.2.1 is the current release**:
@@ -46,6 +60,79 @@ same two-line header.
 | --- | --- |
 | recovery acceptance harness | working, 19 named checks, each with a stated meaning (`xzprv checks`) |
 | native XMR recovery | **proven** on a throwaway local testnet chain: address, balance, split and every history row, including a real spend |
+| native ZEC recovery | **address derivation proven, and only that**. The ZEC engine runs as a separate process (zingo-cli, built from zingolib v8.0.0) behind the same boundary as the XMR adapter. With public BIP-39 test vectors, on the mainnet chain argument (the evidence records `--chain mainnet`), it derives the address the fixture expects, and a deliberately wrong fixture fails on `primary_address_recovered` and `address_set_matches`. **Not proven**: funds, chain sync, a recovered balance or history with any activity, or production recovery |
+| graphical console | working (GTK 3), clearly marked test-only |
+| signing, broadcasting, mainnet | **absent by design** |
+
+## Run it
+
+```sh
+python3 -m xzprv checks                 # what each acceptance check proves
+python3 -m xzprv acceptance             # run the harness over every known engine
+python3 -m xzprv acceptance --only-mock # synthetic engines only, no wallet needed
+XZPRV_MONERO_BIN=/path/to/monero-x86_64-linux-gnu-v0.18.1.0 python3 -m xzprv live-ringct
+                                        # the same check with RingCT on: hidden amounts
+XZPRV_MONERO_BIN=/path/to/monero-x86_64-linux-gnu-v0.18.1.0 python3 -m xzprv live-subaddress
+                                        # subaddresses: receive to a derived address, restore, compare
+python3 -m xzprv exposure --receipt ADDR --view-key full
+                                        # what an operation would disclose, before it happens
+python3 -m xzprv ui                     # the test console (needs GTK 3 through PyGObject and a display)
+make test                               # 139 tests, no wallet, no network (5 skip without the binaries)
+```
+
+On a headless machine the console prints one line saying it needs a display and
+exits 2, rather than a GTK traceback. To photograph it from the X server
+(Xvfb + `xwd` + Pillow):
+
+```sh
+make capture-ui                          # every state it can reach
+XZPRV_MONERO_BIN=... python3 -m xzprv ui --auto --only-live   # just the live state
+```
+
+The live check needs the official Monero binaries and is opt-in:
+
+```sh
+XZPRV_MONERO_BIN=/path/to/monero-x86_64-linux-gnu-v0.18.5.5 python3 -m xzprv live-xmr
+```
+
+It starts `monerod --testnet --offline` on random loopback ports, mines a
+throwaway wallet, spends from it to a second throwaway wallet, then asks the
+official `monero-wallet-rpc` to restore the first wallet from its seed and
+compares the result against values read from the chain.
+
+Requires Python 3.10 or newer. The harness needs nothing else; the console needs
+GTK 3 through PyGObject.
+
+## Layout
+
+```
+xzprv/
+  cli.py             one entry point: checks, acceptance, live-xmr, ui
+  models.py          integer-only atomic amounts, balances, history rows, snapshots
+  fixtures.py        fixture loading and safety validation
+  acceptance.py      the harness, its named checks and the check catalogue
+  engines/
+    base.py          the engine boundary: keys and signing live behind it
+    mock.py          synthetic engine, always labelled as mock
+    xmr_rpc.py       monero-wallet-rpc adapter: restore, scan, read, clean up
+    zec_process.py   zingo-cli adapter: runs the ZEC engine as a separate process
+    zec_native.py    librustzcash adapter: reports unavailable, never fakes data
+  exposure.py        disclosure warnings: address reuse, address export, view keys
+  live/xmr_testnet.py  throwaway local chain: mine, spend, read chain facts
+  live/xmr_ringct.py   the same chain with RingCT on: hidden amounts
+  live/xmr_subaddress.py  recovery of a wallet funded only through a subaddress
+  ui/app.py          the test console
+docs/                architecture, acceptance plan, security model, status
+tests/               the harness's own failure modes, the security boundaries, and
+                     the engine adapters
+```
+
+## Test vectors only, never a real wallet seed
+
+The ZEC adapter runs `zingo-cli`, and `zingo-cli` accepts the seed as a
+command-line argument. While that command runs, the seed is visible in the
+process list to any other process on the machine. That is a weakness of this
+route, not of the test.
 
 XZprv is a self-custody wallet project for Monero (XMR) and Zcash (ZEC): a
 Python application layer with native wallet engines behind it.
