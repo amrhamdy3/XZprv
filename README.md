@@ -28,9 +28,9 @@ same two-line header.
 
 | area | state |
 | --- | --- |
-| recovery acceptance harness | working, 18 named checks, each with a stated meaning (`xzprv checks`) |
+| recovery acceptance harness | working, 19 named checks, each with a stated meaning (`xzprv checks`) |
 | native XMR recovery | **proven** on a throwaway local testnet chain: address, balance, split and every history row, including a real spend |
-| native ZEC recovery | **address derivation proven, and only that**. The ZEC engine runs as a separate process (zingo-cli, built from zingolib v8.0.0) behind the same boundary as the XMR adapter. On testnet, with public BIP-39 test vectors, it derives the address the fixture expects, and a deliberately wrong fixture fails on `primary_address_recovered` and `address_set_matches`. **Not proven**: funds, chain sync, a recovered balance or history with any activity, or production recovery |
+| native ZEC recovery | **address derivation proven, and only that**. The ZEC engine runs as a separate process (zingo-cli, built from zingolib v8.0.0) behind the same boundary as the XMR adapter. With public BIP-39 test vectors, on the mainnet chain argument (the evidence records `--chain mainnet`), it derives the address the fixture expects, and a deliberately wrong fixture fails on `primary_address_recovered` and `address_set_matches`. **Not proven**: funds, chain sync, a recovered balance or history with any activity, or production recovery |
 | graphical console | working (GTK 3), clearly marked test-only |
 | signing, broadcasting, mainnet | **absent by design** |
 
@@ -46,11 +46,13 @@ XZPRV_MONERO_BIN=/path/to/monero-x86_64-linux-gnu-v0.18.1.0 python3 -m xzprv liv
                                         # subaddresses: receive to a derived address, restore, compare
 python3 -m xzprv exposure --receipt ADDR --view-key full
                                         # what an operation would disclose, before it happens
-python3 -m xzprv ui                     # the test console
-make test                               # 57 tests, no wallet, no network
+python3 -m xzprv ui                     # the test console (needs GTK 3 through PyGObject and a display)
+make test                               # 135 tests, no wallet, no network (5 skip without the binaries)
 ```
 
-To photograph the console from the X server (Xvfb + `xwd` + Pillow):
+On a headless machine the console prints one line saying it needs a display and
+exits 2, rather than a GTK traceback. To photograph it from the X server
+(Xvfb + `xwd` + Pillow):
 
 ```sh
 make capture-ui                          # every state it can reach
@@ -132,7 +134,7 @@ amounts are hidden and the change is verified by spending it after a restore.
 Neither run is evidence of production readiness.
 
 On ZEC the proven surface is narrow and worth stating precisely: offline address
-derivation through a real zingo-cli process, on testnet, from public test
+derivation through a real zingo-cli process, on the mainnet chain argument, from public test
 vectors, with a wrong-address control that fails. Nothing about funds, chain
 sync, a recovered balance, a recovered history with any activity in it, or
 production recovery has been shown, because no indexer was configured and no
@@ -148,5 +150,7 @@ See `LICENSE`.
 المشروع ده نسخة اختبار لمحفظة XZprv: بيقيس حاجة واحدة بدقة، هل استرداد المحفظة
 بيرجّع نفس العنوان والرصيد والسجل اللي الشبكة بتقوله. استرداد XMR اتأكد بمحرك
 Monero الرسمي على شبكة اختبار محلية معزولة، بما فيها عملية صرف حقيقية ومخرجات
-الباقي. ZEC اتأكد منه جزء واحد بس: اشتقاق العنوان من seed اختباري عام، من خلال zingo-cli حقيقي في عملية منفصلة، مع اختبار عنوان غلط بيرفض. الأرصدة والسجل والمزامنة مش متأكدين. مفيش أموال حقيقية، ولا شبكة عامة، ولا توقيع،
-ولا إرسال. الحدود والتفاصيل في `docs/security-model.md`.
+الباقي. من ZEC اتأكد جزء واحد بس: اشتقاق العنوان من بذرة اختبارية عامة على شبكة
+الاختبار، من خلال zingo-cli حقيقي في عملية منفصلة، ومعاه اختبار بعنوان غلط
+بيرفض. الأرصدة والسجل والمزامنة لسه ما اتأكدوش. مفيش أموال حقيقية، ولا شبكة
+عامة، ولا توقيع، ولا إرسال. الحدود والتفاصيل في `docs/security-model.md`.
