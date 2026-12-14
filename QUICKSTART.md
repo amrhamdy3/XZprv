@@ -109,6 +109,27 @@ it is. If your archive has no `nym-proxy`, it derives addresses offline and
 cannot sync ZEC on its own: build the proxy with `makers run-cli --build-only`
 and put it next to the binary.
 
+## Checking ZEC sync without the console
+
+The desktop console needs GTK. On a server, or in a script, use the CLI:
+
+```sh
+export XZPRV_ZEC_TEST_SEED="..."          # or pass --seed-file PATH
+xzprv zec balance --server https://testnet.zec.rocks:443 --chain test --birthday 3000000
+xzprv zec history --server https://testnet.zec.rocks:443 --chain test --birthday 3000000
+```
+
+It prints the per-pool balance block the indexer returned, then the spendable,
+pending and total line. `zec history` prints the rows, or says plainly that the
+history format is not supported by this build and shows the raw text. Nothing
+is signed or broadcast.
+
+Exit codes mean something: 0 read, 2 no indexer configured, 3 `zingo-cli` not
+found, 4 the sync failed, 5 no seed. A failed read prints why instead of a zero.
+
+It needs `zingo-cli` with `nym-proxy` beside it: set `XZPRV_ZINGO_BIN` to the
+`zingo-cli` in the archive, and keep `nym-proxy` in the same directory.
+
 ## Optional: the live Monero proof
 
 Download the official Monero binaries (v0.18.1.0) from
