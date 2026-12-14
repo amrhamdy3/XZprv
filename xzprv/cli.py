@@ -32,8 +32,8 @@ from .live import xmr_ringct, xmr_subaddress, xmr_testnet
 def _add_common(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--fixtures",
-        default="tests/fixtures",
-        help="directory of fixture JSON files (default: tests/fixtures)",
+        default=None,
+        help="directory of fixture JSON files (default: the fixtures shipped in the package)",
     )
 
 
@@ -136,7 +136,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return acceptance.list_checks(as_json=args.json)
 
     if args.command == "acceptance":
-        forwarded: list[str] = ["--fixtures", args.fixtures]
+        forwarded: list[str] = ["--fixtures", args.fixtures] if args.fixtures else []
         if args.json:
             forwarded.append("--json")
         if args.only_mock:
