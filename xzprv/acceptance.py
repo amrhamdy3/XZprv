@@ -11,7 +11,7 @@ history, including the change outputs from earlier spends.
 The harness only asserts what a fixture declares. When a fixture declares no
 balance-from-history rule, the harness says so instead of inventing one.
 
-Run: python3 -m xzprv.acceptance --fixtures tests/fixtures
+Run: python3 -m xzprv.acceptance   (or pass --fixtures DIR to use another set)
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from typing import Iterable, Sequence
 from .engines.base import WalletEngine
 from .engines.registry import all_engines, mock_engines
 from .errors import EngineError, EngineUnavailable
-from .fixtures import Fixture, load_fixtures
+from .fixtures import Fixture, load_fixtures, shipped_fixtures_dir
 from .models import Direction, EngineKind, WalletSnapshot
 
 PASS = "pass"
@@ -428,12 +428,16 @@ def list_checks(as_json: bool = False) -> int:
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="XZprv recovery acceptance harness")
-    parser.add_argument("--fixtures", default="tests/fixtures", help="directory of fixture JSON files")
+    parser.add_argument(
+        "--fixtures",
+        default=None,
+        help="directory of fixture JSON files (default: the fixtures shipped in the package)",
+    )
     parser.add_argument("--json", action="store_true", help="emit JSON instead of a table")
     parser.add_argument("--only-mock", action="store_true", help="skip native engine adapters")
     args = parser.parse_args(argv)
 
-    fixtures = load_fixtures(args.fixtures)
+    fixtures = load_fixtures(args.fixtures or shipped_fixtures_dir())
     engines = mock_engines() if args.only_mock else all_engines()
     reports = run_suite(engines, fixtures)
 
