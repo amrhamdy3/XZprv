@@ -135,3 +135,35 @@ def summarise(disclosures: list[Disclosure]) -> dict:
         "warnings": len(warnings),
         "items": [item.as_dict() for item in disclosures],
     }
+
+
+def console_lines(addresses: list[str], history_rows: int = 0) -> tuple[str, ...]:
+    """The disclosure section the test console prints under a run.
+
+    Pure, so it can be tested without GTK: the console hands it the addresses it
+    is about to display and the number of history rows behind them.
+    """
+
+    lines: list[str] = ["DISCLOSURE CHECK (what sharing these addresses would reveal)"]
+    seen: set[str] = set()
+
+    def add(disclosures: list[Disclosure]) -> None:
+        for item in disclosures:
+            if item.message in seen:
+                continue
+            seen.add(item.message)
+            lines.append(f"  {item.severity.value}: {item.message}")
+
+    counts: dict[str, int] = {}
+    for address in addresses:
+        counts[address] = counts.get(address, 0) + 1
+    reused = [address for address, count in counts.items() if count > 1]
+    if reused:
+        for address in reused:
+            add(assess_receipt(address, [address]))
+    elif addresses:
+        add(assess_receipt(addresses[0], []))
+    if addresses:
+        add(assess_address_export(addresses[0], receipts=history_rows))
+    add(assess_view_key())
+    return tuple(lines)
