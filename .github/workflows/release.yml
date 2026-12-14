@@ -24,7 +24,7 @@ jobs:
 
       - name: Refuse to build a tree that does not pass its own gate
         run: |
-          python -m unittest discover -s tests -t .
+          python -m unittest discover -s tests -t . -v
           make security
           python -m xzprv acceptance
 
@@ -33,30 +33,126 @@ jobs:
           python -m pip install --upgrade build
           python -m build --sdist --wheel --outdir dist
 
-      - name: Checksums
-        run: |
-          cd dist
-          sha256sum ./* > SHA256SUMS.txt
-          cat SHA256SUMS.txt
-
       - name: Keep the built artifacts on the run
         uses: actions/upload-artifact@v4
         with:
-          name: xzprv-${{ github.ref_name }}-dist
+          name: python-dist
           path: dist/*
           if-no-files-found: error
+
+  desktop:
+    name: desktop binary (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            os: ubuntu-22.04
+            asset: xzprv-linux-x86_64
+          - name: windows-x64
+            os: windows-2022
+            asset: xzprv-windows-x64.exe
+          - name: macos-arm64
+            os: macos-15
+            asset: xzprv-macos-arm64
+          - name: macos-x86_64
+            os: macos-15-intel
+            asset: xzprv-macos-x86_64
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Stamp the version with the commit it was built from
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - "${{ github.sha }}" <<'PY'
+          import pathlib, re, sys
+          sha = sys.argv[1][:7]
+          path = pathlib.Path("xzprv/__init__.py")
+          text = path.read_text()
+          text = re.sub(r'__version__ = "([^"+]+)"', '__version__ = "\\1+' + sha + '"', text, count=1)
+          path.write_text(text)
+          print([line for line in text.splitlines() if line.startswith("__version__")][0])
+          PY
+
+      - name: Build the one-file binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pyinstaller
+          printf 'import sys\nfrom xzprv.cli import main\n\nif __name__ == "__main__":\n    sys.exit(main())\n' > entry.py
+          python -m PyInstaller --onefile --name xzprv --clean --paths . --distpath dist entry.py
+          ls -l dist
+
+      - name: Run the binary on this machine, because a compile is not a pass
+        shell: bash
+        run: |
+          set -euo pipefail
+          BIN="dist/xzprv"
+          if [ -f "$BIN.exe" ]; then BIN="$BIN.exe"; fi
+          out="$("$BIN")"
+          echo "$out"
+          echo "$out" | grep -q "build commit ${GITHUB_SHA:0:7}"
+          echo "$out" | grep -q "summary: mock 2 pass / 0 fail"
+          echo "$out" | grep -q "unavailable"
+          "$BIN" checks | grep -q "19 named checks"
+          echo "smoke test passed on ${{ matrix.name }}"
+
+      - name: Name the asset for its OS
+        shell: bash
+        run: |
+          set -euo pipefail
+          BIN="dist/xzprv"
+          if [ -f "$BIN.exe" ]; then BIN="$BIN.exe"; fi
+          mkdir -p assets
+          cp "$BIN" "assets/${{ matrix.asset }}"
+          ls -l assets
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.name }}
+          path: assets/*
+          if-no-files-found: error
+
+  publish:
+    needs: [build, desktop]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Collect everything this release offers
+        uses: actions/download-artifact@v4
+        with:
+          path: collected
+
+      - name: Checksums over every file
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          find collected -type f | while read -r f; do cp "$f" "release/$(basename "$f")"; done
+          cd release
+          ls -l
+          sha256sum ./* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
 
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          cd release
           # A tag can arrive after a release was created by hand for the same
-          # tag. In that case attach the built artifacts to it instead of
-          # failing on a duplicate release.
+          # tag. In that case attach the built files instead of failing on a
+          # duplicate release.
           if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
-            gh release upload "${GITHUB_REF_NAME}" dist/* --clobber
+            gh release upload "${GITHUB_REF_NAME}" ./* --clobber
           else
-            gh release create "${GITHUB_REF_NAME}" dist/* \
+            gh release create "${GITHUB_REF_NAME}" ./* \
               --title "XZprv ${GITHUB_REF_NAME}" \
               --generate-notes \
               --notes "Test-only prototype: no real funds, no mainnet, no signing, no production use. Verify the artifacts against SHA256SUMS.txt before installing."
