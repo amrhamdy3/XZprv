@@ -29,6 +29,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
 from ..acceptance import format_report, run_acceptance  # noqa: E402
+from ..exposure import console_lines
 from ..engines.mock import MockRecoveryEngine  # noqa: E402
 from ..engines.xmr_rpc import MoneroWalletRpcEngine  # noqa: E402
 from ..engines.zec_native import LibrustzcashEngine  # noqa: E402
@@ -260,6 +261,8 @@ class TestConsole(Gtk.Window):
         mock_report = run_acceptance(mock, fixture)
         chunks.append("SYNTHETIC ENGINE (replays the fixture, recovers nothing)")
         chunks.append(format_report([mock_report]).rstrip())
+        chunks.append("")
+        chunks.extend(console_lines(list(fixture.expected.addresses), len(fixture.expected.history)))
         return "\n".join(chunks).strip() + "\n"
 
     # -- run ---------------------------------------------------------------
