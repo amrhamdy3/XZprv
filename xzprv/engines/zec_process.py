@@ -387,7 +387,11 @@ class ZecProcessEngine(WalletEngine):
             # zingo-cli asks for the birthday on every command, not only the first:
             # a session that synced a balance still refuses `transactions` without
             # one ("This should be the block height where the wallet was created").
-            history_arguments = ["transactions"]
+            # --nosync: the balance call above already synced this data directory,
+            # and zingo-cli refuses a second session that would create a wallet
+            # file where one already exists ("Cannot save to given data directory
+            # as a wallet file already exists at ...").
+            history_arguments = ["--nosync", "transactions"]
             if birthday:
                 history_arguments = ["--birthday", str(birthday)] + history_arguments
             transactions_output = self._run(history_arguments, work_dir, seed, self.chain)
@@ -442,7 +446,7 @@ class ZecProcessEngine(WalletEngine):
                     arguments = ["--birthday", str(birthday)] + arguments
                 balance_output = self._run(arguments, data_dir, seed, chain, waitsync=True)
                 balance = parse_balance_block(balance_output)
-                history_arguments = ["transactions"]
+                history_arguments = ["--nosync", "transactions"]
                 if birthday:
                     history_arguments = ["--birthday", str(birthday)] + history_arguments
                 transactions_output = self._run(history_arguments, data_dir, seed, chain)
