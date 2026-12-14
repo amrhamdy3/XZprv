@@ -350,6 +350,30 @@ jobs:
           fi
           echo "no wallet was funded, nothing was sent, nothing was spent" | tee -a transcript/online.txt
 
+      - name: Read the balance through the shipped CLI, not just zingo-cli
+        run: |
+          set -uo pipefail
+          python -m pip install --quiet .
+          export XZPRV_ZINGO_BIN="$PWD/zingolib/target/release/zingo-cli"
+          export XZPRV_ZEC_TEST_SEED="abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+          mkdir -p transcript
+          ok=0
+          for uri in https://testnet.zec.rocks:443 https://lightwalletd.testnet.zcash.jp:443 https://testnet.lightwalletd.com:443; do
+            echo "===== xzprv zec balance --server $uri =====" | tee -a transcript/cli.txt
+            out="$(timeout 600 xzprv zec balance --server "$uri" --chain test --birthday 3000000 --timeout 540 2>&1)" && rc=0 || rc=$?
+            echo "$out" | tee -a transcript/cli.txt
+            echo "exit code: $rc" | tee -a transcript/cli.txt
+            if [ "$rc" -eq 0 ] && echo "$out" | grep -q "total_orchard_balance" && echo "$out" | grep -q "spendable"; then
+              echo "PROVED: the shipped CLI read a real balance through the mixnet from $uri" | tee -a transcript/cli.txt
+              ok=1
+              break
+            fi
+          done
+          if [ "$ok" -ne 1 ]; then
+            echo "the shipped CLI could not read a balance from any indexer; this is a defect in the shipped path" | tee -a transcript/cli.txt
+            exit 1
+          fi
+
       - name: Put the online transcript on the run summary
         if: always()
         run: |
@@ -362,6 +386,12 @@ jobs:
             echo
             echo '```'
             cat transcript/online.txt || true
+            echo '```'
+            echo
+            echo "### The same read through the shipped CLI"
+            echo
+            echo '```'
+            cat transcript/cli.txt || true
             echo '```'
             echo
             echo "Full transcript: the zec-online-transcript artifact of this run."
