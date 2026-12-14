@@ -9,6 +9,23 @@ below touches real money.
 You need: Linux, Python 3.10 or newer (`python3 --version`), `git`, and network
 access the first time, so `pip` can fetch the build backend.
 
+## Or: a prebuilt binary, no Python at all
+
+Every release from v0.2.2 attaches four one-file binaries: Linux x86_64, Windows
+x64, macOS arm64 and macOS x86_64. Download the one for your machine and run it
+with no arguments. On Linux or macOS make it executable first:
+
+```sh
+chmod +x xzprv-linux-x86_64
+./xzprv-linux-x86_64
+```
+
+It prints its version and the commit it was built from, says which engines it
+can and cannot reach on your machine, and runs the checks that need nothing
+external. It needs no Python, no wallet and no network. On macOS, Gatekeeper may
+ask you to confirm the first run; on Windows, SmartScreen may warn about an
+unknown publisher. Both are expected for an unsigned trial build.
+
 ## 1. Get the code
 
 ```sh
