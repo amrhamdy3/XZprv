@@ -238,6 +238,21 @@ jobs:
           print("the wrong address was rejected, as it must be")
           '  | tee -a transcript/transcript.txt
 
+      - name: Probe public testnet indexers (read-only, no funds, no spend)
+        if: always()
+        env:
+          XZPRV_ZINGO_BIN: ${{ github.workspace }}/cargo-target/release/zingo-cli
+        run: |
+          set -uo pipefail
+          mkdir -p transcript
+          for uri in https://testnet.zec.rocks:443 https://lightwalletd.testnet.zcash.jp:443 https://testnet.lightwalletd.com:443; do
+            echo "===== $uri =====" | tee -a transcript/indexer.txt
+            data="$RUNNER_TEMP/probe-$RANDOM"
+            timeout 90 "$XZPRV_ZINGO_BIN" --chain testnet --server "$uri" --data-dir "$data" --nosync info 2>&1 | head -30 | tee -a transcript/indexer.txt
+            echo "===== end $uri =====" | tee -a transcript/indexer.txt
+          done
+          echo "no wallet was funded, nothing was sent, nothing was spent" | tee -a transcript/indexer.txt
+
       - name: Put the ZEC verdict on the run summary
         if: always()
         run: |
