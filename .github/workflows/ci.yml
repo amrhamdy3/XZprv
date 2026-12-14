@@ -405,7 +405,12 @@ jobs:
             windows) url=https://github.com/sagiegurari/cargo-make/releases/download/0.37.24/cargo-make-v0.37.24-x86_64-pc-windows-msvc.zip ;;
           esac
           curl -fsSLo makers.zip "$url"
-          unzip -o -q makers.zip -d "$HOME/makers"
+          mkdir -p "$HOME/makers"
+          if [ "${{ matrix.makers }}" = "windows" ]; then
+            powershell -NoProfile -Command "Expand-Archive -Force makers.zip '$HOME/makers'"
+          else
+            unzip -o -q makers.zip -d "$HOME/makers"
+          fi
           makers_bin="$(find "$HOME/makers" -name 'makers*' -type f | head -1)"
           chmod +x "$makers_bin" || true
           echo "$(dirname "$makers_bin")" >> "$GITHUB_PATH"
