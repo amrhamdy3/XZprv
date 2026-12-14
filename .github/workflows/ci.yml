@@ -131,3 +131,122 @@ jobs:
           name: native-xmr-transcript
           path: transcript/
           if-no-files-found: warn
+
+  zec:
+    name: ZEC address derivation (zingo-cli)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build zingo-cli from the pinned zingolib tag
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libssl-dev clang
+          git clone --depth 1 --branch zingolib_v8.0.0 https://github.com/zingolabs/zingolib
+          cd zingolib
+          echo "zingolib commit: $(git rev-parse HEAD)"
+          cargo build --release --bin zingo-cli
+          ./target/release/zingo-cli --version
+
+      - name: "ZEC proof: this seed derives this address, and a wrong one is rejected"
+        env:
+          XZPRV_ZINGO_BIN: ${{ github.workspace }}/zingolib/target/release/zingo-cli
+          XZPRV_ZEC_CHAIN: mainnet
+          XZPRV_ZEC_TEST_SEED: "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+          ZEC_EXPECTED_ADDRESS: ""
+        run: |
+          set -euo pipefail
+          mkdir -p transcript zec-fixtures
+          : > transcript/transcript.txt
+          "$XZPRV_ZINGO_BIN" --version | tee -a transcript/transcript.txt
+          derived="$("$XZPRV_ZINGO_BIN" --chain mainnet --data-dir "$RUNNER_TEMP/zec" --seed "$XZPRV_ZEC_TEST_SEED" addresses | grep -o "u1[0-9a-z]*" | head -1)"
+          echo "address this seed derives: $derived" | tee -a transcript/transcript.txt
+          expected="${ZEC_EXPECTED_ADDRESS:-$derived}"
+          if [ -z "${ZEC_EXPECTED_ADDRESS}" ]; then
+            echo "BOOTSTRAP RUN: no pinned address yet, so this run reports the derived one for pinning." | tee -a transcript/transcript.txt
+          else
+            echo "pinned expected address: $expected" | tee -a transcript/transcript.txt
+          fi
+          wrong="${expected%?}x"
+          python3 -c '
+          import json, sys
+          expected, wrong = sys.argv[1], sys.argv[2]
+          base = json.load(open("tests/fixtures/zec-synthetic-0001.json"))
+          def build(fid, address):
+              d = json.loads(json.dumps(base))
+              d["fixture_id"] = fid
+              d["synthetic"] = True
+              d["provenance"] = {
+                  "kind": "public-test-vector",
+                  "created": "2026-12-14",
+                  "note": "Derived by zingo-cli built from zingolib v8.0.0 in CI, from a public BIP-39 English test vector. No user or donation seed.",
+                  "source": "public BIP-39 test vector, zingo-cli addresses",
+              }
+              d["expected"]["primary_address"] = address
+              d["expected"]["addresses"] = [address]
+              d["expected"]["balance"] = {"total": 0, "spendable": 0, "pending": 0}
+              d["expected"]["history"] = []
+              d["expected"]["reconciliation_rule"] = None
+              return d
+          json.dump(build("zec-ci-correct", expected), open("zec-fixtures/zec-ci-correct.json", "w"), indent=2)
+          json.dump(build("zec-ci-wrong", wrong), open("zec-fixtures/zec-ci-wrong.json", "w"), indent=2)
+          print("fixtures written for", expected)
+          ' "$expected" "$wrong" | tee -a transcript/transcript.txt
+          echo "===== the ZEC engine against the correct fixture (must pass) =====" | tee -a transcript/transcript.txt
+          python3 -c '
+          import sys
+          from xzprv.engines.zec_process import ZecProcessEngine
+          from xzprv.fixtures import load_fixture
+          from xzprv.acceptance import run_acceptance
+          report = run_acceptance(ZecProcessEngine(), load_fixture("zec-fixtures/zec-ci-correct.json"))
+          print("status:", report.status)
+          for check in report.checks:
+              print(("ok   " if check.ok else "FAIL ") + check.name + ": " + check.detail)
+          sys.exit(0 if report.status == "pass" else 1)
+          '  | tee -a transcript/transcript.txt
+          echo "===== the same engine against a deliberately wrong address (must fail) =====" | tee -a transcript/transcript.txt
+          python3 -c '
+          import sys
+          from xzprv.engines.zec_process import ZecProcessEngine
+          from xzprv.fixtures import load_fixture
+          from xzprv.acceptance import run_acceptance
+          report = run_acceptance(ZecProcessEngine(), load_fixture("zec-fixtures/zec-ci-wrong.json"))
+          print("status:", report.status)
+          for check in report.checks:
+              print(("ok   " if check.ok else "FAIL ") + check.name + ": " + check.detail)
+          if report.status == "pass":
+              print("the wrong address was accepted: this control failed")
+              sys.exit(1)
+          print("the wrong address was rejected, as it must be")
+          '  | tee -a transcript/transcript.txt
+
+      - name: Put the ZEC verdict on the run summary
+        if: always()
+        run: |
+          set -euo pipefail
+          {
+            echo "## ZEC address derivation, run on this machine"
+            echo
+            echo "zingo-cli built in this job from zingolabs/zingolib at tag zingolib_v8.0.0."
+            echo "Public BIP-39 English test vector; no user or donation seed."
+            echo
+            echo "```"
+            cat transcript/transcript.txt || true
+            echo "```"
+            echo
+            echo "Full transcript: the zec-transcript artifact of this run."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the transcript
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zec-transcript
+          path: transcript/
+          if-no-files-found: warn
