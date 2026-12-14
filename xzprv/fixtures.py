@@ -12,9 +12,12 @@ material, claims to be non-synthetic, or uses an unknown schema version.
 from __future__ import annotations
 
 import json
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping
+
+from importlib import resources
 
 from .errors import FixtureError
 from .models import AddressBalance, Asset, Balance, Direction, ExpectedWallet, HistoryEntry
@@ -254,6 +257,181 @@ def load_fixture(path: str | Path) -> Fixture:
     except json.JSONDecodeError as exc:
         raise FixtureError(f"{path}: not valid JSON: {exc}") from exc
     return fixture_from_dict(raw, path)
+
+
+SHIPPED_FIXTURES: Mapping[str, str] = {
+    "xmr-synthetic-0001.json": """{
+  "fixture_id": "xmr-synthetic-0001",
+  "schema_version": 1,
+  "synthetic": true,
+  "asset": "XMR",
+  "unit": "piconero",
+  "provenance": {
+    "kind": "synthetic",
+    "created": "2026-12-13",
+    "note": "Hand-built placeholder values. The addresses are SYNTH- placeholders and are not valid Monero addresses. Nothing here comes from a real wallet, a live chain or a public test vector.",
+    "source": "xzprv scaffold, docs/acceptance-plan.md stage 0"
+  },
+  "wallet": {
+    "scenario": "recover a wallet that has a change output from an earlier spend",
+    "seed_ref": "env:XZPRV_XMR_TEST_SEED",
+    "wallet_file_ref": "synthetic-wallet-file-0001",
+    "restore_height": 3100000
+  },
+  "expected": {
+    "primary_address": "SYNTH-XMR-PRIMARY-0001",
+    "addresses": [
+      "SYNTH-XMR-PRIMARY-0001",
+      "SYNTH-XMR-SUB-0002"
+    ],
+    "balance": {
+      "total": 2500000000000,
+      "spendable": 2100000000000,
+      "pending": 400000000000
+    },
+    "history": [
+      {
+        "txid": "SYNTH-XMR-TX-0001",
+        "direction": "in",
+        "amount": 2000000000000,
+        "confirmations": 240,
+        "height": 3100000,
+        "is_change": false,
+        "label": "first deposit"
+      },
+      {
+        "txid": "SYNTH-XMR-TX-0002",
+        "direction": "out",
+        "amount": 500000000000,
+        "confirmations": 120,
+        "height": 3100500,
+        "is_change": false,
+        "label": "payment"
+      },
+      {
+        "txid": "SYNTH-XMR-TX-0002",
+        "direction": "in",
+        "amount": 480000000000,
+        "confirmations": 120,
+        "height": 3100500,
+        "is_change": true,
+        "label": "change returned from the payment"
+      },
+      {
+        "txid": "SYNTH-XMR-TX-0003",
+        "direction": "in",
+        "amount": 1000000000000,
+        "confirmations": 30,
+        "height": 3101000,
+        "is_change": false,
+        "label": "second deposit, not yet unlocked"
+      }
+    ],
+    "reconciliation_rule": "in_minus_out"
+  },
+  "notes": [
+    "in_minus_out holds here because the fixture was built so that non-change incoming minus outgoing equals the declared total",
+    "the change row is what a naive restore is most likely to drop, so it is the row this fixture is built to catch"
+  ]
+}
+""",
+    "zec-synthetic-0001.json": """{
+  "fixture_id": "zec-synthetic-0001",
+  "schema_version": 1,
+  "synthetic": true,
+  "asset": "ZEC",
+  "unit": "zatoshi",
+  "provenance": {
+    "kind": "synthetic",
+    "created": "2026-12-13",
+    "note": "Hand-built placeholder values. The addresses are SYNTH- placeholders and are not valid Zcash addresses. Nothing here comes from a real wallet, a live chain or a public test vector.",
+    "source": "xzprv scaffold, docs/acceptance-plan.md stage 0"
+  },
+  "wallet": {
+    "scenario": "recover a wallet with a shielded receipt, a transparent receipt and a change note",
+    "seed_ref": "env:XZPRV_ZEC_TEST_SEED",
+    "wallet_file_ref": "synthetic-wallet-file-0002",
+    "restore_height": 3400000
+  },
+  "expected": {
+    "primary_address": "SYNTH-ZEC-U-0001",
+    "addresses": [
+      "SYNTH-ZEC-U-0001",
+      "SYNTH-ZEC-T-0002"
+    ],
+    "balance": {
+      "total": 2800000000,
+      "spendable": 1800000000,
+      "pending": 1000000000
+    },
+    "history": [
+      {
+        "txid": "SYNTH-ZEC-TX-0001",
+        "direction": "in",
+        "amount": 2500000000,
+        "confirmations": 90,
+        "height": 3400000,
+        "is_change": false,
+        "label": "shielded receipt"
+      },
+      {
+        "txid": "SYNTH-ZEC-TX-0002",
+        "direction": "out",
+        "amount": 500000000,
+        "confirmations": 60,
+        "height": 3400050,
+        "is_change": false,
+        "label": "payment to a shielded address"
+      },
+      {
+        "txid": "SYNTH-ZEC-TX-0002",
+        "direction": "in",
+        "amount": 200000000,
+        "confirmations": 60,
+        "height": 3400050,
+        "is_change": true,
+        "label": "change note returned from the payment"
+      },
+      {
+        "txid": "SYNTH-ZEC-TX-0003",
+        "direction": "in",
+        "amount": 800000000,
+        "confirmations": 20,
+        "height": 3400100,
+        "is_change": false,
+        "label": "transparent receipt, still confirming"
+      }
+    ],
+    "reconciliation_rule": null
+  },
+  "notes": [
+    "no balance-from-history rule is declared: pool accounting across transparent and shielded value is not modelled in this scaffold yet",
+    "the amounts happen to add up, but the harness is not allowed to assume that"
+  ]
+}
+""",
+}
+
+_SHIPPED_DIR: Path | None = None
+
+
+def shipped_fixtures_dir() -> Path:
+    """Return a directory holding the fixtures that ship inside the package.
+
+    An installed wheel has no source checkout, so the default fixtures cannot be
+    a relative path like ``tests/fixtures``. The fixtures live in this module and
+    are written to a temporary directory once per process, so a wheel install can
+    run the acceptance harness with nothing else on disk.
+    """
+
+    global _SHIPPED_DIR
+    if _SHIPPED_DIR is not None and _SHIPPED_DIR.is_dir():
+        return _SHIPPED_DIR
+    target = Path(tempfile.mkdtemp(prefix="xzprv-fixtures-"))
+    for name, text in SHIPPED_FIXTURES.items():
+        (target / name).write_text(text, encoding="utf-8")
+    _SHIPPED_DIR = target
+    return target
 
 
 def load_fixtures(directory: str | Path) -> list[Fixture]:
