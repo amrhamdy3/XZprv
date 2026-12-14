@@ -52,19 +52,25 @@ peers and the wallet RPC only knows that daemon.
   row-level change path.
 - **RingCT-era behaviour.** A young local chain sits on an early hard fork, so
   its transactions carry visible amounts. That is what makes the change
-  directly readable from the chain here. A mature chain hides amounts, and this
-  build has not verified change on one.
+  directly readable from the chain here. RingCT change has since been verified on
+  the local `--regtest` chain, where the amounts are hidden and the change is
+  proven by spending it after a restore; a mature public chain is still untested.
 - **ZEC.** The engine runs as a separate process (zingo-cli, from zingolib
   v8.0.0) behind the same boundary as the XMR adapter. What is proven is offline
-  address derivation on testnet from public test vectors, with a wrong-address
+  address derivation from public test vectors (the recorded run used `--chain mainnet`), with a wrong-address
   control that fails. Not proven: funds, chain sync, a recovered balance or a
   recovered history with activity, or production recovery. Because zingo-cli
   takes the seed on its command line, where another local process can read it,
   the adapter accepts test vectors only: the seed variable must have `TEST` in
   its name or the run is refused.
-- **Subaddresses.** The adapter compares the primary address only.
-- **Everything production.** No packaging, no installer, no Windows or macOS
-  build, no mobile bridge, no licence, no release.
+- **Subaddresses.** The adapter enumerates the wallet's addresses and compares
+  the balance behind each one, not just the primary; what it still does not
+  compare is anything the engine does not report, and a created-but-unused
+  subaddress does not survive a seed restore.
+- **Everything production.** No installer, no Windows or macOS build, no mobile
+  bridge, no published release. There is a packaging path (`pyproject.toml`
+  builds a wheel, `RELEASING.md` describes it) and the licence is MIT, copyright
+  Amr Hamdy; neither is a support promise.
 
 ## Threat notes
 
