@@ -62,10 +62,12 @@ A stagenet run with a published test wallet remains a valid later stage, once
 the scope allows a public network; it would need the fixture's `provenance` to
 carry the citation and retrieval date.
 
-## Stage 2: ZEC engine decision, then the same acceptance
+## Stage 2: ZEC engine decision, then the same acceptance (decision made, address check done)
 
-- Decide the ZEC route: bind librustzcash (Rust, MIT/Apache-2.0) through FFI, or
-  run a separate engine process. The brief found no verified Python binding, so
+- The ZEC route is decided: run the engine as a separate process (zingo-cli),
+  not FFI into librustzcash. The address check is verified against the real
+  binary; balances and history are not, because they need an indexer. The
+  original note read: the brief found no verified Python binding, so
   this is a decision, not a download.
 - Then run the same six checks on Zcash testnet with a public test fixture.
 
