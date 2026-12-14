@@ -27,6 +27,7 @@ real funds.
 | ZEC recovery through a separate engine process | `xzprv/engines/zec_process.py` runs `zingo-cli` as a child process and parses what it prints: `addresses` works offline, so the check it can answer without a network is "does this seed derive this address". **Verified against the real binary**: a separate task ran this adapter against zingo-cli built from zingolib v8.0.0 (commit 81d79977), binary sha256 `45f8766557dfd0eddb20f09d9459727c1a8b79cdf0d526ba8b8c45caebcb39fd`, 87,802,480 bytes, version line `Zingo CLI 0.1.1`, run with `--chain mainnet` and birthday 3400000. Two public BIP-39 English test vectors (never a user or donation seed): the correct fixture passes all 18 harness checks, the deliberately wrong fixture fails on `primary_address_recovered` and `address_set_matches`, and the two seeds derive different addresses. Balances and history came back empty because no indexer was configured, and the adapter reported zero rather than inventing one. Sixteen tests drive it locally with a stub engine, including two regression tests for a defect the real run exposed: the adapter defaults to `--chain testnet`, where the binary prints `utest1...` addresses, and the pattern used to accept mainnet forms only, so `python3 -m xzprv acceptance` failed with "printed no address this adapter recognises" while the engine was working | `python3 -m unittest tests.test_zec_process` | `evidence/zec-live-acceptance.json` |
 | the command a stranger runs first | `python3 -m xzprv acceptance` exits 0 on a clean checkout. The shipped fixtures reference their test seeds through the environment (`env:XZPRV_ZEC_TEST_SEED`, `env:XZPRV_XMR_TEST_SEED`) instead of carrying one inline, so nothing fails on a missing variable: the native engines report themselves unavailable and the mock engines pass. A synthetic fixture is never paired with a native engine, because placeholder addresses are not evidence for one, and that is reported as unavailable rather than silently skipped. Tests in `tests/test_shipped_fixtures.py` hold the shipped set to the rule the adapters enforce | `python3 -m xzprv acceptance` | the summary line of that command |
 | the chain is configuration, not code | the ZEC engine takes its chain from an explicit argument, then `XZPRV_ZEC_CHAIN`, then the default `testnet`; a fixture may name its own `chain` and is then exercised exactly as written, so a mainnet or regtest vector needs no code edit. The chain actually used is recorded in the snapshot notes | `python3 -m unittest tests.test_zec_process` | `tests/test_zec_process.py` |
+| ZEC is for test vectors only, enforced | the fixture must reference its seed as `env:NAME` and `NAME` must contain `TEST`; any other name is refused before the engine starts, because zingo-cli takes the seed on its command line where another local process can read it. A real wallet seed therefore has to be placed in a variable deliberately named as a test seed, which is a decision and not a slip | `python3 -m unittest tests.test_zec_process` | `tests/test_zec_process.py`, `README.md` |
 | what the ZEC process boundary does not protect | `zingo-cli` takes the seed as `--seed` on its command line, so another local process can read it from the process list while a run is live. That is a real weakness of this route and it is stated in the module and in `docs/threat-model.md`; this build only ever uses throwaway test seeds |
 | every named check has a stated meaning | `xzprv checks`, plus `tests/test_checks.py`, which fails if a check ships without a description or a description outlives its check |
 | one command line runs everything | `python3 -m xzprv {checks,acceptance,live-xmr,ui}`; `tests/test_cli.py` exercises the wiring |
@@ -53,9 +54,14 @@ set), Python 3.10.12, Linux, no third-party packages in the harness.
 
 ## Not done, and not claimed
 
-- ZEC has no engine. No verified Python binding for librustzcash exists for this
-  project; the choice (bind the Rust library, or run it as a separate process)
-  is an open decision for the owner.
+- ZEC beyond address derivation. The engine runs as a separate process and the
+  address check is proven against the real binary on testnet with public test
+  vectors; funds, chain sync, a recovered balance and a recovered history with
+  activity are not, because no indexer was configured and no funds exist.
+- A production ZEC hand-off. zingo-cli takes the seed on its command line, so
+  this adapter is for test vectors only and refuses a seed variable not named as
+  a test seed; a real wallet needs a route that keeps the seed off the command
+  line, and this build does not have one.
 - ZEC balances and history: the process adapter reads addresses only, because balance and history need an indexer; nothing is invented when there is none.
 - Subaddress scaling: the adapter asks the wallet for the balance behind each
   address the account-wide balance list omits, which is one extra call per quiet
