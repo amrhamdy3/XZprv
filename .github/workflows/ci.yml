@@ -358,16 +358,22 @@ jobs:
           export XZPRV_ZEC_TEST_SEED="abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
           mkdir -p transcript
           ok=0
+          # The mixnet route fails intermittently on a runner ("no proven exit:
+          # 6 births each proved nothing"), so try each indexer three times before
+          # calling it a failure. The assertion itself is unchanged.
           for uri in https://testnet.zec.rocks:443 https://lightwalletd.testnet.zcash.jp:443 https://testnet.lightwalletd.com:443; do
-            echo "===== xzprv zec balance --server $uri =====" | tee -a transcript/cli.txt
-            out="$(timeout 600 xzprv zec balance --server "$uri" --chain test --birthday 3000000 --timeout 540 2>&1)" && rc=0 || rc=$?
-            echo "$out" | tee -a transcript/cli.txt
-            echo "exit code: $rc" | tee -a transcript/cli.txt
-            if [ "$rc" -eq 0 ] && echo "$out" | grep -q "total_orchard_balance" && echo "$out" | grep -q "spendable"; then
-              echo "PROVED: the shipped CLI read a real balance through the mixnet from $uri" | tee -a transcript/cli.txt
-              ok=1
-              break
-            fi
+            for attempt in 1 2 3; do
+              echo "===== xzprv zec balance --server $uri (attempt $attempt) =====" | tee -a transcript/cli.txt
+              out="$(timeout 600 xzprv zec balance --server "$uri" --chain test --birthday 3000000 --timeout 540 2>&1)" && rc=0 || rc=$?
+              echo "$out" | tee -a transcript/cli.txt
+              echo "exit code: $rc" | tee -a transcript/cli.txt
+              if [ "$rc" -eq 0 ] && echo "$out" | grep -q "total_orchard_balance" && echo "$out" | grep -q "spendable"; then
+                echo "PROVED: the shipped CLI read a real balance through the mixnet from $uri" | tee -a transcript/cli.txt
+                ok=1
+                break 2
+              fi
+              sleep 15
+            done
           done
           if [ "$ok" -ne 1 ]; then
             echo "the shipped CLI could not read a balance from any indexer; this is a defect in the shipped path" | tee -a transcript/cli.txt
