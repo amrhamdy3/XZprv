@@ -411,15 +411,22 @@ jobs:
           else
             unzip -o -q makers.zip -d "$HOME/makers"
           fi
-          makers_bin="$(find "$HOME/makers" -name 'makers*' -type f | head -1)"
+          echo "what the archive contained:"
+          find "$HOME/makers" -type f | head -20
+          makers_bin="$(find "$HOME/makers" -type f \( -name 'makers' -o -name 'makers.exe' -o -name 'cargo-make' -o -name 'cargo-make.exe' \) | head -1)"
+          if [ -z "$makers_bin" ]; then
+            echo "no makers binary in the archive"
+            exit 1
+          fi
           chmod +x "$makers_bin" || true
           makers_dir="$(dirname "$makers_bin")"
           if [ "${{ matrix.makers }}" = "windows" ]; then
-            # GITHUB_PATH is read by Windows, so it needs a Windows path.
-            echo "$(cygpath -w "$makers_dir")" >> "$GITHUB_PATH"
+            echo "MAKERS_BIN=$(cygpath -w "$makers_bin")" >> "$GITHUB_ENV"
           else
-            echo "$makers_dir" >> "$GITHUB_PATH"
+            echo "MAKERS_BIN=$makers_bin" >> "$GITHUB_ENV"
           fi
+          echo "makers_dir=$makers_dir" >> "$GITHUB_ENV"
+          "$makers_bin" --version
 
       - name: Build zingo-cli and nym-proxy from the pinned tag
         shell: bash
@@ -428,7 +435,7 @@ jobs:
           git clone --depth 1 --branch zingolib_v8.0.0 https://github.com/zingolabs/zingolib
           cd zingolib
           echo "zingolib commit: $(git rev-parse HEAD)"
-          makers run-cli --build-only
+          "$MAKERS_BIN" run-cli --build-only
           ls -l target/release/zingo-cli target/release/nym-proxy* || ls -l target/release/
 
       - name: Show what the two binaries are
