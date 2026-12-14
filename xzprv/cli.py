@@ -25,7 +25,8 @@ import argparse
 import sys
 from typing import Sequence
 
-from . import acceptance, exposure
+from . import __version__, acceptance, exposure
+from .engines.registry import all_engines
 from .live import xmr_ringct, xmr_subaddress, xmr_testnet
 
 
@@ -45,7 +46,12 @@ def build_parser() -> argparse.ArgumentParser:
             "XMR/ZEC wallet. Test-only. No real funds, no mainnet, no signing."
         ),
     )
-    subparsers = parser.add_subparsers(dest="command", required=True)
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"%(prog)s {__version__}",
+    )
+    subparsers = parser.add_subparsers(dest="command")
 
     checks = subparsers.add_parser("checks", help="list the named acceptance checks")
     checks.add_argument("--json", action="store_true", help="emit JSON")
@@ -128,9 +134,44 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+
+def _identity() -> tuple[str, str]:
+    """The version, and the commit the build was stamped with, if it was."""
+
+    version, _, commit = __version__.partition("+")
+    return version, commit or "unknown"
+
+
+def report() -> int:
+    """What a stranger sees when they run this with no arguments.
+
+    No network, no wallet, no external binaries required: the engine lines say
+    what is missing instead of pretending, and the harness runs against the
+    engines this machine actually has.
+    """
+
+    version, commit = _identity()
+    print(f"XZprv {version} (build commit {commit})")
+    print("test-only prototype: no signing, no broadcasting, no mainnet, no funds")
+    print()
+    print("engines on this machine:")
+    width = max(len(engine.engine_id) for engine in all_engines())
+    for engine in all_engines():
+        available, reason = engine.available()
+        state = "available  " if available else "unavailable"
+        print(f"  {engine.asset.value:<4} {engine.engine_id:<{width}}  {state}  {reason}")
+    print()
+    print(f"{len(acceptance.CHECK_CATALOGUE)} named checks are catalogued; run `xzprv checks` to read them.")
+    print()
+    return acceptance.main([])
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    if args.command is None:
+        return report()
 
     if args.command == "checks":
         return acceptance.list_checks(as_json=args.json)
