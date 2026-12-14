@@ -50,15 +50,23 @@ jobs:
           - name: linux-x86_64
             os: ubuntu-22.04
             asset: xzprv-linux-x86_64
+            makers: linux
+            archive: tar.gz
           - name: windows-x64
             os: windows-2022
-            asset: xzprv-windows-x64.exe
+            asset: xzprv-windows-x64
+            makers: windows
+            archive: zip
           - name: macos-arm64
             os: macos-15
             asset: xzprv-macos-arm64
+            makers: macos
+            archive: tar.gz
           - name: macos-x86_64
             os: macos-15-intel
             asset: xzprv-macos-x86_64
+            makers: macos
+            archive: tar.gz
     steps:
       - uses: actions/checkout@v4
 
@@ -103,20 +111,72 @@ jobs:
           "$BIN" checks | grep -q "19 named checks"
           echo "smoke test passed on ${{ matrix.name }}"
 
-      - name: Name the asset for its OS
+      - name: Install cargo-make and build zingo-cli with the mixnet proxy
+        shell: bash
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          case "${{ matrix.makers }}" in
+            linux) url=https://github.com/sagiegurari/cargo-make/releases/download/0.37.24/cargo-make-v0.37.24-x86_64-unknown-linux-musl.zip ;;
+            macos) url=https://github.com/sagiegurari/cargo-make/releases/download/0.37.24/cargo-make-v0.37.24-x86_64-apple-darwin.zip ;;
+            windows) url=https://github.com/sagiegurari/cargo-make/releases/download/0.37.24/cargo-make-v0.37.24-x86_64-pc-windows-msvc.zip ;;
+          esac
+          curl -fsSLo makers.zip "$url"
+          mkdir -p "$HOME/makers"
+          if [ "${{ matrix.makers }}" = "windows" ]; then
+            powershell -NoProfile -Command "Expand-Archive -Force makers.zip '$HOME/makers'"
+          else
+            unzip -o -q makers.zip -d "$HOME/makers"
+          fi
+          makers_bin="$(find "$HOME/makers" -type f \( -name 'makers' -o -name 'makers.exe' \) | head -1)"
+          chmod +x "$makers_bin" || true
+          git clone --depth 1 --branch zingolib_v8.0.0 https://github.com/zingolabs/zingolib
+          cd zingolib
+          "$makers_bin" run-cli --build-only
+          ls -l target/release/zingo-cli target/release/nym-proxy*
+
+      - name: Assemble the archive for this OS
         shell: bash
         run: |
           set -euo pipefail
           BIN="dist/xzprv"
           if [ -f "$BIN.exe" ]; then BIN="$BIN.exe"; fi
-          mkdir -p assets
-          cp "$BIN" "assets/${{ matrix.asset }}"
-          ls -l assets
+          stage="assets/${{ matrix.asset }}"
+          mkdir -p "$stage"
+          cp "$BIN" "$stage/xzprv"
+          if [ -f "$BIN.exe" ]; then mv "$stage/xzprv" "$stage/xzprv.exe"; fi
+          if [ -f zingolib/target/release/zingo-cli.exe ]; then
+            cp zingolib/target/release/zingo-cli.exe "$stage/"
+            cp zingolib/target/release/nym-proxy.exe "$stage/" || true
+          elif [ -f zingolib/target/release/zingo-cli ]; then
+            cp zingolib/target/release/zingo-cli "$stage/"
+            cp zingolib/target/release/nym-proxy "$stage/" || true
+          fi
+          if [ -f "$stage/nym-proxy" ] || [ -f "$stage/nym-proxy.exe" ]; then
+            echo "this archive carries zingo-cli and nym-proxy, so ZEC sync works out of the box" > "$stage/README.txt"
+          else
+            echo "this archive carries xzprv only: ZEC address derivation works, ZEC sync does not, because nym-proxy could not be built for this platform" > "$stage/README.txt"
+          fi
+          echo "the three files belong together in one directory; do not move nym-proxy away from zingo-cli" >> "$stage/README.txt"
+          mkdir -p out
+          if [ "${{ matrix.archive }}" = "zip" ]; then
+            # Windows images have PowerShell but not zip(1).
+            powershell -NoProfile -Command "Compress-Archive -Path 'assets/${{ matrix.asset }}' -DestinationPath 'out/${{ matrix.asset }}.zip' -Force"
+          else
+            tar -C assets -czf "out/${{ matrix.asset }}.tar.gz" "${{ matrix.asset }}"
+          fi
+          ls -l out
+          echo "--- what the archive holds ---"
+          if [ "${{ matrix.archive }}" = "zip" ]; then
+            powershell -NoProfile -Command "Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::OpenRead('out/${{ matrix.asset }}.zip').Entries | ForEach-Object { $_.FullName }"
+          else
+            tar tzf "out/${{ matrix.asset }}.tar.gz"
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.name }}
-          path: assets/*
+          path: out/*
           if-no-files-found: error
 
   publish:
