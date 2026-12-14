@@ -10,6 +10,15 @@ wallet, it holds no funds, and it cannot send anything to a public network.
 Read [docs/security-model.md](docs/security-model.md) before anything else. It
 states what is proven, what is not, and the boundaries the code keeps.
 
+## Releases
+
+**v0.1.0 is tagged and published**:
+<https://github.com/amrhamdy3/XZprv/releases/tag/v0.1.0>. The release notes carry
+the measured counts and the SHA256 of both source archives, and the notes were
+re-measured inside the tagged archive rather than in a working tree. The tree
+has moved on since: v0.1.0 shipped with 135 tests, and this working tree runs
+139. It is a test-only prototype; the release does not change that.
+
 ## In development (not yet published)
 
 A hybrid post-quantum prototype (X25519 with ML-KEM, Ed25519 with ML-DSA) and its
@@ -47,7 +56,7 @@ XZPRV_MONERO_BIN=/path/to/monero-x86_64-linux-gnu-v0.18.1.0 python3 -m xzprv liv
 python3 -m xzprv exposure --receipt ADDR --view-key full
                                         # what an operation would disclose, before it happens
 python3 -m xzprv ui                     # the test console (needs GTK 3 through PyGObject and a display)
-make test                               # 135 tests, no wallet, no network (5 skip without the binaries)
+make test                               # 139 tests, no wallet, no network (5 skip without the binaries)
 ```
 
 On a headless machine the console prints one line saying it needs a display and
