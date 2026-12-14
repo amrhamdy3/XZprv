@@ -71,6 +71,7 @@ SEED_ENV_PREFIX = "env:"
 DEFAULT_BINARY = "zingo-cli"
 BINARY_ENV = "XZPRV_ZINGO_BIN"
 CHAIN_ENV = "XZPRV_ZEC_CHAIN"
+INDEXER_ENV = "XZPRV_ZEC_INDEXER"
 DEFAULT_CHAIN = "testnet"
 
 # Mainnet unified addresses start with u1, testnet ones with utest1; Sapling
@@ -102,7 +103,9 @@ class ZecProcessEngine(WalletEngine):
         # argument wins, then XZPRV_ZEC_CHAIN, then testnet. A fixture may name
         # its own chain, which recover() prefers over this.
         self.chain = chain or os.environ.get(CHAIN_ENV, "").strip() or DEFAULT_CHAIN
-        self.server = server
+        # Balances and history need an indexer; without one the engine stays
+        # offline and says so rather than inventing numbers.
+        self.server = server or os.environ.get(INDEXER_ENV, "").strip() or None
         self.timeout = timeout
         self.engine_id = engine_id
 
