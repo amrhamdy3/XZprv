@@ -203,7 +203,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     if args.command == "ui":
-        from .ui.app import main as ui_main
+        try:
+            from .ui.app import main as ui_main
+        except ImportError as exc:
+            # The console needs GTK through PyGObject, which the harness does not.
+            # A missing module is a missing display stack, not a crash: say so in
+            # one line, the same way a missing display is reported.
+            print(f"xzprv ui: the console needs GTK 3 through PyGObject, which is not installed ({exc}).")
+            print("The harness and the CLI need nothing beyond Python 3.10; only the console needs GTK.")
+            print("On Debian/Ubuntu: apt install python3-gi gir1.2-gtk-3.0")
+            return 2
 
         forwarded = []
         if args.auto:
