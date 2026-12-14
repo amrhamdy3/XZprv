@@ -39,7 +39,9 @@ in a recovery path is how a broken restore looks successful.
 | engine | asset | kind | state |
 | --- | --- | --- | --- |
 | `mock://xmr`, `mock://zec` | both | MOCK | available, replays synthetic fixtures only |
-| `monero-wallet-rpc` | XMR | NATIVE | probe only; refuses non-loopback hosts; `recover` raises with the exact RPC calls a later milestone must add |
+| `monero-wallet-rpc` | XMR | NATIVE | restore, scan, read balances and history, clean up; refuses non-loopback hosts |
+| `zingo-cli` (process) | ZEC | NATIVE | runs the ZEC engine as a child process; offline address derivation, verified against the real binary |
+| `librustzcash` (stub) | ZEC | NATIVE | reports unavailable with a reason, never fakes data; listed so the alternative stays visible |
 | `librustzcash` | ZEC | NATIVE | unavailable: no verified Python binding and no Python ZEC engine was found |
 
 Version pins from the brief, to re-verify before implementation: Monero
@@ -74,4 +76,6 @@ choices are configured separately and are described separately in the UI.
 Linux first (this milestone runs there), Windows after. Mobile is in the plan but
 the engine bridges and app packaging for Android and iOS are candidates that need
 testing, not proven support. The engine choice for ZEC is the first thing that
-has to be settled, because it decides what a mobile build would even wrap.
+was settled in favour of a separate engine process, because it decides what a
+mobile build would even wrap: a child process can be shipped and sandboxed, a
+Rust library bound into Python cannot be swapped without rebuilding everything.
