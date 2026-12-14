@@ -30,7 +30,7 @@ same two-line header.
 | --- | --- |
 | recovery acceptance harness | working, 18 named checks, each with a stated meaning (`xzprv checks`) |
 | native XMR recovery | **proven** on a throwaway local testnet chain: address, balance, split and every history row, including a real spend |
-| native ZEC recovery | **not integrated**: the adapter reports unavailable with a reason; the engine choice is an open decision |
+| native ZEC recovery | **address derivation proven, and only that**. The ZEC engine runs as a separate process (zingo-cli, built from zingolib v8.0.0) behind the same boundary as the XMR adapter. On testnet, with public BIP-39 test vectors, it derives the address the fixture expects, and a deliberately wrong fixture fails on `primary_address_recovered` and `address_set_matches`. **Not proven**: funds, chain sync, a recovered balance or history with any activity, or production recovery |
 | graphical console | working (GTK 3), clearly marked test-only |
 | signing, broadcasting, mainnet | **absent by design** |
 
@@ -83,12 +83,31 @@ xzprv/
     base.py          the engine boundary: keys and signing live behind it
     mock.py          synthetic engine, always labelled as mock
     xmr_rpc.py       monero-wallet-rpc adapter: restore, scan, read, clean up
+    zec_process.py   zingo-cli adapter: runs the ZEC engine as a separate process
     zec_native.py    librustzcash adapter: reports unavailable, never fakes data
+  exposure.py        disclosure warnings: address reuse, address export, view keys
   live/xmr_testnet.py  throwaway local chain: mine, spend, read chain facts
+  live/xmr_ringct.py   the same chain with RingCT on: hidden amounts
+  live/xmr_subaddress.py  recovery of a wallet funded only through a subaddress
   ui/app.py          the test console
 docs/                architecture, acceptance plan, security model, status
-tests/               56 tests, including the harness's own failure modes
+tests/               the harness's own failure modes, the security boundaries, and
+                     the engine adapters
 ```
+
+## Test vectors only, never a real wallet seed
+
+The ZEC adapter runs `zingo-cli`, and `zingo-cli` accepts the seed as a
+command-line argument. While that command runs, the seed is visible in the
+process list to any other process on the machine. That is a weakness of this
+route, not of the test.
+
+So the adapter is for public and synthetic test vectors only, and it enforces
+that: the environment variable holding the seed must have `TEST` in its name
+(`XZPRV_ZEC_TEST_SEED`), and any other name is refused before the engine starts.
+Putting a real wallet seed into a variable named as a test seed is a deliberate
+act, not a slip. A production integration needs a different hand-off, and this
+build does not pretend to have one.
 
 ## The rule this build is built around
 
@@ -112,6 +131,13 @@ report change as a history row. On the regtest run RingCT is active, so the
 amounts are hidden and the change is verified by spending it after a restore.
 Neither run is evidence of production readiness.
 
+On ZEC the proven surface is narrow and worth stating precisely: offline address
+derivation through a real zingo-cli process, on testnet, from public test
+vectors, with a wrong-address control that fails. Nothing about funds, chain
+sync, a recovered balance, a recovered history with any activity in it, or
+production recovery has been shown, because no indexer was configured and no
+funds exist. The adapter reports zero rather than guessing.
+
 ## Licence
 
 MIT. Copyright (c) 2026 Amr Hamdy, who owns the project and all rights in it.
@@ -122,5 +148,5 @@ See `LICENSE`.
 المشروع ده نسخة اختبار لمحفظة XZprv: بيقيس حاجة واحدة بدقة، هل استرداد المحفظة
 بيرجّع نفس العنوان والرصيد والسجل اللي الشبكة بتقوله. استرداد XMR اتأكد بمحرك
 Monero الرسمي على شبكة اختبار محلية معزولة، بما فيها عملية صرف حقيقية ومخرجات
-الباقي. ZEC لسه مش متوصل بأي محرك. مفيش أموال حقيقية، ولا شبكة عامة، ولا توقيع،
+الباقي. ZEC اتأكد منه جزء واحد بس: اشتقاق العنوان من seed اختباري عام، من خلال zingo-cli حقيقي في عملية منفصلة، مع اختبار عنوان غلط بيرفض. الأرصدة والسجل والمزامنة مش متأكدين. مفيش أموال حقيقية، ولا شبكة عامة، ولا توقيع،
 ولا إرسال. الحدود والتفاصيل في `docs/security-model.md`.
