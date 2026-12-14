@@ -31,6 +31,7 @@ from gi.repository import GLib, Gtk  # noqa: E402
 from ..acceptance import format_report, run_acceptance  # noqa: E402
 from ..exposure import console_lines
 from ..engines.mock import MockRecoveryEngine  # noqa: E402
+from ..engines.registry import native_engines  # noqa: E402
 from ..engines.xmr_rpc import MoneroWalletRpcEngine  # noqa: E402
 from ..engines.zec_native import LibrustzcashEngine  # noqa: E402
 from ..fixtures import load_fixture  # noqa: E402
@@ -111,7 +112,7 @@ class TestConsole(Gtk.Window):
             ("xmr_mock", "XMR  synthetic engine (mock)"),
             ("xmr_native", "XMR  native engine (monero-wallet-rpc)"),
             ("zec_mock", "ZEC  synthetic engine (mock)"),
-            ("zec_native", "ZEC  native engine (librustzcash)"),
+            ("zec_native", "ZEC  native engines"),
         ):
             label = Gtk.Label(label=f"{text}: ...")
             label.set_xalign(0)
@@ -187,11 +188,16 @@ class TestConsole(Gtk.Window):
         self.status_labels["zec_mock"].set_text(
             "ZEC  synthetic engine (mock): available - replays fixture values, recovers nothing"
         )
-        zec_usable, zec_reason = LibrustzcashEngine().available()
-        self.status_labels["zec_native"].set_text(
-            "ZEC  native engine (librustzcash): "
-            + ("available - " + zec_reason if zec_usable else "not integrated - " + zec_reason)
-        )
+        # Driven by the engine list, so a new ZEC engine shows up here without
+        # anyone editing this file: zingo-cli is the chosen route, and the
+        # librustzcash stub stays visible beside it as the alternative.
+        parts = []
+        for engine in native_engines():
+            if engine.asset is not Asset.ZEC:
+                continue
+            usable, reason = engine.available()
+            parts.append(f"{engine.engine_id}: " + ("available - " + reason if usable else "unavailable - " + reason))
+        self.status_labels["zec_native"].set_text("ZEC  native engines: " + ("; ".join(parts) or "none configured"))
 
     def _collect(self, asset: Asset, live: bool) -> str:
         fixture = load_fixture(FIXTURES[asset])
@@ -250,10 +256,14 @@ class TestConsole(Gtk.Window):
             chunks.append(format_report([native_report]).rstrip())
             chunks.append("")
             if asset is Asset.ZEC:
+                names = ", ".join(
+                    engine.engine_id for engine in native_engines() if engine.asset is Asset.ZEC
+                )
                 chunks.append(
-                    "ZEC next step: no Python binding for librustzcash is verified for this project, "
-                    "so the ZEC route needs a decision (bind the Rust library, or run it as a "
-                    "separate engine process) before any recovery can be tested."
+                    f"ZEC engines known to this build: {names}. The chosen route runs zingo-cli as a "
+                    "separate process; address derivation is proven against the real binary, balances "
+                    "and history are not, because they need an indexer. No signing, no broadcasting, "
+                    "no mainnet, test-only."
                 )
             chunks.append("")
 
@@ -368,7 +378,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    window = TestConsole(live=args.live, auto=args.auto, only_live=args.only_live)
+    try:
+        window = TestConsole(live=args.live, auto=args.auto, only_live=args.only_live)
+    except RuntimeError as exc:
+        print(f"xzprv ui: no display available ({exc}).")
+        print("The console needs GTK 3 and a display: run it on a desktop session, or under Xvfb")
+        print("(see `make capture-ui`, which drives it headless and photographs the states).")
+        return 2
     window.show_all()
     Gtk.main()
     return 0
