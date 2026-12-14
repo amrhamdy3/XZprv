@@ -119,6 +119,40 @@ def parse_balance_block(output: str) -> Balance:
     return Balance(total=total, spendable=spendable, pending=pending)
 
 
+
+# zingo-cli prints these while it opens and closes a session; they are not
+# transactions. Anything else in the output of `transactions` would be.
+_TRANSACTION_NOISE = (
+    "Launching save task...",
+    "Launching sync task...",
+    "Save task shutdown successfully.",
+    "Zingo CLI quit successfully.",
+    "Creating a new wallet",
+)
+
+
+def parse_transactions_output(output: str) -> tuple[HistoryEntry, ...]:
+    """Read what ``transactions`` printed for a wallet with no history.
+
+    A wallet with nothing in it prints only the session chatter above, and the
+    honest reading of that is "no rows". Any other content is a format this
+    engine has not been taught yet, so it raises with the raw text instead of
+    inventing rows: a history that is wrong is worse than one that is missing.
+    """
+
+    remaining = [
+        line.strip()
+        for line in output.splitlines()
+        if line.strip() and line.strip() not in _TRANSACTION_NOISE
+    ]
+    if not remaining:
+        return ()
+    raise EngineError(
+        "zingo-cli printed transactions in a format this engine does not read yet; "
+        f"the output was {output.strip()[:400]!r}"
+    )
+
+
 class ZecProcessEngine(WalletEngine):
     asset = Asset.ZEC
     kind = EngineKind.NATIVE
@@ -315,14 +349,17 @@ class ZecProcessEngine(WalletEngine):
                 if birthday:
                     arguments = ["--birthday", str(birthday)] + arguments
                 balance_output = self._run(arguments, data_dir, seed, chain, waitsync=True)
+                balance = parse_balance_block(balance_output)
+                transactions_output = self._run(["transactions"], data_dir, seed, chain)
             finally:
                 shutil.rmtree(data_dir, ignore_errors=True)
-            balance = parse_balance_block(balance_output)
+            transactions_output = self._run(["transactions"], data_dir, seed, chain)
+            history = parse_transactions_output(transactions_output)
             notes = [
                 f"the wallet synced against {self.server} through the indexer and the balance "
                 "was read from it",
-                "history is not read yet: this engine reports the balance and leaves the history "
-                "empty rather than guessing a format it has not seen",
+                "history is read from the same session; a wallet with no transactions prints only "
+                "session chatter, which is read as no rows rather than guessed at",
                 "the seed is passed to zingo-cli on its command line, which a local process can read",
                 f"addresses were derived with --chain {chain}",
             ]
@@ -337,7 +374,7 @@ class ZecProcessEngine(WalletEngine):
                 restore_height=fixture.restore_height,
                 synthetic=False,
                 notes=tuple(notes),
-            )
+        )
         notes = [
             "address derivation only: the run had no indexer, so balance and history are empty "
             "rather than guessed",
@@ -355,4 +392,4 @@ class ZecProcessEngine(WalletEngine):
             restore_height=fixture.restore_height,
             synthetic=False,
             notes=tuple(notes),
-            )
+        )
