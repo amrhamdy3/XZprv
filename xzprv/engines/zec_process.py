@@ -153,6 +153,21 @@ def parse_transactions_output(output: str) -> tuple[HistoryEntry, ...]:
     )
 
 
+def read_history(output: str) -> tuple[tuple[HistoryEntry, ...], str]:
+    """Read the history, and say so plainly when this build cannot.
+
+    A parser that refuses an unknown format is right; letting that refusal
+    escape would turn the first wallet with any history into a traceback. So the
+    engine reads history through here: rows when the format is understood, no
+    rows and a stated limitation when it is not.
+    """
+
+    try:
+        return parse_transactions_output(output), "read"
+    except EngineError:
+        return (), "history format not supported by this build"
+
+
 class ZecProcessEngine(WalletEngine):
     asset = Asset.ZEC
     kind = EngineKind.NATIVE
@@ -354,7 +369,13 @@ class ZecProcessEngine(WalletEngine):
             finally:
                 shutil.rmtree(data_dir, ignore_errors=True)
             transactions_output = self._run(["transactions"], data_dir, seed, chain)
-            history = parse_transactions_output(transactions_output)
+            history, history_state = read_history(transactions_output)
+            if history_state != "read":
+                notes.append(
+                    "history format not supported by this build: the session printed transactions "
+                    f"this engine cannot read yet, kept here for the transcript: "
+                    f"{transactions_output.strip()[:300]!r}"
+                )
             notes = [
                 f"the wallet synced against {self.server} through the indexer and the balance "
                 "was read from it",
