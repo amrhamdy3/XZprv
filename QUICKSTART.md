@@ -1,0 +1,101 @@
+# Quickstart: verify XZprv yourself
+
+Ten minutes on a clean Linux box, no wallet, no funds, no keys. You will install
+the package in a throwaway environment and run the checks the project claims.
+
+XZprv is a test-only prototype: no signing, no broadcasting, no mainnet. Nothing
+below touches real money.
+
+You need: Linux, Python 3.10 or newer (`python3 --version`), `git`, and network
+access for `pip`.
+
+## 1. Get the code
+
+```sh
+git clone https://github.com/amrhamdy3/XZprv
+cd XZprv
+```
+
+The published release is the commit tagged `v0.1.0`; `git log --oneline -1` shows
+where you are. This file arrived after that tag, so it is on `main` rather than in
+the `v0.1.0` tree.
+
+## 2. Install it in a throwaway environment
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install .
+```
+
+That installs two commands, `xzprv` and `xzprv-acceptance`, and nothing else:
+the project has no runtime dependencies.
+
+## 3. See what the harness checks
+
+```sh
+xzprv checks
+```
+
+Prints the check catalogue: 19 named checks, each with a one-line meaning.
+
+## 4. Run the acceptance harness
+
+```sh
+xzprv acceptance
+```
+
+Expected, and it exits 0:
+
+```
+summary: mock 2 pass / 0 fail; native 0 pass / 0 fail / 3 unavailable
+```
+
+The native engines need a Monero binary and a ZEC engine. Without them they
+report themselves unavailable, which is not a failure and not a pass: it means
+this machine cannot produce that evidence.
+
+## 5. See the disclosure warnings
+
+```sh
+xzprv exposure --receipt ADDR --view-key full
+```
+
+Prints what sharing a view key or reusing an address would reveal, before
+anything is shared.
+
+## Optional: the live Monero proof
+
+Download the official Monero binaries (v0.18.1.0) from
+<https://www.getmonero.org/downloads/>, then:
+
+```sh
+XZPRV_MONERO_BIN=/path/to/monero-x86_64-linux-gnu-v0.18.1.0 xzprv live-subaddress
+```
+
+This starts a local `monerod --regtest --offline` chain on loopback, with no
+network peers, mines a throwaway wallet, pays a derived subaddress, restores the
+wallet from its seed and compares. It takes about half a minute.
+
+Without the binaries the command prints
+`set --monero-bin or XZPRV_MONERO_BIN to the directory with the Monero binaries`
+and exits 2. Nothing else in this guide needs them.
+
+## Optional: the console
+
+```sh
+xzprv ui
+```
+
+Needs GTK 3 through PyGObject (`apt install python3-gi gir1.2-gtk-3.0` on
+Debian/Ubuntu) and a display. Without either, it prints one line saying what is
+missing and exits 2.
+
+## What you just proved, and what you did not
+
+Proved: the package installs, the harness runs, its catalogue is what the README
+says, and the native engines tell the truth about themselves on a machine that
+cannot run them.
+
+Not proved: recovery on your machine, unless you ran the optional Monero step. No
+part of this guide shows funds moving, and none of it is an audit.
