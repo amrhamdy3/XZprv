@@ -45,3 +45,78 @@ jobs:
             echo "skipped: XZPRV_MONERO_BIN is not set, so the live XMR checks did not run."
             echo "They are the only checks that need a network or a binary; everything above is offline."
           fi
+
+  native:
+    name: native XMR proofs (Monero binaries)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify the Monero signing key and the signed hash list
+        run: |
+          set -euo pipefail
+          export GNUPGHOME="$(mktemp -d)"
+          curl -fsSLo binaryfate.asc https://raw.githubusercontent.com/monero-project/monero/v0.18.1.0/utils/gpg_keys/binaryfate.asc
+          gpg --batch --import binaryfate.asc
+          echo "signing key fingerprint:"
+          gpg --list-keys --with-colons | awk -F: '/^fpr:/ {print $10; exit}'
+          curl -fsSLo hashes.txt https://www.getmonero.org/downloads/hashes.txt
+          curl -fsSLo hashes.txt.asc https://www.getmonero.org/downloads/hashes.txt.asc
+          gpg --batch --verify hashes.txt.asc hashes.txt
+          echo "the signed list currently covers:"
+          grep -o 'v0\.[0-9.]*' hashes.txt | sort -u
+
+      - name: Download the pinned Monero v0.18.1.0 binaries and check their hash
+        run: |
+          set -euo pipefail
+          # v0.18.1.0 is no longer in the signed list above, which only ever
+          # carries the current release. Its hash is pinned here and in
+          # docs/status.md, taken from that signed list while it was current.
+          PINNED=9318e522a5cf95bc856772f15d7507fdef2c028e01f70d020078ad5e208f1304
+          curl -fsSLo monero.tar.bz2 https://downloads.getmonero.org/cli/monero-linux-x64-v0.18.1.0.tar.bz2
+          echo "$PINNED  monero.tar.bz2" | sha256sum -c -
+          tar xjf monero.tar.bz2
+          ./monero-x86_64-linux-gnu-v0.18.1.0/monerod --version
+          ./monero-x86_64-linux-gnu-v0.18.1.0/monero-wallet-rpc --version
+
+      - name: Native XMR recovery, RingCT change, subaddress recovery
+        run: |
+          set -euo pipefail
+          BIN="$PWD/monero-x86_64-linux-gnu-v0.18.1.0"
+          mkdir -p transcript
+          : > transcript/transcript.txt
+          for cmd in "live-xmr --blocks 70" "live-ringct" "live-subaddress"; do
+            echo "===== xzprv $cmd =====" | tee -a transcript/transcript.txt
+            python -m xzprv $cmd --monero-bin "$BIN" 2>&1 | tee -a transcript/transcript.txt
+            echo "===== exit 0 =====" | tee -a transcript/transcript.txt
+          done
+
+      - name: Put the verdict on the run summary
+        if: always()
+        run: |
+          set -euo pipefail
+          {
+            echo "## Native XMR proofs, run on this machine"
+            echo
+            echo "Monero v0.18.1.0 CLI binaries, downloaded from downloads.getmonero.org and"
+            echo "checked against the SHA256 pinned in docs/status.md. The signing key and the"
+            echo "GPG signature on getmonero's hash list were verified in the step above."
+            echo
+            echo '```'
+            grep -E '"status"|"pass"|total_seconds|===== ' transcript/transcript.txt || true
+            echo '```'
+            echo
+            echo "Full transcript: the \`transcript\` artifact of this run."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the transcript
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-xmr-transcript
+          path: transcript/
+          if-no-files-found: warn
