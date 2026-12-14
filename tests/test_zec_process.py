@@ -18,7 +18,7 @@ from unittest import mock
 
 from xzprv.acceptance import run_checks
 from xzprv.engines.registry import native_engines
-from xzprv.engines.zec_process import parse_balance_block, ZecProcessEngine
+from xzprv.engines.zec_process import parse_balance_block, parse_transactions_output, ZecProcessEngine
 from xzprv.errors import EngineError, XzprvError
 from xzprv.fixtures import fixture_from_dict
 
@@ -77,6 +77,24 @@ def zec_fixture(address: str = UNIFIED, seed_ref: str = "env:XZPRV_ZEC_TEST_SEED
             },
         }
     )
+
+
+class TransactionsOutputTests(unittest.TestCase):
+    """History parsing is anchored on the output a real run produced."""
+
+    # Captured from the zec-online CI run against testnet.zec.rocks: a wallet
+    # with nothing in it prints only this.
+    CAPTURED_EMPTY = """Launching save task...
+
+Save task shutdown successfully.
+Zingo CLI quit successfully."""
+
+    def test_the_captured_empty_output_is_no_rows(self) -> None:
+        self.assertEqual(parse_transactions_output(self.CAPTURED_EMPTY), ())
+
+    def test_an_unread_format_raises_instead_of_inventing_rows(self) -> None:
+        with self.assertRaises(EngineError):
+            parse_transactions_output("TransactionSummary { txid: deadbeef, value: 12 }")
 
 
 class BalanceBlockTests(unittest.TestCase):
