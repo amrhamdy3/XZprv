@@ -21,8 +21,18 @@ linking a Rust wallet library into the Python heap. It does **not** protect
 against another local process: ``zingo-cli`` takes the seed as a command-line
 argument (``--seed``), so the seed is visible in the process list while the
 command runs. That is a real weakness of this route, stated here and in
-``docs/threat-model.md`` rather than papered over. The mitigation in this build
-is that only throwaway test seeds are ever used, and the run is short.
+``docs/threat-model.md`` rather than papered over.
+
+Test vectors only, never a real wallet seed
+-------------------------------------------
+
+This adapter is for public and synthetic test vectors, and it refuses anything
+else: the fixture must reference its seed as ``env:NAME`` and ``NAME`` must
+contain ``TEST`` (``XZPRV_ZEC_TEST_SEED``). A seed that would be worth stealing
+therefore has to be placed in a variable deliberately named as a test seed,
+which is a decision rather than an accident. A production integration would need
+a hand-off that keeps the seed off the command line, and this build does not
+have one.
 
 Offline by default
 ------------------
@@ -147,6 +157,13 @@ class ZecProcessEngine(WalletEngine):
                 "never reads an inline seed"
             )
         name = ref[len(SEED_ENV_PREFIX) :]
+        if "TEST" not in name.upper():
+            raise EngineError(
+                f"refusing to read a seed from {name}: this adapter is for public and synthetic "
+                "test vectors only. zingo-cli takes the seed on its command line, where another "
+                "local process can read it, so a real wallet seed must never be passed here. "
+                "Name the variable as a test seed (for example XZPRV_ZEC_TEST_SEED)"
+            )
         seed = os.environ.get(name, "")
         if not seed:
             raise EngineUnavailable(f"environment variable {name} is not set")
