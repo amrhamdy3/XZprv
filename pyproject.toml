@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "xzprv"
-version = "0.2.2"
+version = "0.2.3"
 description = "XZprv test prototype: a recovery acceptance harness and test console for a self-custody XMR/ZEC wallet. Test-only: no real funds, no mainnet, no signing."
 requires-python = ">=3.10"
 authors = [{ name = "Amr Hamdy" }]
