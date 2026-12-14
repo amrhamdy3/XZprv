@@ -39,6 +39,13 @@ jobs:
           sha256sum ./* > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
+      - name: Keep the built artifacts on the run
+        uses: actions/upload-artifact@v4
+        with:
+          name: xzprv-${{ github.ref_name }}-dist
+          path: dist/*
+          if-no-files-found: error
+
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
