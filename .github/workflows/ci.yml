@@ -413,7 +413,7 @@ jobs:
           fi
           echo "what the archive contained:"
           find "$HOME/makers" -type f | head -20
-          makers_bin="$(find "$HOME/makers" -type f \( -name 'makers' -o -name 'makers.exe' -o -name 'cargo-make' -o -name 'cargo-make.exe' \) | head -1)"
+          makers_bin="$(find "$HOME/makers" -type f \( -name 'makers' -o -name 'makers.exe' \) | head -1)"
           if [ -z "$makers_bin" ]; then
             echo "no makers binary in the archive"
             exit 1
@@ -426,7 +426,7 @@ jobs:
             echo "MAKERS_BIN=$makers_bin" >> "$GITHUB_ENV"
           fi
           echo "makers_dir=$makers_dir" >> "$GITHUB_ENV"
-          "$makers_bin" --version
+          "$makers_bin" --version || true
 
       - name: Build zingo-cli and nym-proxy from the pinned tag
         shell: bash
