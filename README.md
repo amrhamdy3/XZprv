@@ -10,6 +10,12 @@ wallet, it holds no funds, and it cannot send anything to a public network.
 Read [docs/security-model.md](docs/security-model.md) before anything else. It
 states what is proven, what is not, and the boundaries the code keeps.
 
+## Quickstart
+
+`QUICKSTART.md` takes a stranger from a clean Linux box to a passing acceptance
+run in five commands, with the optional steps marked. It is verified from a
+fresh clone and an empty virtualenv before it is published.
+
 ## Releases
 
 **v0.1.0 is tagged and published**:
