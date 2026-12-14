@@ -17,7 +17,7 @@ from pathlib import Path
 from xzprv.acceptance import PASS, main, run_acceptance, run_suite
 from xzprv.engines.mock import MockRecoveryEngine
 from xzprv.engines.xmr_rpc import MoneroWalletRpcEngine
-from xzprv.fixtures import load_fixtures
+from xzprv.fixtures import SHIPPED_FIXTURES, load_fixtures, shipped_fixtures_dir
 
 FIXTURE_DIR = Path(__file__).parent / "fixtures"
 
@@ -50,6 +50,25 @@ class ShippedFixtureTests(unittest.TestCase):
         mock = [r for r in reports if r.engine_kind == "mock"]
         self.assertEqual([r.status for r in native], ["unavailable"], [r.reason for r in native])
         self.assertEqual([r.status for r in mock], ["pass"])
+
+
+    def test_the_packaged_copies_match_the_files_in_the_repository(self) -> None:
+        for name, text in SHIPPED_FIXTURES.items():
+            with self.subTest(fixture=name):
+                on_disk = (Path(__file__).parent / "fixtures" / name).read_text(encoding="utf-8")
+                self.assertEqual(text, on_disk, f"{name}: the copy inside the package has drifted from tests/fixtures")
+
+    def test_the_packaged_fixtures_are_a_usable_directory(self) -> None:
+        packaged = shipped_fixtures_dir()
+        self.assertTrue(packaged.is_dir(), packaged)
+        self.assertEqual(sorted(p.name for p in packaged.glob("*.json")), sorted(SHIPPED_FIXTURES))
+
+    def test_the_command_runs_with_no_fixture_argument(self) -> None:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = main([])
+        self.assertEqual(code, 0, out.getvalue())
+        self.assertIn("native 0 pass / 0 fail", out.getvalue())
 
     def test_the_default_command_exits_zero_on_a_clean_checkout(self) -> None:
         out = io.StringIO()
