@@ -9,33 +9,40 @@ below touches real money.
 You need: Linux, Python 3.10 or newer (`python3 --version`), `git`, and network
 access the first time, so `pip` can fetch the build backend.
 
-## Or: a prebuilt binary, no Python at all
+## Or: a prebuilt archive, no Python at all
 
-Every release from v0.2.2 attaches four one-file binaries: Linux x86_64, Windows
-x64, macOS arm64 and macOS x86_64. Download the one for your machine and run it
-with no arguments. On Linux or macOS make it executable first:
+Every release from v0.2.3 attaches one archive per platform: Linux x86_64,
+Windows x64, macOS arm64 and macOS x86_64. Download the one for your machine and
+unpack it:
 
 ```sh
-chmod +x xzprv-linux-x86_64
-./xzprv-linux-x86_64
+tar xzf xzprv-linux-x86_64.tar.gz     # .zip on Windows
+cd xzprv-linux-x86_64
+./xzprv
 ```
 
-It prints its version and the commit it was built from, says which engines it
-can and cannot reach on your machine, and runs the checks that need nothing
-external. It needs no Python, no wallet and no network. On macOS, Gatekeeper may
-ask you to confirm the first run; on Windows, SmartScreen may warn about an
-unknown publisher. Both are expected for an unsigned trial build.
+The archive holds `xzprv`, `zingo-cli` and, on platforms where it built,
+`nym-proxy`, plus a `README.txt` that says whether the proxy is inside. Keep the
+three files in one directory: `zingo-cli` will not start a connected session
+without `nym-proxy` beside it.
+
+Run `./xzprv` with no arguments. It prints its version and the commit it was
+built from, says which engines it can and cannot reach on your machine, and runs
+the checks that need nothing external. It needs no Python, no wallet and no
+network. On macOS, Gatekeeper may ask you to confirm the first run; on Windows,
+SmartScreen may warn about an unknown publisher. Both are expected for an
+unsigned trial build.
 
 ## 1. Get the code
 
 ```sh
 git clone https://github.com/amrhamdy3/XZprv
 cd XZprv
-git checkout v0.2.1
+git checkout v0.2.3
 ```
 
 `main` moves ahead of the last tag, so pin the release you are verifying: this
-guide is written for `v0.2.1` and ships inside it. `git log --oneline -1` shows
+guide is written for `v0.2.3` and ships inside it. `git log --oneline -1` shows
 the commit you are on.
 
 ## 2. Install it in a throwaway environment
@@ -96,8 +103,11 @@ help. Reading a ZEC balance or history needs two things beside the wallet:
 side). If the proxy is missing the session refuses to start and says so; the
 engine then reports itself unavailable rather than showing a balance of zero.
 
-The one-file desktop binaries from the releases do **not** carry `nym-proxy`, so
-they derive addresses offline and cannot sync ZEC on their own.
+The release archives from v0.2.3 carry `nym-proxy` beside `zingo-cli` on the
+platforms where it built; the `README.txt` inside each archive says which case
+it is. If your archive has no `nym-proxy`, it derives addresses offline and
+cannot sync ZEC on its own: build the proxy with `makers run-cli --build-only`
+and put it next to the binary.
 
 ## Optional: the live Monero proof
 
