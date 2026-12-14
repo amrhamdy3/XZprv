@@ -1,0 +1,47 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: What each acceptance check means
+        run: python -m xzprv checks
+
+      - name: Offline test suite
+        run: python -m unittest discover -s tests -t . -v
+
+      - name: Security gate
+        run: make security
+
+      - name: The command a stranger runs first
+        run: python -m xzprv acceptance
+
+      - name: Live checks
+        run: |
+          if [ -n "${XZPRV_MONERO_BIN:-}" ]; then
+            python -m xzprv live-xmr --monero-bin "$XZPRV_MONERO_BIN" --blocks 70
+          else
+            echo "skipped: XZPRV_MONERO_BIN is not set, so the live XMR checks did not run."
+            echo "They are the only checks that need a network or a binary; everything above is offline."
+          fi
