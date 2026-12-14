@@ -18,8 +18,8 @@ from unittest import mock
 
 from xzprv.acceptance import run_checks
 from xzprv.engines.registry import native_engines
-from xzprv.engines.zec_process import ZecProcessEngine
-from xzprv.errors import XzprvError
+from xzprv.engines.zec_process import parse_balance_block, ZecProcessEngine
+from xzprv.errors import EngineError, XzprvError
 from xzprv.fixtures import fixture_from_dict
 
 UNIFIED = "u1" + "q" * 100
@@ -77,6 +77,34 @@ def zec_fixture(address: str = UNIFIED, seed_ref: str = "env:XZPRV_ZEC_TEST_SEED
             },
         }
     )
+
+
+class BalanceBlockTests(unittest.TestCase):
+    """The balance block is parsed, and a block with no pool lines is an error."""
+
+    SAMPLE = """[
+    confirmed_ironwood_balance: 0
+    unconfirmed_ironwood_balance: 0
+    total_ironwood_balance: 0
+
+    confirmed_orchard_balance: 1_500_000
+    unconfirmed_orchard_balance: 250_000
+    total_orchard_balance: 1_750_000
+
+    confirmed_transparent_balance: 12
+    unconfirmed_transparent_balance: 0
+    total_transparent_balance: 12
+]"""
+
+    def test_pools_are_summed_into_the_three_numbers(self) -> None:
+        balance = parse_balance_block(self.SAMPLE)
+        self.assertEqual(balance.spendable, 1_500_012)
+        self.assertEqual(balance.pending, 250_000)
+        self.assertEqual(balance.total, 1_750_012)
+
+    def test_a_block_without_pool_lines_is_an_error_not_a_zero(self) -> None:
+        with self.assertRaises(EngineError):
+            parse_balance_block("Creating a new wallet\nZingo CLI quit successfully.")
 
 
 class AvailabilityTests(unittest.TestCase):
