@@ -18,12 +18,12 @@ fresh clone and an empty virtualenv before it is published.
 
 ## Releases
 
-**v0.2.0 is the current release**:
-<https://github.com/amrhamdy3/XZprv/releases/tag/v0.2.0>. Its notes carry the
+**v0.2.1 is the current release**:
+<https://github.com/amrhamdy3/XZprv/releases/tag/v0.2.1>. Its notes carry the
 measured counts and the SHA256 of both source archives, and the counts were
 re-measured inside the tagged archive rather than in a working tree. `main` moves
 ahead of the last tag, so `QUICKSTART.md` pins the tag it was verified against.
-v0.1.0 was the first tag, with 135 tests. It is a test-only prototype; the
+v0.1.0 was the first tag, with 135 tests; v0.2.0 packaged the quickstart and v0.2.1 ships the fixtures inside the wheel. It is a test-only prototype; the
 release does not change that.
 
 ## In development (not yet published)
