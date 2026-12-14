@@ -306,7 +306,10 @@ jobs:
           set -euo pipefail
           curl -fsSLo makers.zip https://github.com/sagiegurari/cargo-make/releases/download/0.37.24/cargo-make-v0.37.24-x86_64-unknown-linux-musl.zip
           unzip -o -q makers.zip -d "$HOME/makers"
-          export PATH="$HOME/makers:$PATH"
+          makers_bin="$(find "$HOME/makers" -name makers -type f | head -1)"
+          chmod +x "$makers_bin"
+          export PATH="$(dirname "$makers_bin"):$PATH"
+          echo "makers at $makers_bin"
           makers --version
           if [ ! -d zingolib/.git ]; then
             rm -rf zingolib
