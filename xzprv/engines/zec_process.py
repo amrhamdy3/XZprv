@@ -60,7 +60,7 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Mapping, NamedTuple
 
 from ..errors import EngineError, EngineUnavailable
 from ..fixtures import Fixture
@@ -166,6 +166,19 @@ def read_history(output: str) -> tuple[tuple[HistoryEntry, ...], str]:
         return parse_transactions_output(output), "read"
     except EngineError:
         return (), "history format not supported by this build"
+
+
+class LiveRead(NamedTuple):
+    """What one headless sync against an indexer produced."""
+
+    balance: Balance
+    balance_text: str
+    history: tuple[HistoryEntry, ...]
+    history_state: str
+    transactions_text: str
+    server: str
+    chain: str
+    data_dir: str
 
 
 class ZecProcessEngine(WalletEngine):
@@ -329,6 +342,60 @@ class ZecProcessEngine(WalletEngine):
             )
         return tuple(seen)
 
+    def live_read(
+        self,
+        seed: str,
+        birthday: int = 0,
+        data_dir: Path | None = None,
+    ) -> "LiveRead":
+        """Sync against the configured indexer and read the balance and history.
+
+        This is the headless path: no display, no fixture, no console. It needs
+        an indexer and a seed, and it raises EngineUnavailable or EngineError
+        rather than printing a number it did not read.
+        """
+
+        usable, reason = self.available()
+        if not usable:
+            raise EngineUnavailable(reason)
+        if not self.server:
+            raise EngineError(
+                "no indexer is configured: pass --server or set XZPRV_ZEC_INDEXER. "
+                "A balance cannot be read without one, and this build will not invent zero"
+            )
+        created = data_dir is None
+        work_dir = Path(data_dir) if data_dir is not None else Path(
+            tempfile.mkdtemp(prefix="xzprv-zec-live-")
+        )
+        work_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            arguments = ["balance"]
+            if birthday:
+                arguments = ["--birthday", str(birthday)] + arguments
+            balance_output = self._run(arguments, work_dir, seed, self.chain, waitsync=True)
+            balance = parse_balance_block(balance_output)
+            # zingo-cli asks for the birthday on every command, not only the first:
+            # a session that synced a balance still refuses `transactions` without
+            # one ("This should be the block height where the wallet was created").
+            history_arguments = ["transactions"]
+            if birthday:
+                history_arguments = ["--birthday", str(birthday)] + history_arguments
+            transactions_output = self._run(history_arguments, work_dir, seed, self.chain)
+            history, history_state = read_history(transactions_output)
+        finally:
+            if created:
+                shutil.rmtree(work_dir, ignore_errors=True)
+        return LiveRead(
+            balance=balance,
+            balance_text=balance_output,
+            history=history,
+            history_state=history_state,
+            transactions_text=transactions_output,
+            server=self.server or "",
+            chain=self.chain,
+            data_dir=str(work_dir),
+        )
+
     def recover(self, fixture: Fixture) -> WalletSnapshot:
         if fixture.asset is not Asset.ZEC:
             raise EngineError(f"{self.engine_id} serves ZEC, fixture is {fixture.asset.value}")
@@ -365,17 +432,13 @@ class ZecProcessEngine(WalletEngine):
                     arguments = ["--birthday", str(birthday)] + arguments
                 balance_output = self._run(arguments, data_dir, seed, chain, waitsync=True)
                 balance = parse_balance_block(balance_output)
-                transactions_output = self._run(["transactions"], data_dir, seed, chain)
+                history_arguments = ["transactions"]
+                if birthday:
+                    history_arguments = ["--birthday", str(birthday)] + history_arguments
+                transactions_output = self._run(history_arguments, data_dir, seed, chain)
             finally:
                 shutil.rmtree(data_dir, ignore_errors=True)
-            transactions_output = self._run(["transactions"], data_dir, seed, chain)
             history, history_state = read_history(transactions_output)
-            if history_state != "read":
-                notes.append(
-                    "history format not supported by this build: the session printed transactions "
-                    f"this engine cannot read yet, kept here for the transcript: "
-                    f"{transactions_output.strip()[:300]!r}"
-                )
             notes = [
                 f"the wallet synced against {self.server} through the indexer and the balance "
                 "was read from it",
@@ -384,6 +447,12 @@ class ZecProcessEngine(WalletEngine):
                 "the seed is passed to zingo-cli on its command line, which a local process can read",
                 f"addresses were derived with --chain {chain}",
             ]
+            if history_state != "read":
+                notes.append(
+                    "history format not supported by this build: the session printed transactions "
+                    f"this engine cannot read yet, kept here for the transcript: "
+                    f"{transactions_output.strip()[:300]!r}"
+                )
             return WalletSnapshot(
                 asset=Asset.ZEC,
                 engine_id=self.engine_id,
