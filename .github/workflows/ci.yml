@@ -413,7 +413,13 @@ jobs:
           fi
           makers_bin="$(find "$HOME/makers" -name 'makers*' -type f | head -1)"
           chmod +x "$makers_bin" || true
-          echo "$(dirname "$makers_bin")" >> "$GITHUB_PATH"
+          makers_dir="$(dirname "$makers_bin")"
+          if [ "${{ matrix.makers }}" = "windows" ]; then
+            # GITHUB_PATH is read by Windows, so it needs a Windows path.
+            echo "$(cygpath -w "$makers_dir")" >> "$GITHUB_PATH"
+          else
+            echo "$makers_dir" >> "$GITHUB_PATH"
+          fi
 
       - name: Build zingo-cli and nym-proxy from the pinned tag
         shell: bash
