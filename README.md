@@ -30,6 +30,15 @@ runner. The transcript is kept as the `native-xmr-transcript` artifact of the ru
 and the verdict is on its summary. Green run:
 <https://github.com/amrhamdy3/XZprv/actions/runs/49250126153>.
 
+The ZEC side runs the same way, in the job `ZEC address derivation
+(zingo-cli)`: it builds `zingo-cli` from zingolabs/zingolib at tag
+`zingolib_v8.0.0`, derives the address for a public BIP-39 English test vector,
+and then runs the ZEC engine twice, once against the address recorded in
+`evidence/zec-live-acceptance.json` (must pass) and once against the same
+address with one character changed (must fail). ZEC balances, history and sync
+are **not** covered: they need a lightwalletd indexer and the job runs offline.
+Green run: <https://github.com/amrhamdy3/XZprv/actions/runs/49255597557>.
+
 ## Releases
 
 **v0.2.1 is the current release**:
