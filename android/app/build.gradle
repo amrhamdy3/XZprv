@@ -42,6 +42,7 @@ android {
     }
 
     testOptions {
+        unitTests.includeAndroidResources = true
         unitTests.all {
             testLogging {
                 events "passed", "failed", "skipped"
@@ -55,4 +56,8 @@ dependencies {
     // HMAC-SHA256 and SHA-256 come from the platform.
     implementation 'org.bouncycastle:bcprov-jdk18on:1.81'
     testImplementation 'junit:junit:4.13.2'
+    // Robolectric renders the Activity with the real Android framework on a JVM.
+    // It is a test-only dependency: it is not in the APK and the release build
+    // never resolves it.
+    testImplementation 'org.robolectric:robolectric:4.12.2'
 }

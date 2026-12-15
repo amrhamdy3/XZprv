@@ -44,8 +44,12 @@ runs.
 
 1. **Screenshots.** F-Droid asks for at least two phone screenshots. There is no
    device and no emulator with hardware acceleration on the machine that built
-   this, so there are none. A rendered mockup is not a screenshot and would be the
-   first untrue thing in the listing, so none is included.
+   this, so the two in `fastlane/.../phoneScreenshots/` are **renders of the real
+   view hierarchy by the real Android framework on a JVM** (`ScreenshotTest`,
+   Robolectric in native graphics mode), not captures from a handset. They show
+   what the app draws; they are not evidence that it runs on a phone, and they
+   should be replaced by real captures once somebody runs
+   `docs/android-on-a-phone.md`.
 2. **The app has not been run on a device.** The APK is verified (manifest,
    version fields, no permissions, signature, alignment) and the code that does
    the work is tested on a JVM against the reference implementation in both

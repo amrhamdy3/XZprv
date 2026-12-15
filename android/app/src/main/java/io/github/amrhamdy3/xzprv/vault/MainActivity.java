@@ -74,6 +74,7 @@ public class MainActivity extends Activity {
 
     private TextView result;
     private TextView fingerprint;
+    private TextView fingerprintLabel;
     private TextView sealingKeyNote;
     private RadioGroup kindGroup;
     private RadioButton kindWallet;
@@ -122,13 +123,14 @@ public class MainActivity extends Activity {
 
         result = text("", 14, COLOR_ACCENT, Typeface.NORMAL);
         result.setPadding(0, dp(16), 0, 0);
+        result.setVisibility(View.GONE);
         result.setTextIsSelectable(true);
         root.addView(result);
 
         // Your key
         root.addView(section(R.string.section_key));
         root.addView(text(getString(R.string.no_key), 14, COLOR_TEXT, Typeface.NORMAL));
-        TextView fingerprintLabel = text(getString(R.string.fingerprint_label), 13, COLOR_DIM,
+        fingerprintLabel = text(getString(R.string.fingerprint_label), 13, COLOR_DIM,
                 Typeface.NORMAL);
         fingerprintLabel.setPadding(0, dp(14), 0, dp(4));
         root.addView(fingerprintLabel);
@@ -263,6 +265,7 @@ public class MainActivity extends Activity {
         }
         fingerprint.setText(shown);
         fingerprint.setVisibility(hasKey ? View.VISIBLE : View.GONE);
+        fingerprintLabel.setVisibility(hasKey ? View.VISIBLE : View.GONE);
         createKey.setVisibility(hasKey ? View.GONE : View.VISIBLE);
         replaceKey.setVisibility(hasKey ? View.VISIBLE : View.GONE);
         shareKey.setVisibility(hasKey ? View.VISIBLE : View.GONE);
@@ -294,6 +297,7 @@ public class MainActivity extends Activity {
         if (busy) {
             result.setTextColor(COLOR_DIM);
             result.setText(R.string.working);
+            result.setVisibility(View.VISIBLE);
         } else {
             refreshKeyState();
         }
@@ -302,11 +306,13 @@ public class MainActivity extends Activity {
     private void showResult(String message) {
         result.setTextColor(COLOR_ACCENT);
         result.setText(message);
+        result.setVisibility(View.VISIBLE);
     }
 
     private void showError(String message) {
         result.setTextColor(COLOR_ERROR);
         result.setText(message);
+        result.setVisibility(View.VISIBLE);
     }
 
     // ----------------------------------------------------------------- actions

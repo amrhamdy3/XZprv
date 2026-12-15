@@ -14,7 +14,7 @@
     <string name="key_created">A new key is on this device. Back up nothing but the files you seal: this key cannot be exported, and a container sealed to it opens only here.</string>
 
     <string name="section_seal">Seal a file</string>
-    <string name="seal_explanation">Pick a file and it is sealed to the key below. Sealing makes a new copy; the file you picked is not changed.</string>
+    <string name="seal_explanation">Pick a file and it is sealed to the key above. Sealing makes a new copy; the file you picked is not changed.</string>
     <string name="seal_button">Choose a file to seal</string>
     <string name="kind_label">Seal it as</string>
     <string name="kind_backup">A backup</string>

@@ -42,7 +42,8 @@ AndroidX, no analytics, no advertising, no network permission.
 
 ```sh
 cd android
-./gradlew test                   # the JVM suite: 34 tests
+./gradlew test                   # the JVM suite: 35 tests
+./gradlew testDebugUnitTest --tests '*ScreenshotTest*'   # renders the screens
 ```
 
 The suite is the point of the design. All cryptography and all parsing live in
@@ -99,6 +100,10 @@ container sealed to another key is refused, using the public key in
   signed, zipaligned) and the code that does the work (34 JVM tests, including
   both interop directions). The Activity, the file pickers and the keystore path
   have been compiled and reviewed, not exercised.
-- **Screenshots for the store listing are missing** for the same reason. A
-  rendered mockup is not a screenshot and would be the first untrue thing in the
-  listing.
+- **The store screenshots are framework renders, not photographs.** There is no
+  device and no emulator, so `ScreenshotTest` renders the real view hierarchy
+  with the real Android framework on a JVM (Robolectric, native graphics) and
+  writes PNGs. They are what the app draws, produced by the same code that runs
+  on the phone, but they are not a capture from a handset and nothing claims they
+  are. A mockup would have been the first untrue thing in the listing; a render
+  of the real hierarchy is the closest honest thing available here.
