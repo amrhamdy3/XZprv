@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (c) 2026 Amr Hamdy. SPDX-License-Identifier: MIT -->
+<resources>
+    <style name="AppTheme" parent="@android:style/Theme.Material">
+        <item name="android:colorAccent">#7ad3a4</item>
+        <item name="android:windowBackground">#0d1117</item>
+        <item name="android:statusBarColor">#0d1117</item>
+        <item name="android:navigationBarColor">#0d1117</item>
+        <item name="android:textColorPrimary">#e6edf3</item>
+        <item name="android:textColorSecondary">#9aa7b4</item>
+    </style>
+</resources>

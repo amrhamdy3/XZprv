@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (c) 2026 Amr Hamdy. SPDX-License-Identifier: MIT -->
+<resources>
+    <string name="app_name">XZprv Vault</string>
+    <string name="tagline">Seals a file to a hybrid X25519 + ML-KEM-768 key, and opens it again. It does not send, receive, sign or hold funds.</string>
+    <string name="experimental">Experimental and not audited. Sealed containers are the format specified in xzprv-pq; this app is a second implementation of it.</string>
+
+    <string name="section_key">Your key</string>
+    <string name="no_key">No key on this device yet. A key here is what a sealed file is sealed to, and it is the only thing that opens it again.</string>
+    <string name="create_key">Create a key on this device</string>
+    <string name="replace_key">Replace the key</string>
+    <string name="share_public_key">Save the public key to a file</string>
+    <string name="fingerprint_label">Key fingerprint</string>
+    <string name="key_created">A new key is on this device. Back up nothing but the files you seal: this key cannot be exported, and a container sealed to it opens only here.</string>
+
+    <string name="section_seal">Seal a file</string>
+    <string name="seal_explanation">Pick a file and it is sealed to the key below. Sealing makes a new copy; the file you picked is not changed.</string>
+    <string name="seal_button">Choose a file to seal</string>
+    <string name="kind_label">Seal it as</string>
+    <string name="kind_backup">A backup</string>
+    <string name="kind_wallet">A wallet file</string>
+
+    <string name="section_open">Open a sealed file</string>
+    <string name="open_explanation">Pick a container sealed to your key and the file inside is written where you choose.</string>
+    <string name="open_button">Choose a container to open</string>
+
+    <string name="section_read">Read a container without opening it</string>
+    <string name="read_explanation">This needs no key. It shows what the container says about itself: what it is sealed to, whether it is a wallet or a backup, and how big the file inside is.</string>
+    <string name="read_button">Choose a container to read</string>
+
+    <string name="section_sealing_key">Sealing key</string>
+    <string name="sealing_key_own">Files are sealed to your own key.</string>
+    <string name="sealing_key_imported">Files are sealed to an imported key. You cannot open these containers with this device.</string>
+    <string name="import_public_key">Import a public key to seal to</string>
+    <string name="use_own_key">Seal to your own key again</string>
+
+    <string name="section_about">About</string>
+    <string name="about_text">XZprv Vault, version %1$s (build %2$d).\nMIT licence, Copyright (c) 2026 Amr Hamdy.\nSource: github.com/amrhamdy3/XZprv\n\nIt seals and opens sealed containers and nothing else: no network, no wallet engine, no signing. A post-quantum signature is not available on Monero mainnet today, and nothing here claims one.</string>
+
+    <string name="working">Working…</string>
+    <string name="cancelled">Cancelled.</string>
+    <string name="sealed_ok">Sealed %1$d bytes into a %2$s container of %3$d bytes.</string>
+    <string name="opened_ok">Opened a %1$s container: %2$d bytes written.</string>
+    <string name="imported_key_ok">Files are now sealed to %1$s.</string>
+    <string name="own_key_again">Files are sealed to your own key again.</string>
+    <string name="no_key_yet">Create a key first: there is nothing to seal to yet.</string>
+    <string name="replace_key_question">Replace the key on this device?</string>
+    <string name="replace_key_warning">A container sealed to the current key will not open again on this device, and the current key cannot be exported. Only do this if you have nothing sealed to it that you still need.</string>
+    <string name="replace">Replace</string>
+    <string name="keep">Keep</string>
+    <string name="read_result_title">What the container says</string>
+    <string name="sealed_to_you">Sealed to your key.</string>
+    <string name="sealed_to_other">Sealed to a different key.</string>
+</resources>

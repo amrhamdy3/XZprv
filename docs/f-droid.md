@@ -1,8 +1,7 @@
 # F-Droid readiness
 
-Nothing has been submitted to F-Droid, and nothing here is submittable today.
-This page is the gap list: what F-Droid requires, what this repository has, and
-which requirement is the one that stops everything else.
+Nothing has been submitted to F-Droid. This page is the gap list: what F-Droid
+requires, what this repository has, and what still stops a submission.
 
 Checked on 15 Dec 2026 against:
 
@@ -12,52 +11,59 @@ Checked on 15 Dec 2026 against:
 
 ## The short answer
 
-There is no Android app to list. XZprv is Python with a GTK 3 desktop console;
-nothing in this repository produces an APK, and python-for-android, the toolchain
-F-Droid uses for Python apps, builds SDL2/Kivy front ends rather than a GTK 3
-one. So the first requirement, an application, is the one we do not meet, and
-every other requirement below is downstream of it.
+There is now an Android application: `android/`, application id
+`io.github.amrhamdy3.xzprv.vault`, `versionName` 0.1.0, `versionCode` 1, built from
+source by Gradle, and it produces a real APK. What it does is seal a file to a
+hybrid X25519 + ML-KEM-768 key and open it again, which is the sealed container
+specified in xzprv-pq and the second milestone of the CCS proposal.
 
-The second blocker is a rule rather than a tool: F-Droid's quality section says
-"Demo applications shouldn't be included" and that an app "should be functional
-and implement all the features described in the description". This build holds
-no funds and cannot send, receive or sign, so its own description would have to
-say exactly that, which is the description of a demo.
+It is not a wallet and the metadata no longer claims to be one. The draft that
+described a wallet with no build behind it (`fdroid/me.xzprv.wallet.yml`) is
+deleted; `fdroid/me.xzprv.vault.yml` replaces it and has a `Builds:` recipe that
+runs.
 
 ## What F-Droid requires, and where we stand
 
 | requirement | source | state |
 | --- | --- | --- |
-| an application to list, built from public source | Inclusion Policy, Build Transparency | **absent**: no Android app, no APK, no build |
+| an application to list, built from public source | Inclusion Policy, Build Transparency | **met**: `android/`, one Gradle project, APK produced from this branch |
 | a FOSS licence in the repository | Inclusion Policy, Free Software Requirement | met: MIT, `LICENSE` |
-| FOSS-only dependencies and build toolchain | Inclusion Policy | not testable until an Android build exists; the Python side has no dependencies at all (`pyproject.toml`, `dependencies = []`) |
+| FOSS-only dependencies and build toolchain | Inclusion Policy | met: one dependency, `org.bouncycastle:bcprov-jdk18on:1.81` (MIT), AGP and the Android SDK are the standard toolchain |
 | no proprietary analytics, tracking or ad SDKs | Inclusion Policy | met: nothing of the kind is present |
-| the published binary really is built from that source | Inclusion Policy, Build Transparency | true of the desktop releases we build ourselves; no APK exists to check |
-| `versionName` and `versionCode` in the manifest, one tag per released version | Quick Start, upstream metadata | tags exist; there is no manifest |
-| upstream Fastlane metadata: `short_description.txt` under 80 characters with no trailing dot, `full_description.txt`, `images/icon.png`, two or more `phoneScreenshots`, and `changelogs/<versionCode>.txt` under 500 characters | Quick Start, upstream metadata | **absent** |
-| a `metadata/<appid>.yml` in fdroiddata with a `Builds:` entry and a working build recipe | Build Metadata Reference | draft only: `fdroid/me.xzprv.wallet.yml` |
-| an application id that does not duplicate another domain's | Inclusion Policy, Security and Legal | proposed as `me.xzprv.wallet`, the reverse of the project site; it must match the manifest once one exists |
-| functional, useful to end users, implements what it describes; demos excluded | Inclusion Policy, Quality Control | **not met today**: this is a test prototype that cannot send |
-| actively maintained | Inclusion Policy, Quality Control | met so far: one maintainer, weekly work |
-| no downloading of executables without opt-in consent | Inclusion Policy | met: the engines ship in the release archives, nothing downloads |
-| donation links verified by upstream | Inclusion Policy | not applicable: the app lists no donation link of its own |
+| the published binary really is built from that source | Inclusion Policy, Build Transparency | the recipe in `fdroid/me.xzprv.vault.yml` builds this tree; no prebuilt binary is committed |
+| `versionName` and `versionCode` in the manifest, one tag per released version | Quick Start, upstream metadata | **met in the manifest** (`android/app/build.gradle`); the tag for this version does not exist yet |
+| upstream Fastlane metadata: `short_description.txt` under 80 characters with no trailing dot, `full_description.txt`, `images/icon.png`, two or more `phoneScreenshots`, and `changelogs/<versionCode>.txt` under 500 characters | Quick Start, upstream metadata | **partly met**: `fastlane/metadata/android/en-US/` has the title, the short description (67 characters), the full description, the changelog for version code 1. **Missing: `images/icon.png` and the screenshots** |
+| a `metadata/<appid>.yml` in fdroiddata with a `Builds:` entry and a working build recipe | Build Metadata Reference | draft in `fdroid/me.xzprv.vault.yml`, with the recipe that was run |
+| an application id that does not duplicate another domain's | Inclusion Policy, Security and Legal | `io.github.amrhamdy3.xzprv.vault`, grounded in the GitHub account that owns the source, not in a domain this project does not hold |
+| functional, useful to end users, implements what it describes; demos excluded | Inclusion Policy, Quality Control | **the claim that needs a reviewer's judgement**: the app does what its description says, and the description says only that. Whether sealing a backup to a post-quantum hybrid key counts as useful enough is F-Droid's call, not ours |
+| actively maintained | Inclusion Policy, Quality Control | the project has been public and active since November; **this Android app has existed since 15 Dec 2026**, and the policy asks for three months in public unless the author maintains other F-Droid apps or the app has users. This is a real blocker today |
+| no downloading of executables without opt-in consent | Inclusion Policy | met: the app downloads nothing and has no network permission |
+| donation links verified by upstream | Inclusion Policy | not applicable: the app lists no donation link |
 
-## The draft metadata
+## What still blocks a submission
 
-`fdroid/me.xzprv.wallet.yml` is the metadata file in the shape fdroiddata
-expects. It is a draft: the `Builds:` block has no recipe because there is no
-Android build to build, the version fields are placeholders, and it would fail
-`fdroid lint`. Do not submit it.
+1. **Screenshots.** F-Droid asks for at least two phone screenshots. There is no
+   device and no emulator with hardware acceleration on the machine that built
+   this, so there are none. A rendered mockup is not a screenshot and would be the
+   first untrue thing in the listing, so none is included.
+2. **The app has not been run on a device.** The APK is verified (manifest,
+   version fields, no permissions, signature, alignment) and the code that does
+   the work is tested on a JVM against the reference implementation in both
+   directions, but the Activity, the file pickers and the Android keystore path
+   have not been exercised. F-Droid reviewers run what they build, and a crash on
+   first launch is the kind of thing that gets a merge request closed.
+3. **A tag.** F-Droid builds a commit, not a branch, and the project's convention
+   is a tag per released version. `android-v0.1.0` on the commit this metadata
+   names would be the tag.
+4. **The three-month rule.** See the table above. The strongest answer is a
+   running build with users, not an argument.
+5. **`images/icon.png`.** The icon exists as an adaptive vector in the app; the
+   512×512 PNG the listing wants has to be rendered from it and checked by eye.
 
-## What would have to be true before a submission
+## The metadata draft
 
-1. An Android application, written against the engine boundary, that can receive
-   and send on a chain, which is the wallet work itself, not packaging.
-2. A `versionName`/`versionCode` in its manifest, and a tagged commit for every
-   version F-Droid would build.
-3. Fastlane metadata in the repository: the short and full descriptions, an
-   icon, at least two phone screenshots, and a changelog per version code.
-4. A `Builds:` recipe that builds that APK from the tagged source with a FOSS
-   toolchain, verified by running it.
-5. A description that is true of the build: today the honest description is a
-   test prototype, and F-Droid's quality rules exclude that.
+`fdroid/me.xzprv.vault.yml` is the metadata file in the shape fdroiddata expects.
+The `Builds:` entry names the commit, the subdirectory, the Gradle task and the
+APK path, and it was run: `gradle assembleRelease` in `android/` produces
+`app/build/outputs/apk/release/app-release-unsigned.apk`. Do not submit it until
+the four items above are settled.

@@ -1,0 +1,97 @@
+# XZprv Vault: the Android build
+
+An Android app that seals a file to a hybrid X25519 + ML-KEM-768 key and opens it
+again. It is the mobile half of the sealed container specified in
+[xzprv-pq](https://github.com/amrhamdy3/xzprv-pq/blob/vault-ml-kem/docs/vault.md),
+and it is a **second implementation** of that format, in Java, checked against the
+Python reference in both directions.
+
+It seals and opens files. It does not send, receive, sign, or hold funds, and it
+has no network permission at all: the manifest asks for nothing, so the operating
+system enforces that rather than a promise in a document.
+
+## What it does
+
+| screen | what happens |
+| --- | --- |
+| Your key | makes a hybrid keypair on the device; the secret half is stored wrapped by an AES-256-GCM key that lives in the Android keystore. The fingerprint (SHA-256 of the 1,230-byte composite public key, 16 groups of four hex characters) is shown so it can be compared out of band. |
+| Seal a file | pick a file, pick where the container goes. The file is sealed as a `wallet` or a `backup`; the original is not modified. |
+| Open a sealed file | pick a container sealed to this device's key; the file inside is written where you choose. |
+| Read a container | no key needed: what the container is sealed to, whether it is a wallet or a backup, the size of the payload, and whether that recipient is this device's key. |
+| Sealing key | seal to an imported public key instead of this device's own, for a key kept somewhere else. |
+
+## Build
+
+Needs a JDK 17 and an Android SDK with `platforms;android-34` and
+`build-tools;34.0.0`.
+
+```sh
+cd android
+./gradlew assembleRelease        # or: gradle assembleRelease
+```
+
+The output is `app/build/outputs/apk/release/app-release-unsigned.apk`
+(`versionName` 0.1.0, `versionCode` 1). Release builds are unsigned on purpose:
+F-Droid signs what it builds.
+
+One dependency, `org.bouncycastle:bcprov-jdk18on:1.81`, which supplies X25519 and
+ML-KEM-768. AES-256-GCM, HMAC-SHA256 and SHA-256 come from the platform. No
+AndroidX, no analytics, no advertising, no network permission.
+
+## Tests
+
+```sh
+cd android
+./gradlew test                   # the JVM suite: 34 tests
+```
+
+The suite is the point of the design. All cryptography and all parsing live in
+`app/src/main/java/io/github/amrhamdy3/xzprv/vault/core`, which imports nothing
+from Android, so it runs on a plain JVM. `VaultInteropTest` opens containers the
+reference implementation sealed, and writes out containers it sealed itself for
+the reference to open:
+
+```sh
+export XZPRV_PQ_PATH=/path/to/xzprv-pq     # the vault-ml-kem branch
+python3 scripts/make_interop_vectors.py    # reference -> app/src/test/resources/interop-vectors.txt
+./gradlew test                             # the app opens them
+python3 scripts/check_java_containers.py build/java-sealed.txt   # the reference opens what the app sealed
+```
+
+The tests cover: five containers sealed by the reference (empty, 1 byte, 1 KiB,
+4 KiB, a wallet and a backup), the header read without a key, the
+harvest-now-decrypt-later case (a classical half rewritten with a key the attacker
+holds is refused), every truncation point, a flipped ciphertext, tag, nonce and
+header byte, a relabelled kind, a wrong recipient key, a wallet container opened
+as a backup, unknown version, kind, KDF and AEAD identifiers, the component
+lengths, the composite encoding's version, type, algorithm and length checks,
+RFC 5869 test case 1 for HKDF, and the app's own key-file format.
+
+## Layout
+
+```
+android/
+  app/src/main/java/io/github/amrhamdy3/xzprv/vault/
+    MainActivity.java        one screen; collects files and shows results
+    VaultStore.java          the key on this device, wrapped by the Android keystore
+    core/                    no Android imports, tested on the JVM
+      Vault.java             seal, open, parse the header
+      HybridKem.java         X25519 + ML-KEM-768 and the transcript hash
+      Composite.java         the canonical composite encodings
+      Hkdf.java              HKDF-SHA256
+      KeyFile.java           this app's own key file and the public-key text form
+  scripts/                   the two halves of the interop test
+  fastlane/ (at the repo root)  the store metadata F-Droid reads
+```
+
+## What is not verified
+
+- **The app has not been run on a phone or an emulator.** The machine that built
+  it has no hardware acceleration for an emulator. What is verified is the APK
+  itself (`aapt2 dump badging`, no permissions, a valid v2/v3 signature when
+  signed, zipaligned) and the code that does the work (34 JVM tests, including
+  both interop directions). The Activity, the file pickers and the keystore path
+  have been compiled and reviewed, not exercised.
+- **Screenshots for the store listing are missing** for the same reason. A
+  rendered mockup is not a screenshot and would be the first untrue thing in the
+  listing.

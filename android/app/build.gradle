@@ -1,0 +1,58 @@
+// Copyright (c) 2026 Amr Hamdy
+// SPDX-License-Identifier: MIT
+
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'io.github.amrhamdy3.xzprv.vault'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "io.github.amrhamdy3.xzprv.vault"
+        // Android 8.0. The floor is set by BouncyCastle 1.81, whose baseline is
+        // Java 8: below this the platform's own library surface is too thin to
+        // run it without a desugaring step this build does not need otherwise.
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "0.1.0"
+    }
+
+    buildTypes {
+        release {
+            // No shrinking. R8 would rewrite the code on the way into the APK,
+            // and a build whose output has been transformed by a tool cannot be
+            // checked by reading the source that produced it. The cost is a
+            // larger APK; the benefit is that what a reviewer reads is what runs.
+            minifyEnabled false
+            shrinkResources false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError true
+        checkReleaseBuilds true
+    }
+
+    testOptions {
+        unitTests.all {
+            testLogging {
+                events "passed", "failed", "skipped"
+            }
+        }
+    }
+}
+
+dependencies {
+    // The only dependency. X25519 and ML-KEM-768 come from here; AES-256-GCM,
+    // HMAC-SHA256 and SHA-256 come from the platform.
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.81'
+    testImplementation 'junit:junit:4.13.2'
+}

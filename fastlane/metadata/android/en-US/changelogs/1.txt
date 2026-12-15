@@ -1,0 +1,8 @@
+First release.
+
+* Makes a hybrid key on the device (X25519 + ML-KEM-768), wrapped by the Android keystore.
+* Seals a file into a container: HKDF-SHA256, AES-256-GCM, header authenticated as associated data.
+* Opens a container sealed to this device's key.
+* Reads a container's header without a key: what it is sealed to, its kind, its size.
+* Seals to an imported public key.
+* No network permission, no wallet engine, no signing.

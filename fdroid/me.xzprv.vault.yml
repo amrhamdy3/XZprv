@@ -1,0 +1,70 @@
+# Metadata for an F-Droid merge request, in the shape fdroiddata expects.
+#
+# This is a draft that has not been submitted. It differs from
+# fdroid/me.xzprv.wallet.yml, which described an application that did not exist:
+# this one describes the Android build in android/ and names it after what it
+# does. See docs/f-droid.md for what still blocks a submission.
+#
+# The application id is io.github.amrhamdy3.xzprv.vault: F-Droid's inclusion
+# policy only advises an id under a domain the developer owns and requires it to
+# be unique (f-droid.org/en/docs/Inclusion_Policy/, "Unique ID" and "Your
+# domain"), and an F-Droid maintainer states that any unique id is accepted. The
+# project has no domain: xzprv.me does not resolve, so an id under it would rest
+# on something untrue. The GitHub account github.com/amrhamdy3 does exist, which
+# is what the io.github.<user> form is grounded in. The `.vault` segment keeps
+# io.github.amrhamdy3.xzprv free for a wallet app that can actually send.
+
+Categories:
+  - Security
+License: MIT
+AuthorName: Amr Hamdy
+WebSite: https://github.com/amrhamdy3/XZprv
+SourceCode: https://github.com/amrhamdy3/XZprv
+IssueTracker: https://github.com/amrhamdy3/XZprv/issues
+
+Summary: Seal a file to a hybrid X25519 + ML-KEM-768 key, and open it again
+Description: |-
+  XZprv Vault seals a file to a hybrid public key, and opens it again.
+
+  A backup that leaves the machine is a ciphertext somebody else can keep. This
+  app seals a file to a key with two halves: X25519, and ML-KEM-768, the
+  post-quantum key encapsulation standard. A container opens only when both
+  halves are broken, so a copy archived today does not become readable later to a
+  machine that breaks X25519.
+
+  It makes a key on the device, wrapped by the Android keystore, and shows its
+  fingerprint so it can be compared. It seals any file into a container, opens a
+  container sealed to this device's key, reads a container's header without a
+  key, and can seal to a public key imported from somewhere else.
+
+  It does not send, receive, sign or hold funds, and it holds no wallet engine:
+  the app has no network permission at all. It is not a post-quantum wallet -
+  Monero mainnet verifies Ed25519 signatures and rejects a post-quantum one - and
+  it does not hide that a backup exists, how large it is, or when it was made.
+
+  The container format is specified in the xzprv-pq repository. This app is a
+  second implementation of it, checked against the reference implementation in
+  both directions.
+
+  Experimental and not audited.
+
+RepoType: git
+Repo: https://github.com/amrhamdy3/XZprv
+
+Builds:
+  - versionName: 0.1.0
+    versionCode: 1
+    commit: ANDROID_COMMIT
+    subdir: android
+    gradle:
+      - assembleRelease
+    output: app/build/outputs/apk/release/app-release-unsigned.apk
+    # AGP 8.5.2 needs a JDK 17, which the buildserver has. The one dependency is
+    # org.bouncycastle:bcprov-jdk18on:1.81 from Maven Central, and the build
+    # fetches nothing else.
+    sudo:
+      - apt-get update
+      - apt-get install -y openjdk-17-jdk-headless
+
+AutoUpdateMode: None
+UpdateCheckMode: None

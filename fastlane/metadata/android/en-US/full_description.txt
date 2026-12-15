@@ -1,0 +1,19 @@
+XZprv Vault seals a file to a hybrid public key, and opens it again.
+
+A backup that leaves the machine is a ciphertext somebody else can keep. This app seals a file to a key with two halves: X25519, and ML-KEM-768, the post-quantum key encapsulation standard. A container opens only when both halves are broken, so a copy archived today does not become readable later to a machine that breaks X25519.
+
+What it does:
+* makes a key on this device, wrapped by the Android keystore, and shows its fingerprint so it can be compared out of band
+* seals any file into a container: HKDF-SHA256 derives the key from the hybrid secret, AES-256-GCM encrypts the file, and the container's header is authenticated as associated data
+* opens a container sealed to this device's key
+* reads a container's header without a key, so you can see what a file is sealed to, whether it is a wallet or a backup, and how large the file inside is, before you rely on it
+* seals to a public key you import, for a key kept somewhere else
+
+What it does not do, and does not claim:
+* it does not send, receive, sign or hold funds, and it holds no wallet engine; the app has no network permission at all, so the operating system enforces that rather than a promise
+* it is not a post-quantum wallet: Monero mainnet verifies Ed25519 signatures and rejects a post-quantum one, and nothing here changes that
+* it does not hide that a backup exists, how large it is, or when it was made
+
+The container format is specified in the xzprv-pq repository, where this app is a second implementation of it, checked against the reference implementation in both directions: containers the reference seals are opened here, and containers this app seals are opened by the reference.
+
+Experimental and not audited. It protects a backup; it does not protect a wallet that is running.
