@@ -1,4 +1,4 @@
-# Status, 13 Dec 2026 (milestone 4)
+# Status, 15 Dec 2026 (milestone 4)
 
 This file separates what was actually exercised from what is still only planned.
 Nothing in this repository is production ready, and no wallet holds or moves
@@ -29,7 +29,7 @@ real funds.
 | quantum readiness, honestly stated | `docs/quantum-readiness.md` says what Shor and Grover break, why a privacy coin carries harvest-now-decrypt-later exposure beyond theft, that neither XMR nor ZEC is post-quantum today, and what this build can and cannot do about it. The hybrid prototype itself lives in a separate private repository and is not part of this one |
 | ZEC recovery through a separate engine process | `xzprv/engines/zec_process.py` runs `zingo-cli` as a child process and parses what it prints: `addresses` works offline, so the check it can answer without a network is "does this seed derive this address". **Verified against the real binary**: a separate task ran this adapter against zingo-cli built from zingolib v8.0.0 (commit 81d79977), binary sha256 `45f8766557dfd0eddb20f09d9459727c1a8b79cdf0d526ba8b8c45caebcb39fd`, 87,802,480 bytes, version line `Zingo CLI 0.1.1`, run with `--chain mainnet` and birthday 3400000. Two public BIP-39 English test vectors (never a user or donation seed): the correct fixture passes all 17 harness checks, the deliberately wrong fixture fails on `primary_address_recovered` and `address_set_matches`, and the two seeds derive different addresses. Balances and history came back empty because no indexer was configured, and the adapter reported zero rather than inventing one. Twenty-two tests drive it locally with a stub engine, including two regression tests for a defect the real run exposed: the adapter defaults to `--chain testnet`, where the binary prints `utest1...` addresses, and the pattern used to accept mainnet forms only, so `python3 -m xzprv acceptance` failed with "printed no address this adapter recognises" while the engine was working; `python3 -m unittest tests.test_zec_process`; `evidence/zec-live-acceptance.json` |
 | CI on every push | `.github/workflows/ci.yml` runs on every push and pull request across Python 3.10 and 3.12: the check catalogue, the offline suite, `make security`, and `python3 -m xzprv acceptance`. The live XMR checks need the official Monero binaries and print a skip when `XZPRV_MONERO_BIN` is unset, which is how they run in CI; the Actions tab of the repository; `.github/workflows/ci.yml` |
-| a tagged release with checksums | **v0.2.1 is published**: <https://github.com/amrhamdy3/XZprv/releases/tag/v0.2.1>. The notes carry the measured counts and the SHA256 of both source archives, re-measured inside the tagged archive: 19 named checks, 139 tests with 5 skipped, acceptance exit 0. v0.1.0 was the first tag (commit `c28ee8c6`, 135 tests). `.github/workflows/release.yml` builds the same way on a future tag; `RELEASING.md` is the page a stranger follows |
+| a tagged release with checksums | **v0.2.4 is published**: <https://github.com/amrhamdy3/XZprv/releases/tag/v0.2.4>. The notes carry the measured counts and the SHA256 of both source archives, re-measured inside the tagged archive: 19 named checks, 154 tests with 5 skipped, acceptance exit 0. v0.1.0 was the first tag (commit `c28ee8c6`, 135 tests). `.github/workflows/release.yml` builds the same way on a future tag; `RELEASING.md` is the page a stranger follows |
 | prebuilt binaries for four OSes | the `release` workflow builds a one-file binary with PyInstaller for Linux x86_64 (ubuntu-22.04), Windows x64 (windows-2022), macOS arm64 (macos-15) and macOS x86_64 (macos-15-intel), stamps the version with the short commit before building, and then **runs each binary on its own machine**, grepping its output for `build commit <sha>`, `summary: mock 2 pass / 0 fail`, an `unavailable` engine line and `19 named checks`. A green job therefore means the binary executed there, not that it compiled. The publish job collects the wheel, the sdist and the four binaries, writes `SHA256SUMS.txt` over all of them and attaches them. Green run: https://github.com/amrhamdy3/XZprv/actions/runs/49263270080; release https://github.com/amrhamdy3/XZprv/releases/tag/v0.2.2. The Linux binary was also downloaded and run here in an empty directory: it printed `XZprv 0.2.2 (build commit e9a5df7)`, reported every engine unavailable with its reason, ran the harness and exited 0. The binaries are unsigned, so macOS Gatekeeper and Windows SmartScreen may warn on first run |
 | disclosure warnings in the console | the console prints the disclosure section under every run: a fresh receipt, a reused address, an address export with history behind it, and the standing view-key warning. The logic is `xzprv.exposure.console_lines`, pure and tested without GTK, and the console calls it; `python3 -m unittest tests.test_exposure`; `tests/test_exposure.py` |
 | the command a stranger runs first | `python3 -m xzprv acceptance` exits 0 on a clean checkout. The shipped fixtures reference their test seeds through the environment (`env:XZPRV_ZEC_TEST_SEED`, `env:XZPRV_XMR_TEST_SEED`) instead of carrying one inline, so nothing fails on a missing variable: the native engines report themselves unavailable and the mock engines pass. A synthetic fixture is never paired with a native engine, because placeholder addresses are not evidence for one, and that is reported as unavailable rather than silently skipped. Tests in `tests/test_shipped_fixtures.py` hold the shipped set to the rule the adapters enforce; `python3 -m xzprv acceptance`; the summary line of that command |
@@ -43,7 +43,7 @@ real funds.
 | the wallet build matters for a local hidden-amount chain | the wallet in Monero **v0.18.5.5 cannot scan a regtest chain**: it answers every refresh with `Unexpected hard fork version v16 at height 1` (upstream monero-project/monero#8600). The run above pins the **v0.18.1.0** wallet and daemon, whose tarball SHA256 `9318e522a5cf95bc856772f15d7507fdef2c028e01f70d020078ad5e208f1304` matches the hash on the official release page. That pin is a testing detail, not a recommendation |
 | the chain is isolated and leaves nothing behind | `--testnet --offline`, random loopback ports, no peers; the run deletes its data directory and the adapter deletes the wallet file it restored |
 
-139 tests (134 run without a Monero install, 5 skip unless `XZPRV_MONERO_BIN`
+154 tests (149 run without a Monero install, 5 skip unless `XZPRV_MONERO_BIN`
 is set), Python 3.10.12, Linux, no third-party packages in the harness.
 
 ## What this milestone established about the engine
@@ -79,7 +79,8 @@ is set), Python 3.10.12, Linux, no third-party packages in the harness.
   (it is proven by arithmetic and by the change being spendable).
 - No signing, no broadcasting, no transaction building, no custom cryptography.
 - No mainnet, no public testnet, no real wallet, no real funds.
-- No packaging, no installer, no Windows or macOS build, no mobile bridge.
+- No installer, no mobile bridge. Packaging exists: one archive per platform since
+  v0.2.2, and the Windows archive carries `xzprv` only.
 
 ## Open decisions for the user
 
@@ -87,5 +88,5 @@ is set), Python 3.10.12, Linux, no third-party packages in the harness.
    change is proven the way it exists on mainnet. (The ZEC engine route is no
    longer open: it runs as a separate process, verified against the real binary,
    and the librustzcash adapter stays listed only so the alternative is visible.)
-3. Licence: MIT, copyright Amr Hamdy, as `LICENSE` now records. The owner can
+2. Licence: MIT, copyright Amr Hamdy, as `LICENSE` now records. The owner can
    replace it; nothing else in the repository depends on the choice.
