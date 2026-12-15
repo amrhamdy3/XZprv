@@ -91,6 +91,19 @@ xzprv exposure --receipt ADDR --view-key full
 Prints what sharing a view key or reusing an address would reveal, before
 anything is shared.
 
+## Optional: the Support Monero panel
+
+```sh
+xzprv support                    # the address, a QR code in the terminal, and where it came from
+xzprv support --png fund.png     # the same QR code as a file
+```
+
+It prints the Monero project's **General Fund** address, the two official pages
+it was read from on 15 Dec 2026, and a QR code for it. It cannot pay it: this
+build has no send, no signing and no broadcast, so you scan the code or copy the
+address into your own wallet. The console shows the same panel, with a **Copy
+address** button and **Save QR code as PNG**.
+
 ## Optional: syncing ZEC needs an indexer and a mixnet proxy
 
 ZEC address derivation works offline, and that is all the harness proves without
