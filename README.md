@@ -3,6 +3,8 @@
 XZprv is a self-custody wallet project for Monero (XMR) and Zcash (ZEC): a
 Python application layer with native wallet engines behind it.
 
+Project page: <https://xzprv.pages.dev/>
+
 This repository is the **test prototype**. It answers one question: does a
 wallet restore return what the chain actually says it should? It is not a
 wallet, it holds no funds, and it cannot send anything to a public network.
