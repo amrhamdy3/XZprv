@@ -21,10 +21,12 @@ cd xzprv-linux-x86_64
 ./xzprv
 ```
 
-The archive holds `xzprv`, `zingo-cli` and, on platforms where it built,
-`nym-proxy`, plus a `README.txt` that says whether the proxy is inside. Keep the
-three files in one directory: `zingo-cli` will not start a connected session
-without `nym-proxy` beside it.
+The Linux and macOS archives hold `xzprv`, `zingo-cli` and, where it built,
+`nym-proxy`, plus a `README.txt` that says whether the proxy is inside. Keep
+those files in one directory: `zingo-cli` will not start a connected session
+without `nym-proxy` beside it. The Windows archive holds `xzprv` only: neither
+`zingo-cli` nor `nym-proxy` is built for Windows yet, so ZEC is unavailable
+there.
 
 Run `./xzprv` with no arguments. It prints its version and the commit it was
 built from, says which engines it can and cannot reach on your machine, and runs
@@ -38,11 +40,11 @@ unsigned trial build.
 ```sh
 git clone https://github.com/amrhamdy3/XZprv
 cd XZprv
-git checkout v0.2.3
+git checkout v0.2.4
 ```
 
 `main` moves ahead of the last tag, so pin the release you are verifying: this
-guide is written for `v0.2.3` and ships inside it. `git log --oneline -1` shows
+guide is written for `v0.2.4` and ships inside it. `git log --oneline -1` shows
 the commit you are on.
 
 ## 2. Install it in a throwaway environment
