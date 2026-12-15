@@ -13,6 +13,8 @@ One entry point, three jobs, each of which is also importable:
 * ``live-ringct`` the same check on a local chain where RingCT is active, so the
                  amounts are hidden and the change has to be proven by spending
                  it;
+* ``support``    show the Monero project's General Fund address, with a QR code,
+                 for anyone who wants to support Monero research; display only;
 * ``ui``         open the test console.
 
 Nothing here touches a public network, real funds or a real wallet. See
@@ -144,6 +146,15 @@ def build_parser() -> argparse.ArgumentParser:
         sub.add_argument("--timeout", type=float, default=900.0, help="seconds to allow the sync")
         sub.add_argument("--json", action="store_true", help="emit JSON")
 
+    support = subparsers.add_parser(
+        "support",
+        help="show the Monero project's General Fund address, with a QR code",
+    )
+    support.add_argument("--no-qr", action="store_true", help="print the address without the QR code")
+    support.add_argument("--png", default=None, help="also write the QR code to this PNG path")
+    support.add_argument("--scale", type=int, default=8, help="pixels per module in the PNG (default 8)")
+    support.add_argument("--json", action="store_true", help="emit JSON")
+
     ui = subparsers.add_parser("ui", help="open the test console (GTK 3)")
     ui.add_argument("--auto", action="store_true", help="walk the states, then quit")
     ui.add_argument("--live", action="store_true", help="tick the local testnet box at start")
@@ -269,6 +280,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         if getattr(args, "zec_command", None) is None:
             parser.error("zec needs a command: balance or history")
         return zec_cli.run(args)
+
+    if args.command == "support":
+        from . import support as support_panel
+
+        forwarded = []
+        if args.no_qr:
+            forwarded.append("--no-qr")
+        if args.png:
+            forwarded += ["--png", args.png]
+        forwarded += ["--scale", str(args.scale)]
+        if args.json:
+            forwarded.append("--json")
+        return support_panel.main(forwarded)
 
     if args.command == "ui":
         try:
