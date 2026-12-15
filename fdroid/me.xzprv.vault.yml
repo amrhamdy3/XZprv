@@ -54,7 +54,7 @@ Repo: https://github.com/amrhamdy3/XZprv
 Builds:
   - versionName: 0.1.0
     versionCode: 1
-    commit: ANDROID_COMMIT
+    commit: d445c36
     subdir: android
     gradle:
       - assembleRelease
