@@ -35,36 +35,35 @@ The ZEC side runs the same way, in the job `ZEC address derivation
 `zingolib_v8.0.0`, derives the address for a public BIP-39 English test vector,
 and then runs the ZEC engine twice, once against the address recorded in
 `evidence/zec-live-acceptance.json` (must pass) and once against the same
-address with one character changed (must fail). ZEC balances and sync are covered by a
-separate job that opens a real session through the Nym mixnet against a public
-testnet indexer and reads a balance through the shipped CLI. ZEC history is
-**not** covered: the `transactions` format has not been seen in a real run yet.
+address with one character changed (must fail). ZEC balances, history and sync
+are **not** covered: they need a lightwalletd indexer and the job runs offline.
 Green run: <https://github.com/amrhamdy3/XZprv/actions/runs/49255597557>.
 
 ## Releases
 
 **v0.2.4 is the current release**:
 <https://github.com/amrhamdy3/XZprv/releases/tag/v0.2.4>. It attaches one archive
-per platform (Linux x86_64, Windows x64, macOS arm64, macOS x86_64), each built
-and run on its own OS by the `release` workflow, plus the wheel, the sdist and
-`SHA256SUMS.txt`. The Linux and macOS archives carry `zingo-cli` and, where it
-builds, `nym-proxy`. The Windows archive carries `xzprv` only, so ZEC address
-derivation and sync are both unavailable there. Run the binary with no arguments and it prints its version and
-the commit it was built from, says which engines it can reach, and runs the
-checks that need nothing external. Its notes carry the
+per platform for Linux x86_64, Windows x64, macOS arm64 and macOS x86_64, plus the
+wheel, the sdist and `SHA256SUMS.txt`, and each archive is built and run on its
+own OS by the `release` workflow. The Linux and macOS archives hold `xzprv`,
+`zingo-cli` and, where it built, `nym-proxy`; the Windows archive holds `xzprv`
+alone, so ZEC is unavailable there. Run the binary with no arguments and it
+prints its version and the commit it was built from, says which engines it can
+reach, and runs the checks that need nothing external. Its notes carry the
 measured counts and the SHA256 of both source archives, and the counts were
 re-measured inside the tagged archive rather than in a working tree. `main` moves
 ahead of the last tag, so `QUICKSTART.md` pins the tag it was verified against.
-v0.1.0 was the first tag, with 135 tests; v0.2.0 packaged the quickstart, v0.2.1 put the fixtures inside the wheel, v0.2.2 added prebuilt binaries, v0.2.3 moved to one archive per platform, and v0.2.4 added the `zec` command line. It is a test-only prototype; the
-release does not change that.
+v0.1.0 was the first tag, with 135 tests; v0.2.0 packaged the quickstart, v0.2.1
+put the fixtures inside the wheel, v0.2.2 added the prebuilt binaries, v0.2.3
+switched to per-platform archives, and v0.2.4 added the `xzprv zec` commands. It
+is a test-only prototype; the release does not change that.
 
 ## In development (not yet published)
 
 A hybrid post-quantum prototype (X25519 with ML-KEM, Ed25519 with ML-DSA) and its
-benchmark live in a separate repository, published at
-<https://github.com/amrhamdy3/xzprv-pq>: v0.1.0-demo.3, with trial demo binaries
-for Linux, Windows and macOS. It is not part of this repository and nothing here
-depends on it, so no claim on this page rests on it.
+benchmark are being built in a separate private repository while they are
+unfinished. They are not part of this repository and are not published yet.
+Nothing in this repository depends on them, and no claim here rests on them.
 
 ## Ownership and licence
 
@@ -126,7 +125,8 @@ GTK 3 through PyGObject.
 
 ```
 xzprv/
-  cli.py             one entry point: checks, acceptance, live-xmr, ui
+  cli.py             one entry point: checks, acceptance, live-xmr, live-ringct,
+                     live-subaddress, exposure, zec, ui
   models.py          integer-only atomic amounts, balances, history rows, snapshots
   fixtures.py        fixture loading and safety validation
   acceptance.py      the harness, its named checks and the check catalogue
