@@ -1,0 +1,6 @@
+Version 0.1.1.
+
+* The platform action bar no longer prints the app name directly above the title.
+* The key fingerprint label is hidden until there is a fingerprint to show.
+* The seal section says "the key above" instead of "the key below".
+* docs/android-on-a-phone.md: a fifteen-minute check on a real phone, ending with a container sealed to another key being refused.
