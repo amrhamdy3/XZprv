@@ -3,18 +3,18 @@ layout: fr
 title: XZprv: an audited sealed-backup format, and a mobile build
 author: Amr Hamdy
 date:
-amount:
+amount: 260
 milestones:
   - name: Milestone 1 - Review, test, and fix the sealed-backup format
-    funds:
+    funds: 104
     done:
     status: unfinished
   - name: Milestone 2 - An Android build that seals backups, ready for F-Droid
-    funds:
+    funds: 104
     done:
     status: unfinished
   - name: Milestone 3 - Documentation, a public review, and six months of maintenance
-    funds:
+    funds: 52
     done:
     status: unfinished
 payouts:
