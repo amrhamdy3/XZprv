@@ -15,6 +15,8 @@ One entry point, three jobs, each of which is also importable:
                  it;
 * ``support``    show the Monero project's General Fund address, with a QR code,
                  for anyone who wants to support Monero research; display only;
+* ``scheme``     show which signature scheme Monero mainnet accepts today, and
+                 why a post-quantum one is refused (``xzprv/crypto``);
 * ``ui``         open the test console.
 
 Nothing here touches a public network, real funds or a real wallet. See
@@ -155,6 +157,12 @@ def build_parser() -> argparse.ArgumentParser:
     support.add_argument("--scale", type=int, default=8, help="pixels per module in the PNG (default 8)")
     support.add_argument("--json", action="store_true", help="emit JSON")
 
+    scheme = subparsers.add_parser(
+        "scheme",
+        help="show which signature scheme Monero mainnet accepts, and why a post-quantum one is refused",
+    )
+    scheme.add_argument("--json", action="store_true", help="emit JSON")
+
     ui = subparsers.add_parser("ui", help="open the test console (GTK 3)")
     ui.add_argument("--auto", action="store_true", help="walk the states, then quit")
     ui.add_argument("--live", action="store_true", help="tick the local testnet box at start")
@@ -293,6 +301,26 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.json:
             forwarded.append("--json")
         return support_panel.main(forwarded)
+
+    if args.command == "scheme":
+        from . import crypto
+
+        if args.json:
+            import json
+
+            print(
+                json.dumps(
+                    {
+                        "schemes": [item.as_dict() for item in crypto.all_schemes()],
+                        "plug_in_point": crypto.plug_in_point(),
+                    },
+                    indent=2,
+                )
+            )
+            return 0
+        for line in crypto.describe():
+            print(line)
+        return 0
 
     if args.command == "ui":
         try:
