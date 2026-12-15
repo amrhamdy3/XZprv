@@ -124,7 +124,8 @@ jobs:
           curl -fsSLo makers.zip "$url"
           mkdir -p "$HOME/makers"
           if [ "${{ matrix.makers }}" = "windows" ]; then
-            powershell -NoProfile -Command "Expand-Archive -Force makers.zip '$HOME/makers'"
+            makers_dest="$(cygpath -w "$HOME/makers")"
+            powershell -NoProfile -Command "Expand-Archive -Force makers.zip '$makers_dest'"
           else
             unzip -o -q makers.zip -d "$HOME/makers"
           fi
@@ -154,10 +155,14 @@ jobs:
           fi
           if [ -f "$stage/nym-proxy" ] || [ -f "$stage/nym-proxy.exe" ]; then
             echo "this archive carries zingo-cli and nym-proxy, so ZEC sync works out of the box" > "$stage/README.txt"
+            echo "the three files belong together in one directory; do not move nym-proxy away from zingo-cli" >> "$stage/README.txt"
+          elif [ -f "$stage/zingo-cli" ] || [ -f "$stage/zingo-cli.exe" ]; then
+            echo "this archive carries xzprv and zingo-cli but no nym-proxy: ZEC address derivation works offline, and a connected session cannot start without the proxy" > "$stage/README.txt"
+            echo "keep zingo-cli beside xzprv; without nym-proxy beside it, zingo-cli refuses a connected session" >> "$stage/README.txt"
           else
-            echo "this archive carries xzprv only: ZEC address derivation works, ZEC sync does not, because nym-proxy could not be built for this platform" > "$stage/README.txt"
+            echo "this archive carries xzprv only: no zingo-cli and no nym-proxy, so ZEC is unavailable from it" > "$stage/README.txt"
+            echo "XMR recovery and the acceptance harness need neither file" >> "$stage/README.txt"
           fi
-          echo "the three files belong together in one directory; do not move nym-proxy away from zingo-cli" >> "$stage/README.txt"
           mkdir -p out
           if [ "${{ matrix.archive }}" = "zip" ]; then
             # Windows images have PowerShell but not zip(1).
