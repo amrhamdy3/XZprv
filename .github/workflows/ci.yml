@@ -443,7 +443,8 @@ jobs:
           curl -fsSLo makers.zip "$url"
           mkdir -p "$HOME/makers"
           if [ "${{ matrix.makers }}" = "windows" ]; then
-            powershell -NoProfile -Command "Expand-Archive -Force makers.zip '$HOME/makers'"
+            makers_dest="$(cygpath -w "$HOME/makers")"
+            powershell -NoProfile -Command "Expand-Archive -Force makers.zip '$makers_dest'"
           else
             unzip -o -q makers.zip -d "$HOME/makers"
           fi
