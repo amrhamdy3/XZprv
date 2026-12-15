@@ -43,21 +43,18 @@ Green run: <https://github.com/amrhamdy3/XZprv/actions/runs/49255597557>.
 
 ## Releases
 
-**v0.2.4 is the current release**:
-<https://github.com/amrhamdy3/XZprv/releases/tag/v0.2.4>. It attaches one archive
-per platform for Linux x86_64, Windows x64, macOS arm64 and macOS x86_64, plus the
-wheel, the sdist and `SHA256SUMS.txt`, and each archive is built and run on its
-own OS by the `release` workflow. The Linux and macOS archives hold `xzprv`,
-`zingo-cli` and, where it built, `nym-proxy`; the Windows archive holds `xzprv`
-alone, so ZEC is unavailable there. Run the binary with no arguments and it
-prints its version and the commit it was built from, says which engines it can
-reach, and runs the checks that need nothing external. Its notes carry the
-measured counts and the SHA256 of both source archives, and the counts were
-re-measured inside the tagged archive rather than in a working tree. `main` moves
-ahead of the last tag, so `QUICKSTART.md` pins the tag it was verified against.
+**v0.2.5 is the current release**: <https://github.com/amrhamdy3/XZprv/releases/tag/v0.2.5>. It includes four desktop archives,
+a Python wheel, a source distribution and `SHA256SUMS.txt`. Each desktop executable
+was run on its target OS in the [release workflow](https://github.com/amrhamdy3/XZprv/actions/runs/49505865510).
+The Windows x64, Linux x86_64 and macOS arm64 archives include `zingo-cli` and `nym-proxy`. The Intel macOS archive includes neither, so ZEC is unavailable from that archive as shipped.
+See `QUICKSTART.md` for how to point `xzprv` at the engine. Bundling the files does
+not prove ZEC sync on every OS. Run the binary without arguments for its build
+version, engine availability and offline acceptance checks.
+
 v0.1.0 was the first tag, with 135 tests; v0.2.0 packaged the quickstart, v0.2.1
 put the fixtures inside the wheel, v0.2.2 added the prebuilt binaries, v0.2.3
-switched to per-platform archives, and v0.2.4 added the `xzprv zec` commands. It
+switched to per-platform archives, v0.2.4 added the `xzprv zec` commands, and v0.2.5 added the Windows ZEC
+executables and a packaging check that blocks an incomplete Windows release. It
 is a test-only prototype; the release does not change that.
 
 ## Published separately
