@@ -88,6 +88,29 @@ public class KeyFileTest {
         expectImportRefusal(shortBody.getBytes(StandardCharsets.UTF_8));
     }
 
+    /**
+     * docs/android-on-a-phone.md tells a reviewer to import this file to prove a
+     * container sealed to another key is refused. If it stops parsing, the page
+     * sends people down a path that cannot work, so the file is held to the test.
+     */
+    @Test
+    public void theSampleKeyShippedForThePhoneCheckParses() throws Exception {
+        java.nio.file.Path sample = null;
+        for (String candidate : new String[] {
+            "../samples/not-my-key.public.txt", "samples/not-my-key.public.txt"
+        }) {
+            java.nio.file.Path path = java.nio.file.Paths.get(candidate);
+            if (java.nio.file.Files.isRegularFile(path)) {
+                sample = path;
+                break;
+            }
+        }
+        assertTrue("android/samples/not-my-key.public.txt is missing", sample != null);
+        KemPublicKey key = KeyFile.importPublicKey(java.nio.file.Files.readAllBytes(sample));
+        assertEquals(16, key.fingerprint().split(" ").length);
+        assertEquals(Composite.KEM_PUBLIC_LENGTH, key.encoded().length);
+    }
+
     @Test
     public void aFingerprintIsSixteenGroupsOfFour() throws Exception {
         String fingerprint = HybridKem.generate(RANDOM).publicKey().fingerprint();

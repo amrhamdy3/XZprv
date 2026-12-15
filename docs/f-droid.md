@@ -52,6 +52,9 @@ runs.
    directions, but the Activity, the file pickers and the Android keystore path
    have not been exercised. F-Droid reviewers run what they build, and a crash on
    first launch is the kind of thing that gets a merge request closed.
+   `docs/android-on-a-phone.md` is the fifteen-minute check that closes this
+   without an emulator: it ends with a container sealed to another key being
+   refused, on the phone.
 3. **A tag.** F-Droid builds a commit, not a branch, and the project's convention
    is a tag per released version. `android-v0.1.0` on the commit this metadata
    names would be the tag.

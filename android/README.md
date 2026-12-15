@@ -84,6 +84,13 @@ android/
   fastlane/ (at the repo root)  the store metadata F-Droid reads
 ```
 
+## Checking it on a phone
+
+[docs/android-on-a-phone.md](../docs/android-on-a-phone.md) is the fifteen-minute
+check a reviewer can run on a real phone, including the one that matters: a
+container sealed to another key is refused, using the public key in
+`android/samples/not-my-key.public.txt` whose secret half was thrown away.
+
 ## What is not verified
 
 - **The app has not been run on a phone or an emulator.** The machine that built
