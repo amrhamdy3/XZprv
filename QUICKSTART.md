@@ -21,12 +21,12 @@ cd xzprv-linux-x86_64
 ./xzprv
 ```
 
-The Linux and macOS archives hold `xzprv`, `zingo-cli` and, where it built,
-`nym-proxy`, plus a `README.txt` that says whether the proxy is inside. Keep
-those files in one directory: `zingo-cli` will not start a connected session
-without `nym-proxy` beside it. The Windows archive holds `xzprv` only: neither
-`zingo-cli` nor `nym-proxy` is built for Windows yet, so ZEC is unavailable
-there.
+In [v0.2.5](https://github.com/amrhamdy3/XZprv/releases/tag/v0.2.5), the Windows x64, Linux x86_64 and macOS arm64 archives
+include `zingo-cli` and `nym-proxy`. The Intel macOS archive includes neither,
+so ZEC is unavailable from that archive as shipped. Keep the two engine files
+beside each other and set `XZPRV_ZINGO_BIN` to the path to `zingo-cli` (or
+`zingo-cli.exe` on Windows). Connected ZEC tests also need a testnet indexer
+and a public test seed or an existing test wallet.
 
 Run `./xzprv` with no arguments. It prints its version and the commit it was
 built from, says which engines it can and cannot reach on your machine, and runs
@@ -40,11 +40,11 @@ unsigned trial build.
 ```sh
 git clone https://github.com/amrhamdy3/XZprv
 cd XZprv
-git checkout v0.2.4
+git checkout v0.2.5
 ```
 
 `main` moves ahead of the last tag, so pin the release you are verifying: this
-guide is written for `v0.2.4` and ships inside it. `git log --oneline -1` shows
+guide is written for `v0.2.5`. `git log --oneline -1` shows
 the commit you are on.
 
 ## 2. Install it in a throwaway environment
@@ -118,11 +118,9 @@ help. Reading a ZEC balance or history needs two things beside the wallet:
 side). If the proxy is missing the session refuses to start and says so; the
 engine then reports itself unavailable rather than showing a balance of zero.
 
-The release archives from v0.2.3 carry `nym-proxy` beside `zingo-cli` on the
-platforms where it built; the `README.txt` inside each archive says which case
-it is. If your archive has no `nym-proxy`, it derives addresses offline and
-cannot sync ZEC on its own: build the proxy with `makers run-cli --build-only`
-and put it next to the binary.
+Check `README.txt` inside the archive to see which engine files it has. With
+`zingo-cli` but no `nym-proxy`, address derivation is available offline but ZEC
+sync is not. Without `zingo-cli`, neither operation is available from the archive.
 
 ## Checking ZEC sync without the console
 
