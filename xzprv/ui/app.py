@@ -26,9 +26,10 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 
-from gi.repository import GLib, Gtk  # noqa: E402
+from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 
 from ..acceptance import format_report, run_acceptance  # noqa: E402
+from .. import support  # noqa: E402
 from ..exposure import console_lines
 from ..engines.mock import MockRecoveryEngine  # noqa: E402
 from ..engines.registry import all_engines, native_engines  # noqa: E402
@@ -53,7 +54,7 @@ WARNING = (
 class TestConsole(Gtk.Window):
     def __init__(self, live: bool = False, auto: bool = False, only_live: bool = False) -> None:
         super().__init__(title="XZprv - test prototype")
-        self.set_default_size(880, 720)
+        self.set_default_size(880, 790)
         self.set_border_width(12)
         self.live = live
         self.only_live = only_live
@@ -123,7 +124,7 @@ class TestConsole(Gtk.Window):
         results_frame = Gtk.Frame(label="Recovery check results")
         scroller = Gtk.ScrolledWindow()
         scroller.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
-        scroller.set_min_content_height(320)
+        scroller.set_min_content_height(140)
         self.view = Gtk.TextView()
         self.view.set_editable(False)
         self.view.set_cursor_visible(False)
@@ -141,6 +142,12 @@ class TestConsole(Gtk.Window):
         results_frame.add(scroller)
         outer.pack_start(results_frame, True, True, 0)
 
+        # -- support panel --------------------------------------------------
+        # Display only. There is no send, no signing and no broadcast anywhere in
+        # this build, so this panel can show the Monero project's address, let it
+        # be copied, and save the QR code as a file. Nothing here can pay it.
+        outer.pack_start(self._build_support_panel(), False, False, 0)
+
         footer = Gtk.Label(
             label=(
                 "Not a wallet. No seed, key or password field exists here, and nothing on this "
@@ -157,6 +164,74 @@ class TestConsole(Gtk.Window):
         self.connect("destroy", Gtk.main_quit)
         if auto:
             GLib.timeout_add(900, self._auto_step, 0)
+
+    def _build_support_panel(self) -> Gtk.Frame:
+        frame = Gtk.Frame(label="Support Monero")
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        box.set_border_width(8)
+        frame.add(box)
+
+        note = Gtk.Label(label=f"{support.WHAT_IT_IS} {support.WHAT_IT_IS_NOT}")
+        note.set_line_wrap(True)
+        note.set_xalign(0)
+        note.set_selectable(True)
+        box.pack_start(note, False, False, 0)
+
+        # The entry spans the panel on its own row so the whole 95-character
+        # address is on screen: a copy button is convenient, but a reader who
+        # wants to compare it against the Monero project's page has to see all
+        # of it, not an ellipsis.
+        self.support_entry = Gtk.Entry()
+        self.support_entry.set_text(support.ADDRESS)
+        # Read-only but selectable: the address can be copied out and cannot be
+        # typed over, so what is on screen is always the verified constant.
+        self.support_entry.set_editable(False)
+        self.support_entry.set_width_chars(len(support.ADDRESS))
+        box.pack_start(self.support_entry, False, False, 0)
+
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        copy_button = Gtk.Button(label="Copy address")
+        copy_button.connect("clicked", self._on_copy_address)
+        row.pack_start(copy_button, False, False, 0)
+        save_button = Gtk.Button(label="Save QR code as PNG")
+        save_button.connect("clicked", self._on_save_qr)
+        row.pack_start(save_button, False, False, 0)
+        box.pack_start(row, False, False, 0)
+
+        self.support_status = Gtk.Label(
+            label=(
+                f"Address published by the Monero project at {' and '.join(support.SOURCES)}, "
+                f"checked {support.CHECKED_ON}."
+            )
+        )
+        self.support_status.set_line_wrap(True)
+        self.support_status.set_xalign(0)
+        box.pack_start(self.support_status, False, False, 0)
+        return frame
+
+    def _on_copy_address(self, _button) -> None:
+        clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+        clipboard.set_text(support.ADDRESS, -1)
+        clipboard.store()
+        self.support_status.set_text("Address copied to the clipboard. Nothing was sent anywhere.")
+
+    def _on_save_qr(self, _button) -> None:
+        dialog = Gtk.FileChooserDialog(
+            title="Save the Monero General Fund QR code",
+            action=Gtk.FileChooserAction.SAVE,
+        )
+        dialog.add_buttons(
+            Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL, Gtk.STOCK_SAVE, Gtk.ResponseType.OK
+        )
+        dialog.set_do_overwrite_confirmation(True)
+        dialog.set_current_name("monero-general-fund-qr.png")
+        try:
+            if dialog.run() == Gtk.ResponseType.OK and dialog.get_filename():
+                path = dialog.get_filename()
+                written = support.write_qr_png(path)
+                self.support_status.set_text(f"QR code saved to {path} ({written} bytes).")
+        finally:
+            dialog.destroy()
 
     # -- helpers -----------------------------------------------------------
     def _on_asset_toggled(self, button, other) -> None:
