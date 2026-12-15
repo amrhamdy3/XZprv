@@ -100,7 +100,7 @@ python3 -m xzprv exposure --receipt ADDR --view-key full
                                         # what an operation would disclose, before it happens
 python3 -m xzprv support                # the Monero project's donation address, with a QR code
 python3 -m xzprv ui                     # the test console (needs GTK 3 through PyGObject and a display)
-make test                               # 185 tests, no wallet, no network (5 skip without the binaries)
+make test                               # 201 tests, no wallet, no network (5 skip without the binaries)
 ```
 
 On a headless machine the console prints one line saying it needs a display and
