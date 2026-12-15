@@ -37,13 +37,14 @@ real funds.
 | ZEC is for test vectors only, enforced | the fixture must reference its seed as `env:NAME` and `NAME` must contain `TEST`; any other name is refused before the engine starts, because zingo-cli takes the seed on its command line where another local process can read it. A real wallet seed therefore has to be placed in a variable deliberately named as a test seed, which is a decision and not a slip; `python3 -m unittest tests.test_zec_process`; `tests/test_zec_process.py`, `README.md` |
 | what the ZEC process boundary does not protect | `zingo-cli` takes the seed as `--seed` on its command line, so another local process can read it from the process list while a run is live. That is a real weakness of this route and it is stated in the module and in `docs/threat-model.md`; this build only ever uses throwaway test seeds |
 | every named check has a stated meaning | `xzprv checks`, plus `tests/test_checks.py`, which fails if a check ships without a description or a description outlives its check |
-| one command line runs everything | `python3 -m xzprv {checks,acceptance,live-xmr,ui}`; `tests/test_cli.py` exercises the wiring |
+| one command line runs everything | `python3 -m xzprv {checks,acceptance,live-xmr,live-ringct,live-subaddress,exposure,zec,support,ui}`; `tests/test_cli.py` and `tests/test_support.py` exercise the wiring |
+| the donation panel shows a verified address and cannot spend it | `python3 -m xzprv support` prints the Monero project's General Fund address, a QR code for it and the two pages it came from. The address is one constant in `xzprv/support.py` with the date it was read, `tests/test_support.py` holds it to that exact string, and the same file records where it came from and when. There is no send, sign or broadcast path in the build, and a test asserts the panel exposes no such name. The QR encoder is `xzprv/qr.py`, standard library only; its matrix was compared module for module against two independent encoders and the rendered PNG was decoded back to the address |
 | the console shows the real verdict and paints the chosen asset | screenshots at 900x800 for the initial state, an XMR run and a ZEC run, captured from the X server by `scripts/capture_ui.sh` |
 | the console can start the live check itself | the button runs the same `xzprv.live.xmr_testnet.run` the CLI uses, in a worker thread. **Known environment limit:** on this 1 GB machine the window has not survived a full live run long enough to paint the result. The check reaches `pass` in the log about 22 seconds in, then the app process stalls before the result is drawn; the same code path in the CLI finishes in 24s (no spend) or about 45s (with the spend). The native path's evidence is therefore the CLI run, not a screenshot. On a machine with more memory, capture it with `python3 -m xzprv ui --auto --only-live` under `scripts/capture_ui.sh` |
 | the wallet build matters for a local hidden-amount chain | the wallet in Monero **v0.18.5.5 cannot scan a regtest chain**: it answers every refresh with `Unexpected hard fork version v16 at height 1` (upstream monero-project/monero#8600). The run above pins the **v0.18.1.0** wallet and daemon, whose tarball SHA256 `9318e522a5cf95bc856772f15d7507fdef2c028e01f70d020078ad5e208f1304` matches the hash on the official release page. That pin is a testing detail, not a recommendation |
 | the chain is isolated and leaves nothing behind | `--testnet --offline`, random loopback ports, no peers; the run deletes its data directory and the adapter deletes the wallet file it restored |
 
-154 tests (149 run without a Monero install, 5 skip unless `XZPRV_MONERO_BIN`
+185 tests (180 run without a Monero install, 5 skip unless `XZPRV_MONERO_BIN`
 is set), Python 3.10.12, Linux, no third-party packages in the harness.
 
 ## What this milestone established about the engine
@@ -61,6 +62,9 @@ is set), Python 3.10.12, Linux, no third-party packages in the harness.
 
 ## Not done, and not claimed
 
+- Paying the donation address from this build, or paying anything. The Support
+  Monero panel is display only. Sending from inside the wallet needs signing and
+  broadcasting, which this prototype does not have.
 - ZEC beyond address derivation. The engine runs as a separate process and the
   address check is proven against the real binary on testnet with public test
   vectors; funds, chain sync, a recovered balance and a recovered history with
