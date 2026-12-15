@@ -25,6 +25,7 @@ anywhere real.
 | no seed in a log or a report | the adapter reads the seed from the environment, never prints it, and deletes the wallet file it restored |
 | no wallet state left behind | the live run deletes its whole data directory, and a test asserts the directory is gone and the seed variable is unset |
 | loopback only | the wallet RPC client refuses any non-loopback host, because that RPC holds spending authority |
+| the donation panel cannot pay anything | it shows the Monero project's public General Fund address and can save its QR code as a file; there is no send, sign or broadcast call behind it, and the address is a public donation address rather than a key |
 
 The one spend this build performs is a transaction on the throwaway local
 chain, submitted to its own peerless daemon. It exists so that a real change
