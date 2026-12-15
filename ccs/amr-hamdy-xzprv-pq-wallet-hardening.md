@@ -5,7 +5,7 @@ author: Amr Hamdy
 date:
 amount:
 milestones:
-  - name: Milestone 1 - Independent review of the sealed-backup format, and the fixes it finds
+  - name: Milestone 1 - Review, test, and fix the sealed-backup format
     funds:
     done:
     status: unfinished
@@ -68,12 +68,21 @@ public, and the current state is documented in `docs/status.md`.
 
 ## Milestones and timeline
 
-**Milestone 1 - Independent review of the sealed-backup format, and the fixes it
-finds.** A reviewer the community accepts reads the specification and the
-implementation against each other and reports on the format, the key schedule,
-the authenticated header, the refusal paths and the tests. Every finding is
-published with the fix or with the reason it is not fixed. Deliverable: the
-review, the patch series, and the test count after the fixes.
+**Milestone 1 - Review, test, and fix what the review finds.** A reviewer the
+community accepts reads the specification and the implementation against each
+other, then tests the format the way an attacker would. What comes back is a
+written report, and the report is the deliverable:
+
+- every finding, with its severity and what it would let an attacker do;
+- for each finding, either the fix applied with the test that now holds it, or
+  the stated reason it is not fixed;
+- the patch series behind those fixes;
+- the test count before and after, and which of the new tests fails if the fix
+  is reverted.
+
+The format, the reference implementation and its tests already exist. This
+milestone pays to review them and to fix what the review finds, not to write
+them again.
 Projected: three months.
 
 **Milestone 2 - An Android build that seals backups, ready for F-Droid.** The
