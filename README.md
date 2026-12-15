@@ -35,8 +35,10 @@ The ZEC side runs the same way, in the job `ZEC address derivation
 `zingolib_v8.0.0`, derives the address for a public BIP-39 English test vector,
 and then runs the ZEC engine twice, once against the address recorded in
 `evidence/zec-live-acceptance.json` (must pass) and once against the same
-address with one character changed (must fail). ZEC balances, history and sync
-are **not** covered: they need a lightwalletd indexer and the job runs offline.
+address with one character changed (must fail). ZEC balances and sync are covered by a
+separate job that opens a real session through the Nym mixnet against a public
+testnet indexer and reads a balance through the shipped CLI. ZEC history is
+**not** covered: the `transactions` format has not been seen in a real run yet.
 Green run: <https://github.com/amrhamdy3/XZprv/actions/runs/49255597557>.
 
 ## Releases
@@ -58,12 +60,13 @@ put the fixtures inside the wheel, v0.2.2 added the prebuilt binaries, v0.2.3
 switched to per-platform archives, and v0.2.4 added the `xzprv zec` commands. It
 is a test-only prototype; the release does not change that.
 
-## In development (not yet published)
+## Published separately
 
 A hybrid post-quantum prototype (X25519 with ML-KEM, Ed25519 with ML-DSA) and its
-benchmark are being built in a separate private repository while they are
-unfinished. They are not part of this repository and are not published yet.
-Nothing in this repository depends on them, and no claim here rests on them.
+benchmark live in their own repository, published at
+<https://github.com/amrhamdy3/xzprv-pq>: v0.1.0-demo.3, with trial demo binaries
+for Linux, Windows and macOS. It is not part of this repository and nothing here
+depends on it, so no claim on this page rests on it.
 
 ## Ownership and licence
 
