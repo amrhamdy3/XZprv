@@ -91,7 +91,7 @@ XZPRV_MONERO_BIN=/path/to/monero-x86_64-linux-gnu-v0.18.1.0 python3 -m xzprv liv
 python3 -m xzprv exposure --receipt ADDR --view-key full
                                         # what an operation would disclose, before it happens
 python3 -m xzprv ui                     # the test console (needs GTK 3 through PyGObject and a display)
-make test                               # 139 tests, no wallet, no network (5 skip without the binaries)
+make test                               # 154 tests, no wallet, no network (5 skip without the binaries)
 ```
 
 On a headless machine the console prints one line saying it needs a display and
@@ -121,7 +121,8 @@ GTK 3 through PyGObject.
 
 ```
 xzprv/
-  cli.py             one entry point: checks, acceptance, live-xmr, ui
+  cli.py             one entry point: checks, acceptance, live-xmr, live-ringct,
+                     live-subaddress, exposure, zec, ui
   models.py          integer-only atomic amounts, balances, history rows, snapshots
   fixtures.py        fixture loading and safety validation
   acceptance.py      the harness, its named checks and the check catalogue
