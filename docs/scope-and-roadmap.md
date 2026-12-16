@@ -13,10 +13,12 @@ local chain.
 
 ## What already exists, and where
 
-- **A sealed backup.** The hybrid container (X25519 with ML-KEM-768) is specified
-  and implemented in xzprv-pq on the branch `vault-ml-kem` (`docs/vault.md`,
-  `xzprv_pq/vault.py`). The Android implementation of the same format is in this
-  repository on the branch `android-vault`, tagged `android-v0.1.1`.
+- **A sealed backup.** The hybrid container (X25519 with ML-KEM-768) is
+  implemented in this repository in `xzprv/backup/`, ported byte-compatibly from
+  the reference in xzprv-pq on the branch `vault-ml-kem` (`docs/vault.md`,
+  `xzprv_pq/vault.py`), and `docs/backup-format.md` describes the format as it
+  ships here. The Android implementation of the same format is in this repository
+  on the branch `android-vault`, tagged `android-v0.1.1`.
 - **A named seam between the crypto layer and the UI.** `xzprv/crypto/__init__.py`
   on the branch `pq-hardening` is a registry of signing schemes: Ed25519 is the
   one it accepts, the post-quantum ones are registered and refused, and the
