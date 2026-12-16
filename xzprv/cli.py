@@ -15,6 +15,8 @@ One entry point, three jobs, each of which is also importable:
                  it;
 * ``support``    show the Monero project's General Fund address, with a QR code,
                  for anyone who wants to support Monero research; display only;
+* ``backup``     seal a backup or a wallet file to a hybrid key (X25519 with
+                 ML-KEM-768), and open one again; needs the optional extra;
 * ``ui``         open the test console.
 
 Nothing here touches a public network, real funds or a real wallet. See
@@ -155,6 +157,16 @@ def build_parser() -> argparse.ArgumentParser:
     support.add_argument("--scale", type=int, default=8, help="pixels per module in the PNG (default 8)")
     support.add_argument("--json", action="store_true", help="emit JSON")
 
+    backup = subparsers.add_parser(
+        "backup",
+        help="seal a backup or a wallet file to a hybrid key, and open it again",
+    )
+    backup.add_argument(
+        "backup_args",
+        nargs=argparse.REMAINDER,
+        help="one of: keygen, pubkey, seal, open, describe (run `xzprv backup --help`)",
+    )
+
     ui = subparsers.add_parser("ui", help="open the test console (GTK 3)")
     ui.add_argument("--auto", action="store_true", help="walk the states, then quit")
     ui.add_argument("--live", action="store_true", help="tick the local testnet box at start")
@@ -293,6 +305,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.json:
             forwarded.append("--json")
         return support_panel.main(forwarded)
+
+    if args.command == "backup":
+        from .backup import cli as backup_cli
+
+        return backup_cli.main(args.backup_args)
 
     if args.command == "ui":
         try:
