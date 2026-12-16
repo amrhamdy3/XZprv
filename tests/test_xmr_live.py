@@ -36,8 +36,11 @@ class LiveXmrRecoveryTests(unittest.TestCase):
         self.assertEqual(self.report["nettype"], "testnet")
         self.assertGreaterEqual(self.report["coinbase_rows"], 60)
         self.assertGreater(self.report["chain_total_piconero"], 0)
-        self.assertGreater(self.report["chain_spendable_piconero"], 0)
-        self.assertLess(self.report["chain_spendable_piconero"], self.report["chain_total_piconero"])
+        # The chain-derived expectation lives in the expected block; the flat
+        # chain_spendable_piconero key this used to read no longer exists.
+        spendable = self.report["expected"]["spendable_piconero"]
+        self.assertGreater(spendable, 0)
+        self.assertLess(spendable, self.report["chain_total_piconero"])
 
     def test_negative_control_failed_as_expected(self):
         control = self.report["negative_control"]
