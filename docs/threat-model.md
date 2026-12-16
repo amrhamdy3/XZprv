@@ -8,7 +8,7 @@ against the wallet this project intends to become.
 
 | asset | where it lives | why it matters |
 | --- | --- | --- |
-| seed (mnemonic) | only inside the engine boundary: an environment variable the adapter reads, the wallet file the engine creates, and process memory. The ZEC route is the exception that matters: zingo-cli takes the seed as a `--seed` argument, so it is visible in the process list while that command runs. The adapter therefore accepts test vectors only and refuses a seed variable whose name lacks `TEST` | anyone with it owns the funds, forever, on every address derived from it |
+| seed (mnemonic) | only inside the engine boundary: an environment variable the adapter reads, the wallet file the engine creates, and process memory. The adapter takes the seed from an environment variable only, never from a command-line argument, and refuses a seed reference that is not an environment name | anyone with it owns the funds, forever, on every address derived from it |
 | spend key | derived inside the engine from the seed; never returned by any adapter method | same as the seed |
 | view key | derived inside the engine; used to read history; not exposed by the current adapters | discloses every payment and balance to whoever holds it |
 | funds | not present in this build (test-only, no mainnet, no real coins) | the property that makes this milestone safe to get wrong |
@@ -101,11 +101,6 @@ These are stated because claiming them would be a lie:
   The engine's constant-time behaviour is Monero's, not this project's.
 - **A compromised OS or hypervisor.** Root, a keylogger, a malicious kernel, or a
   hostile VM reads the seed no matter what this code does.
-- **The ZEC engine's command line.** `zingo-cli` accepts the seed as a
-  `--seed` argument, so while a ZEC run is live the seed is visible to any local
-  process that can read the process list. This build only uses throwaway test
-  seeds; a real integration would need a different hand-off, and this file says
-  so instead of claiming the process boundary hides it.
 - **The wallet RPC as a trust boundary.** In this test build it is
   unauthenticated on loopback. A local process that can reach that port while a
   run is live can talk to it. The mitigation here is that the port is random,
