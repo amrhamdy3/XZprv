@@ -1,0 +1,185 @@
+# The sealed backup: a file encrypted to a hybrid key
+
+`xzprv.backup` seals a wallet file or a backup to a public key that is X25519 and
+ML-KEM-768 at once, and opens it again with the matching secret key. It is the
+part of the post-quantum work that ships here: a backup that leaves the machine
+is a ciphertext somebody else may keep, and this is what stops a copy taken
+today from being read later.
+
+Status: experimental, not audited, and not a post-quantum wallet. See
+`docs/quantum-readiness.md` for what the project as a whole claims and does not.
+
+## 1. What it protects against, and what it does not
+
+If a backup opens with X25519 alone, a machine running Shor's algorithm recovers
+the recipient key from the public key the container itself carries, and reads
+the backup years later without the owner ever learning it happened. Sealing to
+X25519 **and** ML-KEM-768 removes that: the container opens only when both
+halves are broken.
+
+What it does not do, stated because these are the claims people assume:
+
+- **It is not a post-quantum wallet.** Monero mainnet authorises spends with
+  Ed25519 and rejects a post-quantum signature, so no wallet can spend with one
+  today. Nothing here signs anything and nothing here touches a chain.
+- **A passphrase-encrypted file gains nothing here.** That key is attacked by
+  guessing the passphrase, and AES-256 keeps roughly 128 bits against Grover, so
+  the post-quantum half has nothing to add on that path. The gain is specific to
+  a backup sealed to a public key and stored where another party can copy it.
+- **It hides the file, not the fact of the file.** The container's length
+  reveals the plaintext length to within a byte, and nothing here hides when a
+  backup was made.
+- **The primitives are third-party libraries**, `cryptography` for X25519,
+  HKDF-SHA256 and AES-256-GCM and `pqcrypto` for ML-KEM-768. They are not an
+  audited wallet implementation and this build does not pretend otherwise.
+
+## 2. The container
+
+All integers are big-endian. Everything before the ciphertext is the header, and
+the header is the AEAD's associated data.
+
+```
+offset  field                                        bytes
+0       magic "XZPQVLT1"                               8
+8       version, 0x01                                  1
+9       kind: 0x01 wallet, 0x02 backup                 1
+10      key derivation: 0x01 HKDF-SHA256               1
+11      AEAD: 0x01 AES-256-GCM                         1
+12      KEM public key length, 1230                    4
+16      KEM public key, composite encoding          1230
+1246    KEM ciphertext length, 1134                    4
+1250    KEM ciphertext, composite encoding          1134
+2384    nonce, random                                12
+2396    ciphertext, then the 16-byte GCM tag
+```
+
+A header is 2,396 bytes and the tag is 16, so a container is **2,412 bytes**
+larger than the file it carries.
+
+The key is `HKDF-SHA256(ikm = hybrid shared secret, salt = empty, info =
+"xzprv-pq-vault-v1" || version || kind || AEAD id)`. The kind is in the info
+string and in the associated data, so a container relabelled from wallet to
+backup both derives a different key and fails authentication. A fresh ephemeral
+X25519 key and a fresh ML-KEM encapsulation are made for every seal, so every
+container has its own key and the random nonce cannot repeat under a key that is
+never reused.
+
+The hybrid secret is the transcript hash defined in `xzprv-pq/docs/spec.md`
+section 3: SHA-256 over both shared secrets, both ciphertexts and both public
+keys, so a rewritten classical half changes the secret instead of being ignored.
+
+A parser rejects: a container shorter than 2,412 bytes; a wrong magic; an
+unknown version, kind, key-derivation identifier or AEAD identifier; a component
+length that is not the one the format fixes; key material that is not a valid
+composite encoding; any change to the header, which the AEAD catches; and a
+container whose recipient key is not the one presented.
+
+## 3. Versions, and why this one is version 1
+
+The container states its version, and `xzprv.backup.FORMATS` is the list of
+versions this build opens. Today that list holds one entry,
+`1: "xzprv-sealed-v1"`. A version that is not on the list is refused with its
+number in the message rather than guessed at.
+
+The format shipped here is version 1 unchanged, the one `xzprv-pq/docs/vault.md`
+specifies and the Android build in `android-vault` writes. A new number was not
+invented for this move, because a version that names the same fields, the same
+algorithms and the same layout would claim a change that did not happen, and a
+reader that accepted it would be accepting a format nobody reviewed. A future
+change gets a new number and a new entry in `FORMATS`; containers written today
+keep opening because the reader dispatches on the number.
+
+That is what backward compatibility means here, and it is tested against bytes
+this repository did not produce: `tests/data/backup-v1-legacy.json` holds a
+backup sealed by the reference implementation in xzprv-pq (`vault-ml-kem` branch,
+commit c134dfc), with the secret key that opens it. The test opens it and
+compares the plaintext byte for byte. In the other direction, a container this
+code sealed was opened by that reference implementation during this work; that
+direction is not in the suite because it needs a second checkout, and it is
+recorded in the commit message rather than claimed here.
+
+## 4. Keys
+
+The container format deliberately defines no encoding for a secret key. The
+secret key lives in a file that names itself as this application's:
+
+```
+secret key file = magic "XZPVAULTKEY" | version 0x01
+                | X25519 secret (32) | ML-KEM-768 secret (2400)
+                | ML-KEM-768 public (1184)
+```
+
+3,628 bytes. The ML-KEM public key is carried beside the secret key because the
+decapsulator needs it to rebuild the same transcript.
+
+A public key travels as text, one line saying what it is and then base64:
+
+```
+xzprv-pq KEM public key v1
+<base64 of the 1,230-byte composite encoding>
+```
+
+The fingerprint is SHA-256 of that composite encoding, upper-case hex in 16
+groups of four characters. It covers both halves, so a key whose classical half
+was swapped for another is a different fingerprint. The Android build computes
+the same string from the same bytes, which is what makes it something two people
+can compare out of band.
+
+## 5. Commands
+
+```
+python3 -m pip install 'xzprv[backup]'          # cryptography and pqcrypto
+python3 -m xzprv backup keygen --out backup.key --public-out backup.pub
+python3 -m xzprv backup seal --to backup.pub --in wallet.json --out wallet.xzprv --kind backup
+python3 -m xzprv backup describe --in wallet.xzprv
+python3 -m xzprv backup open --key backup.key --in wallet.xzprv --out wallet.recovered.json
+```
+
+`describe` reads the header with no key and no libraries beyond Python, which is
+the check a person runs before installing anything. `open` writes nothing when
+the container does not open.
+
+## 6. What the tests hold
+
+`tests/test_backup.py`, 60 tests:
+
+- **Round trip and format**: a backup and a wallet file round trip byte for
+  byte, an empty file does too, a sealed file round trips through the
+  filesystem, no part of the plaintext appears in the container, two seals of one
+  file differ, the overhead is the documented 2,412 bytes, the header lengths
+  match the composite encoding, a new container records its format and version,
+  `describe` reads the header without a key, and the fingerprint covers both
+  halves;
+- **The old container**: a container written by the reference implementation
+  still opens byte for byte, it reports format `xzprv-sealed-v1` version 1, it
+  does not open under another key, it is not opened as a wallet, its public key
+  encoding parses and re-encodes to the same bytes, and the fixture is the
+  container its recorded SHA-256 names;
+- **Refusals**: a flipped ciphertext byte, tag byte and nonce; a relabelled
+  kind; four truncation points; a trailing byte; a bad magic; an unknown
+  version, key derivation, AEAD identifier and kind; a wrong recipient key; a
+  wrong public-key and ciphertext length field; a mislabelled algorithm inside
+  the composite encoding; a file over the 64 MiB limit; and the case that
+  matters, a container whose classical half was rewritten with an X25519 key
+  whose secret the attacker holds, in the ciphertext and in the header, which
+  still does not open;
+- **Key files**: round trip, the documented length, a wrong length, magic and
+  version, and the three accepted public key forms with two refusals;
+- **The command line**: keygen, seal, describe and open, a tampered container
+  refused with no output file written, and the help and no-subcommand paths;
+- **Without the extra**: a container's header and a key file are still readable
+  with no key-agreement library installed, and the key operations say which
+  extra installs them. The rest of this file's tests skip on a checkout without
+  the extra, the way the live XMR checks skip without Monero binaries.
+
+## 7. Where this plugs in
+
+`backup.seal` and `backup.open_container` are the whole interface: bytes in, a
+container out; a container and a key in, bytes out. `seal_file` and `open_file`
+are the same two over a path. Nothing in this package knows what a wallet is,
+which is deliberate: the wallet decides what it puts in the container, and this
+layer decides only how the container is built and when it refuses to open.
+
+The wallet's own key material belongs to the native engine and never enters this
+package. What is sealed here is whatever the caller hands over: an exported
+wallet file, a backup, or any other bytes.
