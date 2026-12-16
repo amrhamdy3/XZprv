@@ -14,11 +14,6 @@ It is not a wallet. It cannot hold funds, and nothing in this project's own code
 can send a transaction anywhere real: the engine does the signing inside its own
 process, and the only chain this build ever talks to is a throwaway local one.
 
-The project's scope is Monero. An experimental Zcash path (zingo-cli behind a
-process boundary) remains in the code from earlier work; it is not part of the
-project's scope any more, and this file keeps describing it because the code is
-still in the tree.
-
 ## Boundaries this build keeps
 
 | boundary | how it is kept |
@@ -64,15 +59,6 @@ peers and the wallet RPC only knows that daemon.
   directly readable from the chain here. RingCT change has since been verified on
   the local `--regtest` chain, where the amounts are hidden and the change is
   proven by spending it after a restore; a mature public chain is still untested.
-- **The experimental Zcash path, out of scope.** The engine runs as a separate
-  process (zingo-cli, from zingolib v8.0.0) behind the same boundary as the XMR
-  adapter. What is proven is offline address derivation from public test vectors
-  (the recorded run used `--chain mainnet`), with a wrong-address
-  control that fails. Not proven: funds, chain sync, a recovered balance or a
-  recovered history with activity, or production recovery. Because zingo-cli
-  takes the seed on its command line, where another local process can read it,
-  the adapter accepts test vectors only: the seed variable must have `TEST` in
-  its name or the run is refused.
 - **Subaddresses.** The adapter enumerates the wallet's addresses and compares
   the balance behind each one, not just the primary; what it still does not
   compare is anything the engine does not report, and a created-but-unused
