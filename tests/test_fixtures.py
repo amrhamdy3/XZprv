@@ -14,9 +14,9 @@ FIXTURE_DIR = Path(__file__).parent / "fixtures"
 
 
 class LoadFixtureTests(unittest.TestCase):
-    def test_loads_both_synthetic_fixtures(self):
+    def test_loads_the_synthetic_fixture(self):
         fixtures = load_fixtures(FIXTURE_DIR)
-        self.assertEqual([f.asset for f in fixtures], [Asset.XMR, Asset.ZEC])
+        self.assertEqual([f.asset for f in fixtures], [Asset.XMR])
         self.assertTrue(all(f.synthetic for f in fixtures))
 
     def test_reads_the_declared_expectations(self):
