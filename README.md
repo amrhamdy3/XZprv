@@ -16,6 +16,8 @@ wallet, it holds no funds, and it cannot send anything to a public network.
 
 Read [docs/security-model.md](docs/security-model.md) before anything else. It
 states what is proven, what is not, and the boundaries the code keeps.
+[docs/scope-and-roadmap.md](docs/scope-and-roadmap.md) records what this project
+is and is not trying to become, and what was considered and dropped.
 
 ## Quickstart
 
