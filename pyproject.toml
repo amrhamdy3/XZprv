@@ -24,4 +24,4 @@ xzprv = "xzprv.cli:main"
 xzprv-acceptance = "xzprv.acceptance:main"
 
 [tool.setuptools]
-packages = ["xzprv", "xzprv.backup", "xzprv.engines", "xzprv.live", "xzprv.ui"]
+packages = ["xzprv", "xzprv.backup", "xzprv.crypto", "xzprv.engines", "xzprv.live", "xzprv.ui"]
