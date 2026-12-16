@@ -4,7 +4,7 @@
 """Core data models shared by the application layer and wallet engines.
 
 Amounts are always integer atomic units exactly as an engine reports them:
-piconero for XMR (1 XMR = 10**12) and zatoshi for ZEC (1 ZEC = 10**8).
+piconero for XMR (1 XMR = 10**12).
 This layer never uses floating point for amounts.
 """
 
@@ -20,11 +20,10 @@ class ModelError(ValueError):
 
 class Asset(str, Enum):
     XMR = "XMR"
-    ZEC = "ZEC"
 
     @property
     def atomic_unit(self) -> str:
-        return "piconero" if self is Asset.XMR else "zatoshi"
+        return "piconero"
 
 
 class EngineKind(str, Enum):
@@ -49,9 +48,9 @@ class Balance:
     """Balance split as the acceptance harness compares it.
 
     Engines map their own fields onto this: monero-wallet-rpc balance plus
-    unlocked_balance map to total and spendable; a ZEC engine sums its pools
-    the same way. ``spendable + pending == total`` is enforced here so an
-    adapter cannot report a split that does not add up.
+    unlocked_balance map to total and spendable. ``spendable + pending ==
+    total`` is enforced here so an adapter cannot report a split that does not
+    add up.
     """
 
     total: int

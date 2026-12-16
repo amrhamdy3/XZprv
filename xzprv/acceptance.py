@@ -382,7 +382,7 @@ def format_report(reports: Sequence[EngineReport]) -> str:
     )
     lines.append(
         "a mock pass exercises the harness, the models and the reporting path; "
-        "it is not evidence that XMR or ZEC recovery works"
+        "it is not evidence that XMR recovery works"
     )
     return "\n".join(lines)
 

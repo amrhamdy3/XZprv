@@ -42,7 +42,7 @@ class CommandLineTests(unittest.TestCase):
         with redirect_stdout(buffer):
             code = main(["acceptance", "--fixtures", str(FIXTURE_DIR), "--only-mock"])
         self.assertEqual(code, 0)
-        self.assertIn("summary: mock 2 pass / 0 fail", buffer.getvalue())
+        self.assertIn("summary: mock 1 pass / 0 fail", buffer.getvalue())
 
     def test_unknown_command_is_rejected(self):
         with self.assertRaises(SystemExit):

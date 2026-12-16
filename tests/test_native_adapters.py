@@ -14,7 +14,6 @@ from pathlib import Path
 from xzprv.acceptance import UNAVAILABLE, run_acceptance
 from xzprv.engines.registry import native_engines
 from xzprv.engines.xmr_rpc import MoneroWalletRpcEngine
-from xzprv.engines.zec_native import LibrustzcashEngine
 from xzprv.errors import EngineError, EngineUnavailable
 from xzprv.fixtures import fixture_from_dict, load_fixture
 
@@ -78,24 +77,6 @@ class XmrRpcAdapterTests(unittest.TestCase):
         capabilities = MoneroWalletRpcEngine().capabilities()
         self.assertFalse(capabilities["sign"])
         self.assertFalse(capabilities["broadcast"])
-
-
-class ZecAdapterTests(unittest.TestCase):
-    def test_zec_engine_reports_no_binding(self):
-        engine = LibrustzcashEngine()
-        usable, reason = engine.available()
-        self.assertFalse(usable)
-        self.assertIn("librustzcash", reason)
-
-    def test_zec_recover_raises_rather_than_faking_data(self):
-        with self.assertRaises(EngineUnavailable):
-            LibrustzcashEngine().recover(load_fixture(FIXTURE_DIR / "zec-synthetic-0001.json"))
-
-    def test_zec_acceptance_reports_unavailable(self):
-        report = run_acceptance(
-            LibrustzcashEngine(), load_fixture(FIXTURE_DIR / "zec-synthetic-0001.json")
-        )
-        self.assertEqual(report.status, UNAVAILABLE)
 
     def test_native_engines_declare_no_signing(self):
         for engine in native_engines():

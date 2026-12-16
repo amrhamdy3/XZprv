@@ -11,11 +11,9 @@ than returning placeholder data.
 from .base import WalletEngine
 from .mock import MockRecoveryEngine
 from .xmr_rpc import MoneroWalletRpcEngine
-from .zec_native import LibrustzcashEngine
 
 __all__ = [
     "WalletEngine",
     "MockRecoveryEngine",
     "MoneroWalletRpcEngine",
-    "LibrustzcashEngine",
 ]

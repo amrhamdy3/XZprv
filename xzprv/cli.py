@@ -3,7 +3,7 @@
 
 """The command line for XZprv.
 
-One entry point, three jobs, each of which is also importable:
+One entry point, and every command below is also importable:
 
 * ``checks``     list the named acceptance checks and what each one proves;
 * ``acceptance`` run the recovery acceptance harness over every known engine;
@@ -45,7 +45,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="xzprv",
         description=(
             "XZprv test prototype: a recovery acceptance harness for a self-custody "
-            "XMR/ZEC wallet. Test-only. No real funds, no mainnet, no signing."
+            "XMR wallet. Test-only. No real funds, no mainnet, no signing."
         ),
     )
     parser.add_argument(
@@ -125,26 +125,6 @@ def build_parser() -> argparse.ArgumentParser:
     exp.add_argument("--receipts", type=int, default=0, help="how many payments the exported address has")
     exp.add_argument("--view-key", dest="view_key_scope", default=None, help="'full' or 'scoped'")
     exp.add_argument("--json", action="store_true", help="emit JSON")
-
-    zec = subparsers.add_parser(
-        "zec",
-        help="read a ZEC balance and history from an indexer, with no display",
-    )
-    zec_sub = zec.add_subparsers(dest="zec_command")
-    for name, blurb in (
-        ("balance", "sync against the indexer and print the per-pool balance block"),
-        ("history", "sync and print the wallet history, or say why it cannot be read"),
-    ):
-        sub = zec_sub.add_parser(name, help=blurb)
-        sub.add_argument("--server", default=None, help="lightwalletd indexer URL (or XZPRV_ZEC_INDEXER)")
-        sub.add_argument("--chain", default=None, help="chain name, test or main (default: test, or XZPRV_ZEC_CHAIN)")
-        sub.add_argument("--birthday", type=int, default=0, help="block height to start the scan from")
-        sub.add_argument("--data-dir", default=None, help="where the wallet data is kept (default: a temporary directory)")
-        sub.add_argument("--seed-env", default="XZPRV_ZEC_TEST_SEED", help="environment variable holding the seed")
-        sub.add_argument("--seed-file", default=None, help="file holding the seed")
-        sub.add_argument("--zingo-bin", default=None, help="path to zingo-cli (default: XZPRV_ZINGO_BIN or PATH)")
-        sub.add_argument("--timeout", type=float, default=900.0, help="seconds to allow the sync")
-        sub.add_argument("--json", action="store_true", help="emit JSON")
 
     support = subparsers.add_parser(
         "support",
@@ -273,13 +253,6 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(f"[{item['severity']}] {item['kind']}: {item['message']}")
             print(f"\n{summary['warnings']} warning(s)")
         return 0
-
-    if args.command == "zec":
-        from . import zec_cli
-
-        if getattr(args, "zec_command", None) is None:
-            parser.error("zec needs a command: balance or history")
-        return zec_cli.run(args)
 
     if args.command == "support":
         from . import support as support_panel

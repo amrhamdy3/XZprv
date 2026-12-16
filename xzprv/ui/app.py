@@ -33,9 +33,8 @@ from ..acceptance import format_report, run_acceptance  # noqa: E402
 from .. import support  # noqa: E402
 from ..exposure import console_lines
 from ..engines.mock import MockRecoveryEngine  # noqa: E402
-from ..engines.registry import all_engines, native_engines  # noqa: E402
+from ..engines.registry import all_engines  # noqa: E402
 from ..engines.xmr_rpc import MoneroWalletRpcEngine  # noqa: E402
-from ..engines.zec_native import LibrustzcashEngine  # noqa: E402
 from ..fixtures import load_fixture  # noqa: E402
 from ..models import Asset  # noqa: E402
 
@@ -43,7 +42,6 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 FIXTURE_DIR = REPO_ROOT / "tests" / "fixtures"
 FIXTURES = {
     Asset.XMR: FIXTURE_DIR / "xmr-synthetic-0001.json",
-    Asset.ZEC: FIXTURE_DIR / "zec-synthetic-0001.json",
 }
 
 WARNING = (
@@ -70,22 +68,11 @@ class TestConsole(Gtk.Window):
         banner.get_style_context().add_class("warning")
         outer.pack_start(banner, False, False, 0)
 
-        # -- asset choice ---------------------------------------------------
+        # -- asset ----------------------------------------------------------
+        # One asset. There used to be a second button; the project serves
+        # Monero only, so this line states what the run below will check.
         asset_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-        self.btn_xmr = Gtk.ToggleButton(label="Monero (XMR)")
-        self.btn_zec = Gtk.ToggleButton(label="Zcash (ZEC)")
-        # Toggle buttons rather than radio buttons: the pressed state is drawn
-        # across the whole button, so the chosen asset is as obvious in a
-        # screenshot as it is on screen.
-        linked = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
-        linked.get_style_context().add_class("linked")
-        linked.pack_start(self.btn_xmr, False, False, 0)
-        linked.pack_start(self.btn_zec, False, False, 0)
-        self.btn_xmr.set_active(True)
-        self.btn_xmr.connect("toggled", self._on_asset_toggled, self.btn_zec)
-        self.btn_zec.connect("toggled", self._on_asset_toggled, self.btn_xmr)
-        asset_box.pack_start(Gtk.Label(label="Asset:"), False, False, 0)
-        asset_box.pack_start(linked, False, False, 0)
+        asset_box.pack_start(Gtk.Label(label="Asset: Monero (XMR)"), False, False, 0)
         outer.pack_start(asset_box, False, False, 0)
 
         # -- actions --------------------------------------------------------
@@ -152,9 +139,7 @@ class TestConsole(Gtk.Window):
         footer = Gtk.Label(
             label=(
                 "Not a wallet. No seed, key or password field exists here, and nothing on this "
-                "screen can send or sign. XMR recovery is proven on a throwaway local chain; ZEC "
-                "address derivation is proven through zingo-cli as a separate process, and ZEC "
-                "balances and history are not, because they need an indexer."
+                "screen can send or sign. XMR recovery is proven on a throwaway local chain."
             )
         )
         footer.set_line_wrap(True)
@@ -235,20 +220,6 @@ class TestConsole(Gtk.Window):
             dialog.destroy()
 
     # -- helpers -----------------------------------------------------------
-    def _on_asset_toggled(self, button, other) -> None:
-        # Keep exactly one asset selected.
-        if button.get_active() and other.get_active():
-            other.set_active(False)
-
-    def set_asset(self, asset: Asset) -> None:
-        self.btn_xmr.set_active(asset is Asset.XMR)
-        self.btn_zec.set_active(asset is Asset.ZEC)
-        self.btn_xmr.queue_draw()
-        self.btn_zec.queue_draw()
-
-    def selected_asset(self) -> Asset:
-        return Asset.ZEC if self.btn_zec.get_active() else Asset.XMR
-
     def write(self, text: str) -> None:
         self.view.get_buffer().set_text(text)
 
@@ -269,12 +240,9 @@ class TestConsole(Gtk.Window):
         fixture = load_fixture(FIXTURES[asset])
         chunks: list[str] = []
 
-        if asset is Asset.XMR:
-            native = MoneroWalletRpcEngine(timeout=5.0)
-        else:
-            native = LibrustzcashEngine()
+        native = MoneroWalletRpcEngine(timeout=5.0)
 
-        if live and asset is Asset.XMR:
+        if live:
             chunks.append("LOCAL TESTNET CHECK (real engine, throwaway local chain)")
             binary = os.environ.get("XZPRV_MONERO_BIN", "")
             if not binary:
@@ -321,17 +289,6 @@ class TestConsole(Gtk.Window):
             chunks.append("NATIVE ENGINE")
             chunks.append(format_report([native_report]).rstrip())
             chunks.append("")
-            if asset is Asset.ZEC:
-                names = ", ".join(
-                    engine.engine_id for engine in native_engines() if engine.asset is Asset.ZEC
-                )
-                chunks.append(
-                    f"ZEC engines known to this build: {names}. The chosen route runs zingo-cli as a "
-                    "separate process; address derivation is proven against the real binary, balances "
-                    "and history are not, because they need an indexer. No signing, no broadcasting, "
-                    "no mainnet, test-only."
-                )
-            chunks.append("")
 
         mock = MockRecoveryEngine(asset)
         mock_report = run_acceptance(mock, fixture)
@@ -345,7 +302,7 @@ class TestConsole(Gtk.Window):
     def on_run_clicked(self, _button) -> None:
         if self.busy:
             return
-        asset = self.selected_asset()
+        asset = Asset.XMR
         live = self.live_check.get_active() and self.live_check.get_sensitive()
         self.busy = True
         self.run_button.set_sensitive(False)
@@ -368,7 +325,6 @@ class TestConsole(Gtk.Window):
         return False
 
     def _run_sync(self, asset: Asset, live: bool) -> None:
-        self.set_asset(asset)
         self.write(self._collect(asset, live))
         self.view.get_buffer().place_cursor(self.view.get_buffer().get_start_iter())
         self.refresh_status()
@@ -404,7 +360,6 @@ class TestConsole(Gtk.Window):
             # Only the slow state, and in the worker thread the button uses, so the
             # window keeps drawing while the throwaway chain is mined and spent.
             if step == 0 and os.environ.get("XZPRV_MONERO_BIN"):
-                self.set_asset(Asset.XMR)
                 self.live_check.set_active(True)
                 self.on_run_clicked()
                 GLib.timeout_add(1000, self._auto_step, 1)
@@ -412,7 +367,7 @@ class TestConsole(Gtk.Window):
             if self.busy:
                 GLib.timeout_add(1000, self._auto_step, step)
                 return False
-            self.announce("4-xmr-local-testnet")
+            self.announce("3-xmr-local-testnet")
             Gtk.main_quit()
             return False
         if step == 0:
@@ -420,13 +375,10 @@ class TestConsole(Gtk.Window):
             self._run_sync(Asset.XMR, live=False)
             self.announce("2-xmr-check")
         elif step == 1:
-            self._run_sync(Asset.ZEC, live=False)
-            self.announce("3-zec-check")
-        elif step == 2:
             if os.environ.get("XZPRV_MONERO_BIN"):
                 self._run_sync(Asset.XMR, live=True)
-                self.announce("4-xmr-local-testnet")
-        elif step == 3:
+                self.announce("3-xmr-local-testnet")
+        elif step == 2:
             Gtk.main_quit()
             return False
         GLib.timeout_add(400, self._auto_step, step + 1)

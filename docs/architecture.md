@@ -37,20 +37,11 @@ in a recovery path is how a broken restore looks successful.
 
 | engine | asset | kind | state |
 | --- | --- | --- | --- |
-| `mock://xmr`, `mock://zec` | both | MOCK | available, replays synthetic fixtures only |
+| `mock://xmr` | XMR | MOCK | available, replays the synthetic fixture only |
 | `monero-wallet-rpc` | XMR | NATIVE | restore, scan, read balances and history, clean up; refuses non-loopback hosts |
-| `zingo-cli` (process) | ZEC | NATIVE | experimental, out of scope: runs the ZEC engine as a child process; offline address derivation, verified against the real binary |
-| `librustzcash` (stub) | ZEC | NATIVE | experimental, out of scope: reports unavailable with a reason, never fakes data; listed so the alternative stays visible |
-| `librustzcash` | ZEC | NATIVE | experimental, out of scope: unavailable, no verified Python binding and no Python ZEC engine was found |
-
-Zcash is not part of the project's scope. The ZEC adapters stay in the tree as an
-experimental path from earlier work; the asset a build is expected to support is
-Monero.
 
 Version pin from the brief, to re-verify before implementation: Monero v0.18.5.5
-(official wallet RPC, BSD-3). The brief's Zcash pins (`zcash_client_backend`
-0.25.0, `zcash_client_sqlite` 0.23.0, Zallet v0.1.0-beta.4, Zaino) are kept only
-as a record: Zcash is out of scope and none of them is a plan.
+(official wallet RPC, BSD-3).
 
 ## Storage
 
@@ -76,9 +67,7 @@ choices are configured separately and are described separately in the UI.
 
 Linux first (this milestone runs there), Windows after. Mobile is in the plan but
 the engine bridges and app packaging for Android and iOS are candidates that need
-testing, not proven support. The engine choice for the experimental Zcash path was
-settled in favour of a separate engine process, because it decides what a mobile
-build would even wrap:
-a child process can be shipped and sandboxed, a Rust library bound into Python
-cannot be swapped without rebuilding everything. That path is out of scope now,
-so the choice is a record rather than a plan.
+testing, not proven support. The engine is reached through a process boundary
+rather than a library bound into Python, because a child process can be shipped
+and sandboxed where a bound library cannot be swapped without rebuilding
+everything.

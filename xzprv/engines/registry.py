@@ -9,23 +9,14 @@ from ..models import Asset
 from .base import WalletEngine
 from .mock import MockRecoveryEngine
 from .xmr_rpc import MoneroWalletRpcEngine
-from .zec_native import LibrustzcashEngine
-from .zec_process import ZecProcessEngine
 
 
 def native_engines() -> list[WalletEngine]:
-    return [
-        MoneroWalletRpcEngine(),
-        # The chosen ZEC route: the engine runs as a separate process. The
-        # librustzcash adapter stays listed so the alternative is visible, and
-        # reports itself unavailable rather than pretending.
-        ZecProcessEngine(),
-        LibrustzcashEngine(),
-    ]
+    return [MoneroWalletRpcEngine()]
 
 
 def mock_engines() -> list[WalletEngine]:
-    return [MockRecoveryEngine(Asset.XMR), MockRecoveryEngine(Asset.ZEC)]
+    return [MockRecoveryEngine(Asset.XMR)]
 
 
 def all_engines() -> list[WalletEngine]:

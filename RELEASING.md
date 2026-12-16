@@ -44,17 +44,15 @@ python3 -m xzprv acceptance
 ```
 
 The install needs Python 3.10 or newer and nothing else. The acceptance command
-exits 0 with the native engines reporting unavailable unless a Monero binary is
-configured (and, for the experimental Zcash path that is out of scope, a ZEC
-engine); that is the expected result on a machine with neither, and it is what CI
-checks.
+exits 0 with the native engine reporting unavailable unless a Monero binary is
+configured; that is the expected result on a machine without one, and it is what
+CI checks.
 
 ## What a release does not mean
 
 - It is not a wallet. There is no signing, no broadcasting, no mainnet and no
   real funds anywhere in it.
-- It is not audited. The experimental Zcash path is out of scope and proven for
-  offline address derivation only, with public test vectors.
+- It is not audited.
 - It carries no support promise and no compatibility promise.
 
 If you are looking for software to hold coins, this is the wrong artifact and

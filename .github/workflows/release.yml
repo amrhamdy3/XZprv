@@ -50,22 +50,22 @@ jobs:
           - name: linux-x86_64
             os: ubuntu-22.04
             asset: xzprv-linux-x86_64
-            makers: linux
+            platform: linux
             archive: tar.gz
           - name: windows-x64
             os: windows-2022
             asset: xzprv-windows-x64
-            makers: windows
+            platform: windows
             archive: zip
           - name: macos-arm64
             os: macos-15
             asset: xzprv-macos-arm64
-            makers: macos
+            platform: macos
             archive: tar.gz
           - name: macos-x86_64
             os: macos-15-intel
             asset: xzprv-macos-x86_64
-            makers: macos
+            platform: macos
             archive: tar.gz
     steps:
       - uses: actions/checkout@v4
@@ -106,39 +106,10 @@ jobs:
           out="$("$BIN")"
           echo "$out"
           echo "$out" | grep -q "build commit ${GITHUB_SHA:0:7}"
-          echo "$out" | grep -q "summary: mock 2 pass / 0 fail"
+          echo "$out" | grep -q "summary: mock 1 pass / 0 fail"
           echo "$out" | grep -q "unavailable"
           "$BIN" checks | grep -q "19 named checks"
           echo "smoke test passed on ${{ matrix.name }}"
-
-      - name: Install cargo-make and build zingo-cli with the mixnet proxy
-        shell: bash
-        continue-on-error: true
-        run: |
-          set -euo pipefail
-          case "${{ matrix.makers }}" in
-            linux) url=https://github.com/sagiegurari/cargo-make/releases/download/0.37.24/cargo-make-v0.37.24-x86_64-unknown-linux-musl.zip ;;
-            macos) url=https://github.com/sagiegurari/cargo-make/releases/download/0.37.24/cargo-make-v0.37.24-x86_64-apple-darwin.zip ;;
-            windows) url=https://github.com/sagiegurari/cargo-make/releases/download/0.37.24/cargo-make-v0.37.24-x86_64-pc-windows-msvc.zip ;;
-          esac
-          curl -fsSLo makers.zip "$url"
-          mkdir -p "$HOME/makers"
-          if [ "${{ matrix.makers }}" = "windows" ]; then
-            makers_dest="$(cygpath -w "$HOME/makers")"
-            powershell -NoProfile -Command "Expand-Archive -Force makers.zip '$makers_dest'"
-          else
-            unzip -o -q makers.zip -d "$HOME/makers"
-          fi
-          makers_bin="$(find "$HOME/makers" -type f \( -name 'makers' -o -name 'makers.exe' \) | head -1)"
-          chmod +x "$makers_bin" || true
-          git clone --depth 1 --branch zingolib_v8.0.0 https://github.com/zingolabs/zingolib
-          cd zingolib
-          "$makers_bin" run-cli --build-only
-          if [ "${{ matrix.makers }}" = "windows" ]; then
-            ls -l target/release/zingo-cli.exe target/release/nym-proxy.exe
-          else
-            ls -l target/release/zingo-cli target/release/nym-proxy
-          fi
 
       - name: Assemble the archive for this OS
         shell: bash
@@ -146,36 +117,21 @@ jobs:
           set -euo pipefail
           stage="assets/${{ matrix.asset }}"
           mkdir -p "$stage"
-          if [ "${{ matrix.makers }}" = "windows" ]; then
+          if [ "${{ matrix.platform }}" = "windows" ]; then
             cp dist/xzprv.exe "$stage/xzprv.exe"
+            if [ ! -s "$stage/xzprv.exe" ]; then
+              echo "Windows package is missing xzprv.exe; refusing to publish this release" >&2
+              exit 1
+            fi
           else
             cp dist/xzprv "$stage/xzprv"
+            if [ ! -s "$stage/xzprv" ]; then
+              echo "the package is missing the xzprv binary; refusing to publish this release" >&2
+              exit 1
+            fi
           fi
-          if [ -f zingolib/target/release/zingo-cli.exe ]; then
-            cp zingolib/target/release/zingo-cli.exe "$stage/"
-            cp zingolib/target/release/nym-proxy.exe "$stage/" || true
-          elif [ -f zingolib/target/release/zingo-cli ]; then
-            cp zingolib/target/release/zingo-cli "$stage/"
-            cp zingolib/target/release/nym-proxy "$stage/" || true
-          fi
-          if [ "${{ matrix.makers }}" = "windows" ]; then
-            for required in xzprv.exe zingo-cli.exe nym-proxy.exe; do
-              if [ ! -s "$stage/$required" ]; then
-                echo "Windows package is missing $required; refusing to publish this release" >&2
-                exit 1
-              fi
-            done
-          fi
-          if [ -f "$stage/nym-proxy" ] || [ -f "$stage/nym-proxy.exe" ]; then
-            echo "This archive includes zingo-cli and nym-proxy. ZEC sync requires a testnet indexer and a public test seed or a saved test wallet." > "$stage/README.txt"
-            echo "the three files belong together in one directory; do not move nym-proxy away from zingo-cli" >> "$stage/README.txt"
-          elif [ -f "$stage/zingo-cli" ] || [ -f "$stage/zingo-cli.exe" ]; then
-            echo "this archive carries xzprv and zingo-cli but no nym-proxy: ZEC address derivation works offline, and a connected session cannot start without the proxy" > "$stage/README.txt"
-            echo "keep zingo-cli beside xzprv; without nym-proxy beside it, zingo-cli refuses a connected session" >> "$stage/README.txt"
-          else
-            echo "this archive carries xzprv only: no zingo-cli and no nym-proxy, so ZEC is unavailable from it" > "$stage/README.txt"
-            echo "The acceptance harness does not require either file. Native XMR recovery requires the Monero binaries separately." >> "$stage/README.txt"
-          fi
+          echo "This archive carries the xzprv executable only." > "$stage/README.txt"
+          echo "The acceptance harness needs nothing else. Native XMR recovery requires the official Monero binaries separately, and this build never bundles them." >> "$stage/README.txt"
           mkdir -p out
           if [ "${{ matrix.archive }}" = "zip" ]; then
             # Windows images have PowerShell but not zip(1).

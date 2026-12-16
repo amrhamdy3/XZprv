@@ -23,10 +23,7 @@ class ConsoleWiringTests(unittest.TestCase):
 
     def test_no_status_line_is_hardcoded(self) -> None:
         for phrase in (
-            "ZEC has no engine integrated yet",
-            "librustzcash):",
             "needs a decision",
-            "no ZEC engine",
             "not integrated - ",
         ):
             self.assertNotIn(phrase, SOURCE, f"hardcoded console text: {phrase}")
