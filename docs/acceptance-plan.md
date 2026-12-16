@@ -16,9 +16,9 @@ not a partial pass.
 
 ## Stage 0: synthetic, offline (this milestone)
 
-- Two synthetic fixtures, XMR and ZEC, with `SYNTH-` placeholder addresses that
-  are not valid mainnet addresses.
-- A mock engine replays them; the harness proves it can tell a correct snapshot
+- One synthetic fixture, XMR, with `SYNTH-` placeholder addresses that are not
+  valid mainnet addresses.
+- A mock engine replays it; the harness proves it can tell a correct snapshot
   from a damaged one. The test suite damages one thing at a time (dropped change
   row, wrong address, off-by-one balance, truncated history, mock data claiming
   to be real) and asserts the harness fails on the right check.
@@ -62,20 +62,7 @@ A stagenet run with a published test wallet remains a valid later stage, once
 the scope allows a public network; it would need the fixture's `provenance` to
 carry the citation and retrieval date.
 
-## Stage 2: ZEC engine decision (retired: Zcash is out of scope)
-
-Zcash is no longer part of the project's scope. This stage is kept as a record of
-the decision that was made before it was dropped; nothing below is a plan.
-
-- The ZEC route is decided: run the engine as a separate process (zingo-cli),
-  not FFI into librustzcash. The address check is verified against the real
-  binary; balances and history are not, because they need an indexer. The
-  original note read: the brief found no verified Python binding, so
-  this is a decision, not a download.
-- Then run the same six checks on Zcash testnet with a public test fixture. (Not
-  pursued: out of scope.)
-
-## Stage 3: packaging and platform
+## Stage 2: packaging and platform
 
 - Linux packaging first, Windows next. Android and iOS last, and only after the
   engine bridges are tested rather than assumed.
