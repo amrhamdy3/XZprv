@@ -261,8 +261,11 @@ class TestConsole(Gtk.Window):
                         result["chain_total_piconero"],
                     )
                 )
+                # The live run reports the chain-derived expectation as a
+                # block; chain_spendable_piconero was the older flat key and
+                # no longer exists, so read the value where it lives now.
                 chunks.append("  expected spendable from the chain: {} piconero".format(
-                    result["chain_spendable_piconero"]))
+                    result["expected"]["spendable_piconero"]))
                 spend = result.get("spend") or {}
                 if spend:
                     chunks.append(
@@ -361,7 +364,9 @@ class TestConsole(Gtk.Window):
             # window keeps drawing while the throwaway chain is mined and spent.
             if step == 0 and os.environ.get("XZPRV_MONERO_BIN"):
                 self.live_check.set_active(True)
-                self.on_run_clicked()
+                # The handler is a Gtk button callback: the button it takes is
+                # unused, but it still has to be passed.
+                self.on_run_clicked(None)
                 GLib.timeout_add(1000, self._auto_step, 1)
                 return False
             if self.busy:
