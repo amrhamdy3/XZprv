@@ -43,6 +43,35 @@ in a recovery path is how a broken restore looks successful.
 Version pin from the brief, to re-verify before implementation: Monero v0.18.5.5
 (official wallet RPC, BSD-3).
 
+## The signature-scheme seam
+
+`xzprv/crypto` is where a signing scheme plugs in. It holds no cryptography: the
+interface (`SignatureScheme`), the registry, and the refusal. That placement is
+the point of the split above - this layer never signs, so what it can own is the
+statement of which scheme a network actually verifies.
+
+| scheme | status | accepted by |
+| --- | --- | --- |
+| Ed25519 | `accepted-by-network` | Monero mainnet |
+| ML-DSA-65 (FIPS 204) | `research-only` | nothing |
+| SPHINCS+ | `research-only` | nothing |
+
+`require("ml-dsa-65", Asset.XMR)` raises `SchemeUnavailable` with the reason and
+the source, so no caller can describe a spend the chain would reject and call it
+a feature. `python3 -m xzprv scheme` prints the same four lines, and
+`tests/test_crypto_seam.py` holds every research entry to an empty network list
+and the console to naming no scheme at all. The package addresses nothing but
+loopback, so the source is carried without its scheme prefix, as
+`xzprv/support.py` does.
+
+A post-quantum signature is not a wallet feature waiting on a flag. It needs
+consensus rules that verify it, an address format that carries the new keys, and
+a migration path for wallets that already hold coins - and the third one is not
+something a wallet can do alone. All of it is research in
+monero-project/research-lab issue 167, which has no dates. The seam is where the
+wallet half of that change would land, and it is the only place in the package
+that names a scheme.
+
 ## Storage
 
 - Non-secret app preferences (language, chosen node, display options) may live in
