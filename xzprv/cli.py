@@ -15,6 +15,8 @@ One entry point, three jobs, each of which is also importable:
                  it;
 * ``support``    show the Monero project's General Fund address, with a QR code,
                  for anyone who wants to support Monero research; display only;
+* ``scheme``     show which signature scheme Monero mainnet accepts today, and
+                 why a post-quantum one is refused (``xzprv/crypto``);
 * ``backup``     seal a backup or a wallet file to a hybrid key (X25519 with
                  ML-KEM-768), and open one again; needs the optional extra;
 * ``ui``         open the test console.
@@ -157,6 +159,11 @@ def build_parser() -> argparse.ArgumentParser:
     support.add_argument("--scale", type=int, default=8, help="pixels per module in the PNG (default 8)")
     support.add_argument("--json", action="store_true", help="emit JSON")
 
+    scheme = subparsers.add_parser(
+        "scheme",
+        help="show which signature scheme Monero mainnet accepts, and why a post-quantum one is refused",
+    )
+    scheme.add_argument("--json", action="store_true", help="emit JSON")
     backup = subparsers.add_parser(
         "backup",
         help="seal a backup or a wallet file to a hybrid key, and open it again",
@@ -306,6 +313,25 @@ def main(argv: Sequence[str] | None = None) -> int:
             forwarded.append("--json")
         return support_panel.main(forwarded)
 
+    if args.command == "scheme":
+        from . import crypto
+
+        if args.json:
+            import json
+
+            print(
+                json.dumps(
+                    {
+                        "schemes": [item.as_dict() for item in crypto.all_schemes()],
+                        "plug_in_point": crypto.plug_in_point(),
+                    },
+                    indent=2,
+                )
+            )
+            return 0
+        for line in crypto.describe():
+            print(line)
+        return 0
     if args.command == "backup":
         from .backup import cli as backup_cli
 
