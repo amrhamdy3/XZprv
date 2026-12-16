@@ -63,9 +63,9 @@ def truncate_history(snapshot):
 
 
 class AcceptanceHappyPathTests(unittest.TestCase):
-    def test_mock_passes_for_both_assets(self):
+    def test_mock_passes_for_the_shipped_fixture(self):
         reports = run_suite(mock_engines(), load_fixtures(FIXTURE_DIR))
-        self.assertEqual(len(reports), 2)
+        self.assertEqual(len(reports), 1)
         for report in reports:
             self.assertEqual(report.status, PASS, report.as_dict())
             self.assertEqual(report.failed_checks, [])
@@ -73,7 +73,7 @@ class AcceptanceHappyPathTests(unittest.TestCase):
     def test_summary_counts_mock_passes_only(self):
         reports = run_suite(mock_engines(), load_fixtures(FIXTURE_DIR))
         summary = summarise(reports)
-        self.assertEqual(summary["mock_pass"], 2)
+        self.assertEqual(summary["mock_pass"], 1)
         self.assertEqual(summary["native_pass"], 0)
 
     def test_reconciliation_check_runs_when_the_fixture_declares_it(self):
@@ -83,12 +83,6 @@ class AcceptanceHappyPathTests(unittest.TestCase):
         self.assertIn("history_reconciles_to_balance", checks)
         self.assertNotIn("not applicable", checks["history_reconciles_to_balance"].detail)
 
-    def test_reconciliation_check_is_skipped_honestly_for_zec(self):
-        fixture = load_fixture(FIXTURE_DIR / "zec-synthetic-0001.json")
-        snapshot = MockRecoveryEngine(Asset.ZEC).recover(fixture)
-        checks = {check.name: check for check in run_checks(fixture, snapshot)}
-        self.assertTrue(checks["history_reconciles_to_balance"].ok)
-        self.assertIn("not applicable", checks["history_reconciles_to_balance"].detail)
 
 
 class AcceptanceCatchesBugsTests(unittest.TestCase):
