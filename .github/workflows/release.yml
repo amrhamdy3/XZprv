@@ -134,18 +134,23 @@ jobs:
           git clone --depth 1 --branch zingolib_v8.0.0 https://github.com/zingolabs/zingolib
           cd zingolib
           "$makers_bin" run-cli --build-only
-          ls -l target/release/zingo-cli target/release/nym-proxy*
+          if [ "${{ matrix.makers }}" = "windows" ]; then
+            ls -l target/release/zingo-cli.exe target/release/nym-proxy.exe
+          else
+            ls -l target/release/zingo-cli target/release/nym-proxy
+          fi
 
       - name: Assemble the archive for this OS
         shell: bash
         run: |
           set -euo pipefail
-          BIN="dist/xzprv"
-          if [ -f "$BIN.exe" ]; then BIN="$BIN.exe"; fi
           stage="assets/${{ matrix.asset }}"
           mkdir -p "$stage"
-          cp "$BIN" "$stage/xzprv"
-          if [ -f "$BIN.exe" ]; then mv "$stage/xzprv" "$stage/xzprv.exe"; fi
+          if [ "${{ matrix.makers }}" = "windows" ]; then
+            cp dist/xzprv.exe "$stage/xzprv.exe"
+          else
+            cp dist/xzprv "$stage/xzprv"
+          fi
           if [ -f zingolib/target/release/zingo-cli.exe ]; then
             cp zingolib/target/release/zingo-cli.exe "$stage/"
             cp zingolib/target/release/nym-proxy.exe "$stage/" || true
@@ -153,15 +158,23 @@ jobs:
             cp zingolib/target/release/zingo-cli "$stage/"
             cp zingolib/target/release/nym-proxy "$stage/" || true
           fi
+          if [ "${{ matrix.makers }}" = "windows" ]; then
+            for required in xzprv.exe zingo-cli.exe nym-proxy.exe; do
+              if [ ! -s "$stage/$required" ]; then
+                echo "Windows package is missing $required; refusing to publish this release" >&2
+                exit 1
+              fi
+            done
+          fi
           if [ -f "$stage/nym-proxy" ] || [ -f "$stage/nym-proxy.exe" ]; then
-            echo "this archive carries zingo-cli and nym-proxy, so ZEC sync works out of the box" > "$stage/README.txt"
+            echo "This archive includes zingo-cli and nym-proxy. ZEC sync requires a testnet indexer and a public test seed or a saved test wallet." > "$stage/README.txt"
             echo "the three files belong together in one directory; do not move nym-proxy away from zingo-cli" >> "$stage/README.txt"
           elif [ -f "$stage/zingo-cli" ] || [ -f "$stage/zingo-cli.exe" ]; then
             echo "this archive carries xzprv and zingo-cli but no nym-proxy: ZEC address derivation works offline, and a connected session cannot start without the proxy" > "$stage/README.txt"
             echo "keep zingo-cli beside xzprv; without nym-proxy beside it, zingo-cli refuses a connected session" >> "$stage/README.txt"
           else
             echo "this archive carries xzprv only: no zingo-cli and no nym-proxy, so ZEC is unavailable from it" > "$stage/README.txt"
-            echo "XMR recovery and the acceptance harness need neither file" >> "$stage/README.txt"
+            echo "The acceptance harness does not require either file. Native XMR recovery requires the Monero binaries separately." >> "$stage/README.txt"
           fi
           mkdir -p out
           if [ "${{ matrix.archive }}" = "zip" ]; then

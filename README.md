@@ -1,7 +1,14 @@
 # XZprv
 
-XZprv is a self-custody wallet project for Monero (XMR) and Zcash (ZEC): a
-Python application layer with native wallet engines behind it.
+XZprv is a self-custody wallet project for Monero (XMR): a Python application
+layer with a native wallet engine behind it.
+
+The project's scope is Monero. An experimental Zcash path (zingo-cli behind a
+process boundary) is still in the code from earlier work, and the pages below
+still describe it accurately, but it is not part of the project's scope any
+more: nothing here promises Zcash support and the roadmap does not include it.
+
+Project page: <https://xzprv.pages.dev/>
 
 This repository is the **test prototype**. It answers one question: does a
 wallet restore return what the chain actually says it should? It is not a
@@ -9,6 +16,8 @@ wallet, it holds no funds, and it cannot send anything to a public network.
 
 Read [docs/security-model.md](docs/security-model.md) before anything else. It
 states what is proven, what is not, and the boundaries the code keeps.
+[docs/scope-and-roadmap.md](docs/scope-and-roadmap.md) records what this project
+is and is not trying to become, and what was considered and dropped.
 
 ## Quickstart
 
@@ -30,9 +39,10 @@ runner. The transcript is kept as the `native-xmr-transcript` artifact of the ru
 and the verdict is on its summary. Green run:
 <https://github.com/amrhamdy3/XZprv/actions/runs/49250126153>.
 
-The ZEC side runs the same way, in the job `ZEC address derivation
-(zingo-cli)`: it builds `zingo-cli` from zingolabs/zingolib at tag
-`zingolib_v8.0.0`, derives the address for a public BIP-39 English test vector,
+The experimental Zcash path, kept from earlier work and out of scope, has its
+own job, `ZEC address derivation (zingo-cli)`: it builds `zingo-cli` from
+zingolabs/zingolib at tag `zingolib_v8.0.0`, derives the address for a public
+BIP-39 English test vector,
 and then runs the ZEC engine twice, once against the address recorded in
 `evidence/zec-live-acceptance.json` (must pass) and once against the same
 address with one character changed (must fail). ZEC balances and sync are covered by a
@@ -43,21 +53,18 @@ Green run: <https://github.com/amrhamdy3/XZprv/actions/runs/49255597557>.
 
 ## Releases
 
-**v0.2.4 is the current release**:
-<https://github.com/amrhamdy3/XZprv/releases/tag/v0.2.4>. It attaches one archive
-per platform for Linux x86_64, Windows x64, macOS arm64 and macOS x86_64, plus the
-wheel, the sdist and `SHA256SUMS.txt`, and each archive is built and run on its
-own OS by the `release` workflow. The Linux and macOS archives hold `xzprv`,
-`zingo-cli` and, where it built, `nym-proxy`; the Windows archive holds `xzprv`
-alone, so ZEC is unavailable there. Run the binary with no arguments and it
-prints its version and the commit it was built from, says which engines it can
-reach, and runs the checks that need nothing external. Its notes carry the
-measured counts and the SHA256 of both source archives, and the counts were
-re-measured inside the tagged archive rather than in a working tree. `main` moves
-ahead of the last tag, so `QUICKSTART.md` pins the tag it was verified against.
+**v0.2.5 is the current release**: <https://github.com/amrhamdy3/XZprv/releases/tag/v0.2.5>. It includes four desktop archives,
+a Python wheel, a source distribution and `SHA256SUMS.txt`. Each desktop executable
+was run on its target OS in the [release workflow](https://github.com/amrhamdy3/XZprv/actions/runs/49505865510).
+The Windows x64, Linux x86_64 and macOS arm64 archives include `zingo-cli` and `nym-proxy`. The Intel macOS archive includes neither, so the experimental Zcash path is unavailable from that archive as shipped.
+See `QUICKSTART.md` for how to point `xzprv` at the engine. Bundling the files does
+not prove ZEC sync on every OS. Run the binary without arguments for its build
+version, engine availability and offline acceptance checks.
+
 v0.1.0 was the first tag, with 135 tests; v0.2.0 packaged the quickstart, v0.2.1
 put the fixtures inside the wheel, v0.2.2 added the prebuilt binaries, v0.2.3
-switched to per-platform archives, and v0.2.4 added the `xzprv zec` commands. It
+switched to per-platform archives, v0.2.4 added the `xzprv zec` commands, and v0.2.5 added the Windows ZEC
+executables and a packaging check that blocks an incomplete Windows release. It
 is a test-only prototype; the release does not change that.
 
 ## Published separately
@@ -81,7 +88,7 @@ same two-line header.
 | --- | --- |
 | recovery acceptance harness | working, 19 named checks, each with a stated meaning (`xzprv checks`) |
 | native XMR recovery | **proven** on a throwaway local testnet chain: address, balance, split and every history row, including a real spend |
-| native ZEC recovery | **address derivation proven, and only that**. The ZEC engine runs as a separate process (zingo-cli, built from zingolib v8.0.0) behind the same boundary as the XMR adapter. With public BIP-39 test vectors, on the mainnet chain argument (the evidence records `--chain mainnet`), it derives the address the fixture expects, and a deliberately wrong fixture fails on `primary_address_recovered` and `address_set_matches`. **Not proven**: funds, chain sync, a recovered balance or history with any activity, or production recovery |
+| experimental Zcash path (out of scope) | **kept in the code, not part of the project's scope**. The engine runs as a separate process (zingo-cli, built from zingolib v8.0.0) behind the same boundary as the XMR adapter, and what it proves is narrow: offline address derivation from public BIP-39 test vectors, on the mainnet chain argument (the evidence records `--chain mainnet`), with a deliberately wrong fixture failing on `primary_address_recovered` and `address_set_matches`. **Not proven**: funds, chain sync, a recovered balance or history with any activity, or production recovery. No Zcash support is promised and none is planned |
 | graphical console | working (GTK 3), clearly marked test-only |
 | Support Monero panel | working, display only: the Monero project's General Fund address, a QR code and a copy button. No send, no signing, no broadcast, and no funds accepted by this build |
 | signing, broadcasting, mainnet | **absent by design** |
@@ -168,8 +175,10 @@ xzprv/
     base.py          the engine boundary: keys and signing live behind it
     mock.py          synthetic engine, always labelled as mock
     xmr_rpc.py       monero-wallet-rpc adapter: restore, scan, read, clean up
-    zec_process.py   zingo-cli adapter: runs the ZEC engine as a separate process
-    zec_native.py    librustzcash adapter: reports unavailable, never fakes data
+    zec_process.py   zingo-cli adapter, experimental and out of scope: runs the
+                     ZEC engine as a separate process
+    zec_native.py    librustzcash adapter, experimental and out of scope: reports
+                     unavailable, never fakes data
   exposure.py        disclosure warnings: address reuse, address export, view keys
   live/xmr_testnet.py  throwaway local chain: mine, spend, read chain facts
   live/xmr_ringct.py   the same chain with RingCT on: hidden amounts
@@ -182,8 +191,8 @@ tests/               the harness's own failure modes, the security boundaries, a
 
 ## Test vectors only, never a real wallet seed
 
-The ZEC adapter runs `zingo-cli`, and `zingo-cli` accepts the seed as a
-command-line argument. While that command runs, the seed is visible in the
+The experimental Zcash adapter runs `zingo-cli`, and `zingo-cli` accepts the seed
+as a command-line argument. While that command runs, the seed is visible in the
 process list to any other process on the machine. That is a weakness of this
 route, not of the test.
 
@@ -209,19 +218,21 @@ fee and its change, and the 60-block lock rule.
 ## What a passing run does not mean
 
 A mock pass exercises the models, the harness and the reporting path. It is not
-evidence that XMR or ZEC recovery works. A native XMR pass is evidence for the
+evidence that XMR recovery works. A native XMR pass is evidence for the
 case it ran. On the testnet run the amounts are visible because the chain is
 young, and change is verified through the balance because the engine does not
 report change as a history row. On the regtest run RingCT is active, so the
 amounts are hidden and the change is verified by spending it after a restore.
 Neither run is evidence of production readiness.
 
-On ZEC the proven surface is narrow and worth stating precisely: offline address
-derivation through a real zingo-cli process, on the mainnet chain argument, from public test
-vectors, with a wrong-address control that fails. Nothing about funds, chain
-sync, a recovered balance, a recovered history with any activity in it, or
-production recovery has been shown, because no indexer was configured and no
-funds exist. The adapter reports zero rather than guessing.
+On the experimental Zcash path the proven surface is narrow and worth stating
+precisely: offline address derivation through a real zingo-cli process, on the
+mainnet chain argument, from public test vectors, with a wrong-address control
+that fails. Nothing about funds, chain sync, a recovered balance, a recovered
+history with any activity in it, or production recovery has been shown, because
+no indexer was configured and no funds exist. The adapter reports zero rather
+than guessing. It is described here because the code is still in the tree, not
+because Zcash is part of the project.
 
 ## Licence
 
@@ -233,10 +244,12 @@ See `LICENSE`.
 المشروع ده نسخة اختبار لمحفظة XZprv: بيقيس حاجة واحدة بدقة، هل استرداد المحفظة
 بيرجّع نفس العنوان والرصيد والسجل اللي الشبكة بتقوله. استرداد XMR اتأكد بمحرك
 Monero الرسمي على شبكة اختبار محلية معزولة، بما فيها عملية صرف حقيقية ومخرجات
-الباقي. من ZEC اتأكد جزء واحد بس: اشتقاق العنوان من بذرة اختبارية عامة على شبكة
-الاختبار، من خلال zingo-cli حقيقي في عملية منفصلة، ومعاه اختبار بعنوان غلط
-بيرفض. الأرصدة والسجل والمزامنة لسه ما اتأكدوش. مفيش أموال حقيقية، ولا شبكة
-عامة، ولا توقيع، ولا إرسال. الحدود والتفاصيل في `docs/security-model.md`.
+الباقي. المشروع بقى لمونيرو بس. مسار ZEC التجريبي لسه موجود في الكود من شغل
+قديم، واتأكد منه جزء واحد بس: اشتقاق العنوان من بذرة اختبارية عامة، من خلال
+zingo-cli حقيقي في عملية منفصلة، ومعاه اختبار بعنوان غلط بيرفض. المسار ده بره
+نطاق المشروع، ومش وعد بدعم Zcash، والأرصدة والسجل والمزامنة ما اتأكدوش. مفيش
+أموال حقيقية، ولا شبكة عامة، ولا توقيع، ولا إرسال. الحدود والتفاصيل في
+`docs/security-model.md`.
 
 وفيه لوحة «Support Monero» في الـ CLI والكونسول بتعرض عنوان الصندوق العام
 (General Fund) بتاع مشروع مونيرو مع كود QR وزر نسخ، والعنوان متأكد منه من
