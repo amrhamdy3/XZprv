@@ -24,7 +24,6 @@ not reimplement key derivation, address encoding or signing.
   WalletEngine  (xzprv/engines)    one adapter per asset, MOCK or NATIVE
         |
   native engine                    monero-wallet-rpc (XMR, desktop)
-                                   librustzcash (ZEC, engine choice still open)
         |
   node / chain                     local daemon, or a remote node the user picks
 ```
@@ -40,16 +39,18 @@ in a recovery path is how a broken restore looks successful.
 | --- | --- | --- | --- |
 | `mock://xmr`, `mock://zec` | both | MOCK | available, replays synthetic fixtures only |
 | `monero-wallet-rpc` | XMR | NATIVE | restore, scan, read balances and history, clean up; refuses non-loopback hosts |
-| `zingo-cli` (process) | ZEC | NATIVE | runs the ZEC engine as a child process; offline address derivation, verified against the real binary |
-| `librustzcash` (stub) | ZEC | NATIVE | reports unavailable with a reason, never fakes data; listed so the alternative stays visible |
-| `librustzcash` | ZEC | NATIVE | unavailable: no verified Python binding and no Python ZEC engine was found |
+| `zingo-cli` (process) | ZEC | NATIVE | experimental, out of scope: runs the ZEC engine as a child process; offline address derivation, verified against the real binary |
+| `librustzcash` (stub) | ZEC | NATIVE | experimental, out of scope: reports unavailable with a reason, never fakes data; listed so the alternative stays visible |
+| `librustzcash` | ZEC | NATIVE | experimental, out of scope: unavailable, no verified Python binding and no Python ZEC engine was found |
 
-Version pins from the brief, to re-verify before implementation: Monero
-v0.18.5.5 (official wallet RPC, BSD-3), `zcash_client_backend` 0.25.0 and
-`zcash_client_sqlite` 0.23.0, Zallet v0.1.0-beta.4 as the `zcashd` replacement
-after `zcashd` end of life at height 3417100 on 18 Jul 2026, Zaino (Apache-2.0)
-in place of lightwalletd. The brief is the source for these; they are not
-re-checked in this milestone.
+Zcash is not part of the project's scope. The ZEC adapters stay in the tree as an
+experimental path from earlier work; the asset a build is expected to support is
+Monero.
+
+Version pin from the brief, to re-verify before implementation: Monero v0.18.5.5
+(official wallet RPC, BSD-3). The brief's Zcash pins (`zcash_client_backend`
+0.25.0, `zcash_client_sqlite` 0.23.0, Zallet v0.1.0-beta.4, Zaino) are kept only
+as a record: Zcash is out of scope and none of them is a plan.
 
 ## Storage
 
@@ -75,7 +76,9 @@ choices are configured separately and are described separately in the UI.
 
 Linux first (this milestone runs there), Windows after. Mobile is in the plan but
 the engine bridges and app packaging for Android and iOS are candidates that need
-testing, not proven support. The engine choice for ZEC is the first thing that
-was settled in favour of a separate engine process, because it decides what a
-mobile build would even wrap: a child process can be shipped and sandboxed, a
-Rust library bound into Python cannot be swapped without rebuilding everything.
+testing, not proven support. The engine choice for the experimental Zcash path was
+settled in favour of a separate engine process, because it decides what a mobile
+build would even wrap:
+a child process can be shipped and sandboxed, a Rust library bound into Python
+cannot be swapped without rebuilding everything. That path is out of scope now,
+so the choice is a record rather than a plan.
