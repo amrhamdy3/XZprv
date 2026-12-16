@@ -21,13 +21,6 @@ cd xzprv-linux-x86_64
 ./xzprv
 ```
 
-In [v0.2.5](https://github.com/amrhamdy3/XZprv/releases/tag/v0.2.5), the Windows x64, Linux x86_64 and macOS arm64 archives
-include `zingo-cli` and `nym-proxy`. The Intel macOS archive includes neither,
-so the experimental Zcash path is unavailable from that archive as shipped. Keep
-the two engine files beside each other and set `XZPRV_ZINGO_BIN` to the path to
-`zingo-cli` (or `zingo-cli.exe` on Windows). Connected ZEC tests also need a
-testnet indexer and a public test seed or an existing test wallet.
-
 Run `./xzprv` with no arguments. It prints its version and the commit it was
 built from, says which engines it can and cannot reach on your machine, and runs
 the checks that need nothing external. It needs no Python, no wallet and no
@@ -75,12 +68,12 @@ xzprv acceptance
 Expected, and it exits 0:
 
 ```
-summary: mock 2 pass / 0 fail; native 0 pass / 0 fail / 3 unavailable
+summary: mock 1 pass / 0 fail; native 0 pass / 0 fail / 1 unavailable
 ```
 
-The native engines need a Monero binary, and the experimental Zcash adapter needs
-a ZEC engine. Without them they report themselves unavailable, which is not a
-failure and not a pass: it means this machine cannot produce that evidence.
+The native engine needs a Monero binary. Without it, it reports itself
+unavailable, which is not a failure and not a pass: it means this machine cannot
+produce that evidence.
 
 ## 5. See the disclosure warnings
 
@@ -103,49 +96,6 @@ it was read from on 15 Dec 2026, and a QR code for it. It cannot pay it: this
 build has no send, no signing and no broadcast, so you scan the code or copy the
 address into your own wallet. The console shows the same panel, with a **Copy
 address** button and **Save QR code as PNG**.
-
-## Optional: the experimental Zcash path, which is out of scope
-
-Zcash is not part of the project's scope. The adapter is still in the code from
-earlier work, and this section describes it so the code is not a mystery: nothing
-here is promised support.
-
-ZEC address derivation works offline, and that is all the harness proves without
-help. Reading a ZEC balance or history needs two things beside the wallet:
-
-1. a lightwalletd indexer, given as `--server` or `XZPRV_ZEC_INDEXER`;
-2. `nym-proxy`, the Nym mixnet proxy, in the same directory as the engine
-   binary, because this zingolib build refuses a connected session without it.
-
-`zingo-cli` is built with the proxy by the project's own procedure
-(`makers run-cli --build-only`, which puts `zingo-cli` and `nym-proxy` side by
-side). If the proxy is missing the session refuses to start and says so; the
-engine then reports itself unavailable rather than showing a balance of zero.
-
-Check `README.txt` inside the archive to see which engine files it has. With
-`zingo-cli` but no `nym-proxy`, address derivation is available offline but ZEC
-sync is not. Without `zingo-cli`, neither operation is available from the archive.
-
-## Checking the experimental ZEC path without the console
-
-The desktop console needs GTK. On a server, or in a script, use the CLI:
-
-```sh
-export XZPRV_ZEC_TEST_SEED="..."          # or pass --seed-file PATH
-xzprv zec balance --server https://testnet.zec.rocks:443 --chain test --birthday 3000000
-xzprv zec history --server https://testnet.zec.rocks:443 --chain test --birthday 3000000
-```
-
-It prints the per-pool balance block the indexer returned, then the spendable,
-pending and total line. `zec history` prints the rows, or says plainly that the
-history format is not supported by this build and shows the raw text. Nothing
-is signed or broadcast.
-
-Exit codes mean something: 0 read, 2 no indexer configured, 3 `zingo-cli` not
-found, 4 the sync failed, 5 no seed. A failed read prints why instead of a zero.
-
-It needs `zingo-cli` with `nym-proxy` beside it: set `XZPRV_ZINGO_BIN` to the
-`zingo-cli` in the archive, and keep `nym-proxy` in the same directory.
 
 ## Optional: the live Monero proof
 
