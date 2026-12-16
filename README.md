@@ -36,11 +36,11 @@ and the verdict is on its summary. Green run:
 
 ## Releases
 
-**v0.2.5 is the published release**: <https://github.com/amrhamdy3/XZprv/releases/tag/v0.2.5>. It includes four desktop archives,
+**v0.3.1 is the current release**: <https://github.com/amrhamdy3/XZprv/releases/tag/v0.3.1>. It includes four desktop archives,
 a Python wheel, a source distribution and `SHA256SUMS.txt`. Each desktop executable
-was run on its target OS in the [release workflow](https://github.com/amrhamdy3/XZprv/actions/runs/49505865510).
+is run on its target OS by the release workflow before its archive is published.
 
-The version in this tree is 0.3.0, and its release notes record what changed in
+The version in this tree is 0.3.1, and its release notes record what changed in
 it. From 0.3.0 on, each desktop archive carries the `xzprv` executable and a
 short `README.txt`, and nothing else. Run the binary without arguments for its
 build version, engine availability and offline acceptance checks.
