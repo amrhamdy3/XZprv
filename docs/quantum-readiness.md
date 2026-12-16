@@ -24,18 +24,16 @@ amounts, the addresses and the graph of payments of everything already
 recorded. That is harvest now, decrypt later: the loss is retroactive privacy,
 and it happens even if every coin is spent safely first.
 
-## Where Monero and Zcash are
+## Where Monero is
 
-Neither network has post-quantum signatures or post-quantum key exchange
-activated today. Both publish their work through their own processes, and
-anyone building on them should read those sources directly rather than a
-vendor summary:
+Monero has neither post-quantum signatures nor post-quantum key exchange
+activated today. It publishes its work through its own process, and anyone
+building on it should read those sources directly rather than a vendor summary:
 
 - Monero: <https://www.getmonero.org> and <https://github.com/monero-project/monero>
-- Zcash: <https://zips.z.cash>, <https://github.com/zcash/zips>, <https://github.com/zcash/zcash>
 
-Privacy upgrades in flight on both projects are privacy work, not post-quantum
-work. Treating them as post-quantum would be a category error.
+Privacy upgrades in flight are privacy work, not post-quantum work. Treating
+them as post-quantum would be a category error.
 
 ## What this repository does about it
 
@@ -53,8 +51,8 @@ Two things, both tested:
 
 ## What it does not do
 
-- It does not make XMR or ZEC post-quantum. Neither chain accepts post-quantum
-  signatures today and no address format in either carries them.
+- It does not make XMR post-quantum. Monero does not accept post-quantum
+  signatures today and no address format carries them.
 - It does not mitigate the harvest-now-decrypt-later exposure of chain data that
   is already recorded.
 - Key migration to a hybrid scheme is described as a chain-level change, not
