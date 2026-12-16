@@ -35,13 +35,14 @@ real funds.
 | one command line runs everything | `python3 -m xzprv {checks,acceptance,live-xmr,live-ringct,live-subaddress,exposure,support,scheme,ui}`; `tests/test_cli.py` and `tests/test_support.py` exercise the wiring |
 | the donation panel shows a verified address and cannot spend it | `python3 -m xzprv support` prints the Monero project's General Fund address, a QR code for it and the two pages it came from. The address is one constant in `xzprv/support.py` with the date it was read, `tests/test_support.py` holds it to that exact string, and the same file records where it came from and when. There is no send, sign or broadcast path in the build, and a test asserts the panel exposes no such name. The QR encoder is `xzprv/qr.py`, standard library only; its matrix was compared module for module against two independent encoders and the rendered PNG was decoded back to the address |
 | the console shows the real verdict | screenshots at 900x800 for the initial state and an XMR run, captured from the X server by `scripts/capture_ui.sh` |
-| the console can start the live check itself | the button runs the same `xzprv.live.xmr_testnet.run` the CLI uses, in a worker thread. **Known environment limit:** on this 1 GB machine the window has not survived a full live run long enough to paint the result. The check reaches `pass` in the log about 22 seconds in, then the app process stalls before the result is drawn; the same code path in the CLI finishes in 24s (no spend) or about 45s (with the spend). The native path's evidence is therefore the CLI run, not a screenshot. On a machine with more memory, capture it with `python3 -m xzprv ui --auto --only-live` under `scripts/capture_ui.sh` |
+| the console can start the live check itself | the button runs the same `xzprv.live.xmr_testnet.run` the CLI uses, in a worker thread, and the window paints the result when the run finishes. `XZPRV_MONERO_BIN=... scripts/capture_ui.sh DIR --live` captured all three states on a 1 GB machine: the initial screen, the synthetic XMR check, and the local testnet run, the last showing the chain facts, the expected spendable line taken from the run's own report and every named check ok. Until v0.3.1 the window stalled before painting that third state, which is why this row used to say the native evidence was the CLI run and not a screenshot |
 | the wallet build matters for a local hidden-amount chain | the wallet in Monero **v0.18.5.5 cannot scan a regtest chain**: it answers every refresh with `Unexpected hard fork version v16 at height 1` (upstream monero-project/monero#8600). The run above pins the **v0.18.1.0** wallet and daemon, whose tarball SHA256 `9318e522a5cf95bc856772f15d7507fdef2c028e01f70d020078ad5e208f1304` matches the hash on the official release page. That pin is a testing detail, not a recommendation |
 | the chain is isolated and leaves nothing behind | `--testnet --offline`, random loopback ports, no peers; the run deletes its data directory and the adapter deletes the wallet file it restored |
 
-225 tests (164 run without either the Monero binaries or the backup extra: 56
-skip unless the `backup` extra is installed, 5 unless `XZPRV_MONERO_BIN` is set),
-Python 3.10.12, Linux, no third-party packages in the harness itself.
+227 tests (164 run without the Monero binaries, the backup extra or a display:
+63 skip, of which 56 need the `backup` extra, 2 need GTK and a display, and 5
+need `XZPRV_MONERO_BIN` set), Python 3.10.12, Linux, no third-party packages in
+the harness itself.
 
 ## What this milestone established about the engine
 
