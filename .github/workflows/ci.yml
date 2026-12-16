@@ -64,7 +64,27 @@ jobs:
           sudo apt-get install -y python3-gi gir1.2-gtk-3.0 xvfb
 
       - name: The console's live path, driven without a person
-        run: xvfb-run -a python3 -m unittest tests.test_ui_live_state -v
+        run: |
+          xvfb-run -a python3 - <<'PY'
+          import sys
+          import unittest
+
+          suite = unittest.TestLoader().loadTestsFromName("tests.test_ui_live_state")
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          if not result.wasSuccessful() or result.testsRun == 0 or result.skipped:
+              print(
+                  "console tests failed: %d run, %d failures, %d errors, %d skipped;"
+                  " they must run, not skip"
+                  % (
+                      result.testsRun,
+                      len(result.failures),
+                      len(result.errors),
+                      len(result.skipped),
+                  )
+              )
+              sys.exit(1)
+          print("console tests ran: %d tests, 0 skipped" % result.testsRun)
+          PY
 
   native:
     name: native XMR proofs (Monero binaries)
