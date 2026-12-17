@@ -93,11 +93,25 @@ class SecretScanTests(unittest.TestCase):
 class EngineBoundaryTests(unittest.TestCase):
     """Layer: the seed never leaves the engine boundary."""
 
-    def test_adapter_exposes_no_method_that_returns_a_seed(self) -> None:
-        forbidden = ("seed", "mnemonic", "private_key", "spend_key", "view_key")
+    def test_the_adapter_has_exactly_one_method_that_returns_key_material(self) -> None:
+        # A wallet has to show its seed once, so one method may hand it back -
+        # exactly one, named so a reader sees what it is, and no other way in.
+        forbidden = ("mnemonic", "private_key", "spend_key", "view_key")
         public = [name for name in dir(MoneroWalletRpcEngine) if not name.startswith("_")]
         offenders = [name for name in public if any(word in name.lower() for word in forbidden)]
         self.assertEqual(offenders, [], f"adapter methods that could return key material: {offenders}")
+        self.assertEqual({name for name in public if "seed" in name.lower()}, {"reveal_seed"})
+
+    def test_key_material_is_read_in_one_module(self) -> None:
+        # reveal_seed is the only way a seed comes back out of the engine, and
+        # xzprv.seed is the only place that asks for it.
+        offenders = []
+        for path in (ROOT / "xzprv").rglob("*.py"):
+            if path.name == "seed.py":
+                continue
+            if ".reveal_seed(" in path.read_text(encoding="utf-8"):
+                offenders.append(str(path.relative_to(ROOT)))
+        self.assertEqual(offenders, [], f"modules that read a seed outside xzprv/seed.py: {offenders}")
 
     def test_snapshot_has_no_field_for_key_material(self) -> None:
         fields = set(WalletSnapshot.__dataclass_fields__)
