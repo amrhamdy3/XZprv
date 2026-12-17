@@ -132,8 +132,8 @@ transactions the chain must verify:
   three-stage roadmap, the protocol sketch, and its stated costs.
 - `monero-project/monero`, `src/crypto`: Ed25519 spend keys and the ring
   signatures built on that curve, which is what mainnet verifies today.
-- `xzprv-pq/docs/spec.md` and `xzprv-pq/docs/vault.md`: the hybrid key agreement
-  and the sealed container this repository ships, with the encodings and the
-  failure behaviour.
+- `xzprv-pq/docs/spec.md`: the hybrid key agreement, with the encodings and the
+  failure behaviour. The sealed container's reference implementation is the
+  `vault-ml-kem` branch of that repository.
 - `docs/quantum-readiness.md`, `docs/backup-format.md`,
   `docs/signature-seam.md`: what this build does about it, and what it does not.
