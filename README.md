@@ -6,8 +6,9 @@ layer with a native wallet engine behind it. Monero is the whole of its scope.
 Project page: <https://xzprv.pages.dev/>
 
 This repository is the **test prototype**. It answers one question: does a
-wallet restore return what the chain actually says it should? It is not a
-wallet, it holds no funds, and it cannot send anything to a public network.
+wallet restore return what the chain actually says it should? It is a wallet
+you can be paid with and pay from on stagenet; it holds no funds of its own,
+and nothing here has been audited.
 
 Read [docs/security-model.md](docs/security-model.md) before anything else. It
 states what is proven, what is not, and the boundaries the code keeps.
@@ -73,8 +74,9 @@ same two-line header.
 | recovery acceptance harness | working, 19 named checks, each with a stated meaning (`xzprv checks`) |
 | native XMR recovery | **proven** on a throwaway local testnet chain: address, balance, split and every history row, including a real spend |
 | graphical console | working (GTK 3), clearly marked test-only |
-| Support Monero panel | working, display only: the Monero project's General Fund address, a QR code and a copy button. No send, no signing, no broadcast, and no funds accepted by this build |
-| signing, broadcasting, mainnet | **absent by design** |
+| Support Monero panel | working, display only: the Monero project's General Fund address, a QR code and a copy button. The panel is display only: it cannot pay the address, and it holds no key |
+| signing, broadcasting | working: `xzprv send` builds, signs and relays inside the engine, on stagenet by default |
+| mainnet | reachable only with `--accept-mainnet-risk` and its warning; sending on it is untested |
 
 ## Run it
 
@@ -132,8 +134,8 @@ What it is: the general fund of the Monero project, at
 <https://www.getmonero.org/get-started/contributing/> and
 <https://ccs.getmonero.org/donate/>, both read on 15 Dec 2026 and both printing
 the same address. What it is not: this author's address, and not something this
-build can pay. There is no send, no signing and no broadcast anywhere in this
-prototype, so the panel shows the address and you pay from your own wallet. In
+build can pay. The panel cannot pay it, so it shows the address and you pay from
+your own wallet; sending is `xzprv send`, and it is tested on stagenet only. In
 the console the address sits in a read-only field with a **Copy address** button,
 and **Save QR code as PNG** writes the code to a file.
 
