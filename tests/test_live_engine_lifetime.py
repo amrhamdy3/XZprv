@@ -15,7 +15,10 @@ address here points at a port nothing listens on.
 import json
 import os
 import socket
+import subprocess
+import sys
 import tempfile
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -77,8 +80,8 @@ class EngineLifetimeTests(unittest.TestCase):
             usable, reason = engine.available()
             cls.state["authenticated"] = usable
             cls.state["reason"] = reason
-            login = daemon.login_config
-            cls.state["login_mode"] = oct(login.stat().st_mode)[-3:] if login else None
+            cls.state["login_mode"] = daemon.login_mode
+            cls.state["login_gone_during"] = not (workdir / "rpc-login.conf").exists()
             cls.state["password_in_argv"] = daemon.rpc_password in " ".join(daemon.process.args)
         finally:
             daemon.stop()
@@ -103,7 +106,66 @@ class EngineLifetimeTests(unittest.TestCase):
 
     def test_the_credential_file_is_private_and_removed_afterwards(self):
         self.assertEqual(self.state["login_mode"], "600")
+        self.assertTrue(self.state["login_gone_during"])
         self.assertTrue(self.state["login_removed"])
+
+    def test_a_sigkilled_parent_leaves_no_engine_and_no_credential(self):
+        """Kill the process that started the engine, the way a crash would.
+
+        Nothing gets to run on the way out: the kernel has to take the engine
+        down. The port must stop answering, and no credential file may be left
+        in the directory the command used.
+        """
+
+        workdir = Path(self._tmp.name) / "sigkill"
+        workdir.mkdir()
+        marker = workdir / "started.json"
+        script = (
+            "import json, os, sys, time\n"
+            "from pathlib import Path\n"
+            "from xzprv.networks import Network\n"
+            "from xzprv.walletd import WalletDaemon, WalletSpec, free_port\n"
+            "workdir = Path(sys.argv[1])\n"
+            "spec = WalletSpec(network=Network.STAGENET, wallet_dir=workdir,\n"
+            "                  monero_bin=os.environ['XZPRV_MONERO_BIN'],\n"
+            "                  daemon_address='127.0.0.1:1',\n"
+            "                  rpc_port=free_port(), log_dir=workdir)\n"
+            "daemon = WalletDaemon(spec, timeout=60)\n"
+            "daemon.start()\n"
+            "Path(sys.argv[2]).write_text(json.dumps({'port': daemon.port}))\n"
+            "time.sleep(300)\n"
+        )
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(Path(__file__).resolve().parents[1])
+        child = subprocess.Popen(
+            [sys.executable, "-c", script, str(workdir), str(marker)],
+            env=env,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        try:
+            deadline = time.monotonic() + 90
+            while time.monotonic() < deadline and not marker.exists():
+                if child.poll() is not None:
+                    self.fail(f"the child starting the engine exited with {child.returncode}")
+                time.sleep(0.2)
+            self.assertTrue(marker.exists(), "the engine never started")
+            port = json.loads(marker.read_text())["port"]
+            self.assertTrue(connectable(port), "the engine was not up before the kill")
+            child.kill()  # SIGKILL: no atexit, no signal handler, nothing tidy
+            child.wait(timeout=30)
+            deadline = time.monotonic() + 30
+            while time.monotonic() < deadline and connectable(port):
+                time.sleep(0.2)
+            self.assertFalse(connectable(port), "the engine outlived the process that started it")
+            self.assertFalse(
+                (workdir / "rpc-login.conf").exists(),
+                "a credential file was left behind",
+            )
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.wait(timeout=30)
 
     def test_the_engine_is_not_listening_after_the_command(self):
         self.assertFalse(self.state["after"])
