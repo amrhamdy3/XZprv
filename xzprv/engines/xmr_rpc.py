@@ -29,6 +29,11 @@ Boundaries this adapter keeps:
 
 No wallet RPC is contacted unless someone calls one of its methods explicitly,
 and the endpoint must be a loopback address.
+
+The client talks to that endpoint and to nothing else. It speaks HTTP over
+``http.client`` directly, so a proxy named in the environment is never consulted
+and a redirect is never followed; the request carries digest authentication with
+the credential the engine wrote for this run.
 """
 
 from __future__ import annotations
@@ -41,7 +46,6 @@ import re
 import secrets
 import urllib.error
 import urllib.parse
-import urllib.request
 import uuid
 from pathlib import Path
 from typing import Any, Mapping
@@ -67,6 +71,12 @@ RECOVERY_RPC_CALLS = (
 )
 
 SEED_REF_PREFIX = "env:"
+
+# Where the engine writes the throwaway wallet it restores. The adapter has to
+# know this directory to delete the file afterwards, so it can be given as the
+# constructor argument or through this variable, and a recovery without it is
+# refused rather than leaving a wallet behind.
+WALLET_DIR_ENV = "XZPRV_WALLET_RPC_DIR"
 
 
 class MoneroWalletRpcEngine(WalletEngine):
@@ -95,8 +105,10 @@ class MoneroWalletRpcEngine(WalletEngine):
         self.timeout = timeout
         self.engine_id = engine_id
         # Only used to delete the throwaway wallet files after a read. The
-        # engine's own --wallet-dir decides where they are written.
-        self.wallet_dir = Path(wallet_dir) if wallet_dir else None
+        # engine's own --wallet-dir decides where they are written, so this has
+        # to be the same directory or the adapter cannot clean up after itself.
+        configured = wallet_dir or os.environ.get(WALLET_DIR_ENV, "")
+        self.wallet_dir = Path(configured).expanduser() if configured else None
         self.wallet_password = wallet_password
         # Building a transaction can take a while on a wallet with many outputs.
         self.send_timeout = send_timeout
@@ -287,6 +299,17 @@ class MoneroWalletRpcEngine(WalletEngine):
         usable, reason = self.available()
         if not usable:
             raise EngineUnavailable(reason)
+
+        # The restore below writes a wallet file holding this seed's keys into
+        # the engine's own wallet directory. Without that directory this adapter
+        # cannot delete the file, and it would be left on disk after a run that
+        # reports itself finished, so the recovery is refused instead.
+        if self.wallet_dir is None:
+            raise EngineUnavailable(
+                "this adapter restores into the engine's wallet directory and then deletes "
+                "the file, so it needs that directory: pass wallet_dir to the engine or set "
+                f"{WALLET_DIR_ENV} to the --wallet-dir monero-wallet-rpc was started with"
+            )
 
         filename = f"xzprv-restore-{uuid.uuid4().hex[:12]}"
         removed: list[str] = []
