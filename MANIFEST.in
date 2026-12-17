@@ -1,0 +1,6 @@
+# The tests ship inside the source archive, so their fixtures and data have to
+# ship with them: without this the unpacked sdist runs 227 tests and errors on
+# 30 of them with FileNotFoundError on tests/fixtures/xmr-synthetic-0001.json,
+# and on tests/data/backup-v1-legacy.json for the legacy container test.
+recursive-include tests/fixtures *
+recursive-include tests/data *
