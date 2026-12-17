@@ -131,9 +131,9 @@ class TestConsole(Gtk.Window):
         outer.pack_start(results_frame, True, True, 0)
 
         # -- support panel --------------------------------------------------
-        # Display only. There is no send, no signing and no broadcast anywhere in
-        # this build, so this panel can show the Monero project's address, let it
-        # be copied, and save the QR code as a file. Nothing here can pay it.
+        # Display only. This panel has no send behind it, so it can show the
+        # Monero project's address, let it be copied, and save the QR code as a
+        # file. Nothing here can pay it.
         outer.pack_start(self._build_support_panel(), False, False, 0)
 
         footer = Gtk.Label(
