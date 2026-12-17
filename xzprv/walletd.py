@@ -17,7 +17,10 @@ Two things this module decides, so no command has to:
 
 from __future__ import annotations
 
+import atexit
 import os
+import secrets
+import signal
 import socket
 import subprocess
 import time
@@ -32,6 +35,11 @@ from .networks import Network, NetworkProfile, profile, require_allowed
 BINARY_ENV = "XZPRV_MONERO_BIN"
 PASSWORD_ENV = "XZPRV_WALLET_PASSWORD"
 DEFAULT_WALLET_NAME = "xzprv"
+# The RPC credential this process makes up for each run. The user name is fixed
+# so it is recognisable in a log; the password is fresh every time.
+RPC_USER = "xzprv"
+RPC_PASSWORD_BYTES = 24
+LOGIN_CONFIG_NAME = "rpc-login.conf"
 
 
 class WalletDaemonError(XzprvError):
@@ -101,8 +109,13 @@ class WalletSpec:
         return os.environ.get(PASSWORD_ENV, "")
 
 
-def build_command(spec: WalletSpec, port: int) -> list[str]:
-    """The exact argv the engine is started with, reviewable in one place."""
+def build_command(spec: WalletSpec, port: int, login_config: Path) -> list[str]:
+    """The exact argv the engine is started with, reviewable in one place.
+
+    The RPC credential is not in here. It is written to a file only this user
+    can read, and the engine is pointed at that file, because anything in argv
+    is readable by every process on the machine.
+    """
 
     prof: NetworkProfile = require_allowed(spec.network, opt_in=spec.opt_in_mainnet)
     command = [
@@ -111,10 +124,7 @@ def build_command(spec: WalletSpec, port: int) -> list[str]:
         "--rpc-bind-port", str(port),
         "--daemon-address", spec.resolved_daemon,
         "--wallet-dir", str(spec.wallet_dir),
-        # The RPC is bound to loopback and disabled login is what keeps it
-        # usable without a password on a single-user machine; the port is
-        # never exposed, and the process holds the keys.
-        "--disable-rpc-login",
+        "--config-file", str(login_config),
         "--non-interactive",
         "--log-level", "1",
     ]
@@ -138,6 +148,10 @@ class WalletDaemon:
         self.process: subprocess.Popen | None = None
         self.engine: MoneroWalletRpcEngine | None = None
         self.console_log: Path | None = None
+        # Fresh for this run, never reused, never in argv, never in a log.
+        self.rpc_password = secrets.token_urlsafe(RPC_PASSWORD_BYTES)
+        self.login_config: Path | None = None
+        self._previous_sigterm = None
 
     def __enter__(self) -> MoneroWalletRpcEngine:
         """Hand back the engine client, ready to use."""
@@ -149,9 +163,10 @@ class WalletDaemon:
 
     def start(self) -> MoneroWalletRpcEngine:
         self.spec.wallet_dir.mkdir(parents=True, exist_ok=True)
-        command = build_command(self.spec, self.port)
         log_dir = Path(self.spec.log_dir) if self.spec.log_dir else self.spec.wallet_dir
         log_dir.mkdir(parents=True, exist_ok=True)
+        self.login_config = self._write_login_config(log_dir)
+        command = build_command(self.spec, self.port, self.login_config)
         self.console_log = log_dir / "monero-wallet-rpc.console.log"
         self.process = subprocess.Popen(
             command,
@@ -159,7 +174,18 @@ class WalletDaemon:
             stdout=open(self.console_log, "wb"),
             stderr=subprocess.STDOUT,
         )
-        engine = MoneroWalletRpcEngine(port=self.port, wallet_dir=self.spec.wallet_dir)
+        engine = MoneroWalletRpcEngine(
+            port=self.port,
+            wallet_dir=self.spec.wallet_dir,
+            rpc_user=RPC_USER,
+            rpc_password=self.rpc_password,
+        )
+        # The engine lives exactly as long as this command: a normal exit, a
+        # failed command and a kill all take it down, and it never outlives the
+        # process that started it.
+        atexit.register(self.stop)
+        if self._previous_sigterm is None:
+            self._previous_sigterm = signal.signal(signal.SIGTERM, self._on_sigterm)
         deadline = time.monotonic() + self.timeout
         while time.monotonic() < deadline:
             if self.process.poll() is not None:
@@ -174,8 +200,30 @@ class WalletDaemon:
         self.stop()
         raise WalletDaemonError(f"monero-wallet-rpc did not answer on port {self.port} in {self.timeout:.0f}s")
 
+    def _write_login_config(self, directory: Path) -> Path:
+        """Write the RPC credential where only this user can read it."""
+
+        target = directory / LOGIN_CONFIG_NAME
+        flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
+        handle = os.open(target, flags, 0o600)
+        try:
+            os.write(handle, f"rpc-login = {RPC_USER}:{self.rpc_password}\n".encode("utf-8"))
+            os.fsync(handle)
+        finally:
+            os.close(handle)
+        os.chmod(target, 0o600)
+        self.login_config = target
+        return target
+
+    def _on_sigterm(self, signum, frame) -> None:
+        self.stop()
+        if self._previous_sigterm is not None:
+            signal.signal(signal.SIGTERM, self._previous_sigterm)
+        os.kill(os.getpid(), signal.SIGTERM)
+
     def stop(self) -> None:
         if self.process is None:
+            self._remove_login_config()
             return
         if self.engine is not None:
             try:
@@ -193,6 +241,15 @@ class WalletDaemon:
                     self.process.kill()
                     self.process.wait(timeout=5)
         self.process = None
+        self._remove_login_config()
+
+    def _remove_login_config(self) -> None:
+        if self.login_config is not None:
+            try:
+                self.login_config.unlink()
+            except OSError:
+                pass
+            self.login_config = None
 
 
 def ensure_wallet(engine: MoneroWalletRpcEngine, spec: WalletSpec, *, create: bool = False) -> str:
