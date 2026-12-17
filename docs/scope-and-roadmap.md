@@ -20,7 +20,7 @@ local chain.
   ships here. The Android implementation of the same format is in this repository
   on the branch `android-vault`, tagged `android-v0.1.1`.
 - **A named seam between the crypto layer and the UI.** `xzprv/crypto/__init__.py`
-  on the branch `pq-hardening` is a registry of signing schemes: Ed25519 is the
+  is a registry of signing schemes: Ed25519 is the
   one it accepts, the post-quantum ones are registered and refused, and the
   console asks the registry instead of deciding for itself.
   `tests/test_crypto_seam.py` holds that seam.
