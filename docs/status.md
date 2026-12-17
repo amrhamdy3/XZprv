@@ -33,7 +33,7 @@ real funds.
 | every named check has a stated meaning | `xzprv checks`, plus `tests/test_checks.py`, which fails if a check ships without a description or a description outlives its check |
 | the signature-scheme seam is code, not a sentence | `xzprv/crypto` holds the interface, the registry and the refusal, and no cryptography: Monero mainnet accepts Ed25519, and a post-quantum scheme is refused with its status and its source rather than attempted. `python3 -m xzprv scheme` prints the four lines; `tests/test_crypto_seam.py` holds every research entry to an empty network list, refuses `ml-dsa-65` and `sphincs+` on XMR, and keeps the console naming no scheme. The source for the post-quantum status is monero-project/research-lab issue 167, which has no dates |
 | one command line runs everything | `python3 -m xzprv {checks,acceptance,live-xmr,live-ringct,live-subaddress,exposure,support,scheme,ui}`; `tests/test_cli.py` and `tests/test_support.py` exercise the wiring |
-| the donation panel shows a verified address and cannot spend it | `python3 -m xzprv support` prints the Monero project's General Fund address, a QR code for it and the two pages it came from. The address is one constant in `xzprv/support.py` with the date it was read, `tests/test_support.py` holds it to that exact string, and the same file records where it came from and when. There is no send, sign or broadcast path in the build, and a test asserts the panel exposes no such name. The QR encoder is `xzprv/qr.py`, standard library only; its matrix was compared module for module against two independent encoders and the rendered PNG was decoded back to the address |
+| the donation panel shows a verified address and cannot spend it | `python3 -m xzprv support` prints the Monero project's General Fund address, a QR code for it and the two pages it came from. The address is one constant in `xzprv/support.py` with the date it was read, `tests/test_support.py` holds it to that exact string, and the same file records where it came from and when. The panel exposes no send, sign or broadcast name, and a test holds it to that; the wallet's own send path is separate and is not behind the panel. The QR encoder is `xzprv/qr.py`, standard library only; its matrix was compared module for module against two independent encoders and the rendered PNG was decoded back to the address |
 | the console shows the real verdict | screenshots at 900x800 for the initial state and an XMR run, captured from the X server by `scripts/capture_ui.sh` |
 | the console can start the live check itself | the button runs the same `xzprv.live.xmr_testnet.run` the CLI uses, in a worker thread, and the window paints the result when the run finishes. `XZPRV_MONERO_BIN=... scripts/capture_ui.sh DIR --live` captured all three states on a 1 GB machine: the initial screen, the synthetic XMR check, and the local testnet run, the last showing the chain facts, the expected spendable line taken from the run's own report and every named check ok. Until v0.3.1 the window stalled before painting that third state, which is why this row used to say the native evidence was the CLI run and not a screenshot |
 | the wallet build matters for a local hidden-amount chain | the wallet in Monero **v0.18.5.5 cannot scan a regtest chain**: it answers every refresh with `Unexpected hard fork version v16 at height 1` (upstream monero-project/monero#8600). The run above pins the **v0.18.1.0** wallet and daemon, whose tarball SHA256 `9318e522a5cf95bc856772f15d7507fdef2c028e01f70d020078ad5e208f1304` matches the hash on the official release page. That pin is a testing detail, not a recommendation |
@@ -59,9 +59,9 @@ the harness itself.
 
 ## Not done, and not claimed
 
-- Paying the donation address from this build, or paying anything. The Support
-  Monero panel is display only. Sending from inside the wallet needs signing and
-  broadcasting, which this prototype does not have.
+- Paying the donation address from this build. The Support Monero panel is
+  display only. Sending from inside the wallet exists: `xzprv send`, stagenet by
+  default, tested end to end on stagenet.
 - Subaddress scaling: the adapter asks the wallet for the balance behind each
   address the account-wide balance list omits, which is one extra call per quiet
   address. A wallet with hundreds of subaddresses is untested.
@@ -69,8 +69,10 @@ the harness itself.
   from decoys on its own tiny chain, so decoy selection on mainnet is not
   exercised, and the change's *value* is still never read off a RingCT chain
   (it is proven by arithmetic and by the change being spendable).
-- No signing, no broadcasting, no transaction building, no custom cryptography.
-- No mainnet, no public testnet, no real wallet, no real funds.
+- No custom cryptography, and no transaction building outside the engine;
+  signing and broadcasting go through it.
+- No mainnet sending has been tested; no public testnet; the wallets the live
+  checks make are throwaway and deleted.
 - No installer or mobile bridge in this desktop release.
 
 ## Open decisions for the user

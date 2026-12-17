@@ -73,16 +73,29 @@ class XmrRpcAdapterTests(unittest.TestCase):
         self.assertEqual(report.status, UNAVAILABLE)
         self.assertEqual(report.checks, ())
 
-    def test_adapter_declares_no_signing_or_broadcast(self):
+    def test_adapter_declares_the_send_it_actually_has(self):
+        # The adapter can receive and send, because a wallet that cannot do both
+        # is not a wallet. What it still cannot do is hand out key material: the
+        # engine signs inside its own process, and the boundary tests keep that so.
         capabilities = MoneroWalletRpcEngine().capabilities()
-        self.assertFalse(capabilities["sign"])
-        self.assertFalse(capabilities["broadcast"])
+        self.assertTrue(capabilities["receive"])
+        self.assertTrue(capabilities["sign"])
+        self.assertTrue(capabilities["broadcast"])
 
-    def test_native_engines_declare_no_signing(self):
+    def test_native_engines_declare_receive_and_send(self):
         for engine in native_engines():
             capabilities = engine.capabilities()
-            self.assertFalse(capabilities["sign"], engine.engine_id)
-            self.assertFalse(capabilities["broadcast"], engine.engine_id)
+            self.assertTrue(capabilities["receive"], engine.engine_id)
+            self.assertTrue(capabilities["sign"], engine.engine_id)
+            self.assertTrue(capabilities["broadcast"], engine.engine_id)
+
+    def test_a_transfer_needs_a_positive_amount_and_a_destination(self):
+        engine = MoneroWalletRpcEngine(port=1, timeout=0.5)
+        for amount in (0, -1, True, 1.5, "1"):
+            with self.subTest(amount=amount), self.assertRaises(EngineError):
+                engine.transfer("5" + "A" * 94, amount)  # type: ignore[arg-type]
+        with self.assertRaises(EngineError):
+            engine.transfer("", 1)
 
 
 if __name__ == "__main__":

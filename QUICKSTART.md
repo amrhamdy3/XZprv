@@ -3,8 +3,8 @@
 Ten minutes on a clean Linux box, no wallet, no funds, no keys. You will install
 the package in a throwaway environment and run the checks the project claims.
 
-XZprv is a test-only prototype: no signing, no broadcasting, no mainnet. Nothing
-below touches real money.
+XZprv is a test-only prototype: stagenet by default, mainnet only with an
+explicit opt-in. Nothing below touches real money.
 
 You need: Linux, Python 3.10 or newer (`python3 --version`), `git`, and network
 access the first time, so `pip` can fetch the build backend.
@@ -92,10 +92,10 @@ xzprv support --png fund.png     # the same QR code as a file
 ```
 
 It prints the Monero project's **General Fund** address, the two official pages
-it was read from on 15 Dec 2026, and a QR code for it. It cannot pay it: this
-build has no send, no signing and no broadcast, so you scan the code or copy the
-address into your own wallet. The console shows the same panel, with a **Copy
-address** button and **Save QR code as PNG**.
+it was read from on 15 Dec 2026, and a QR code for it. It cannot pay it: sending
+is `xzprv send`, so you scan the code or copy the address into your own wallet.
+The console shows the same panel, with a **Copy address** button and **Save QR
+code as PNG**.
 
 ## Optional: the live Monero proof
 

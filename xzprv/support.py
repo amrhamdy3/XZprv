@@ -5,9 +5,9 @@
 
 What this is: the Monero project's **General Fund** address, published by the
 Monero project itself. What it is not: this wallet author's address, and not a
-feature of this wallet that moves money. This build has no send, no signing and
-no broadcast, so the panel can only show an address and let the reader pay from
-their own wallet.
+feature of this wallet that moves money. The panel itself has no send, no
+signing and no broadcast behind it, so it can only show an address and let the
+reader pay from their own wallet.
 
 Where the address comes from, and when it was checked:
 
@@ -50,8 +50,9 @@ WHAT_IT_IS = (
     "XZprv, and this wallet takes no cut of it."
 )
 WHAT_IT_IS_NOT = (
-    "This build cannot send funds. There is no send, no signing and no broadcast in "
-    "it, so pay from your own wallet: scan the code, or copy the address below."
+    "This panel cannot pay it: it shows the address and can save its QR code, and "
+    "there is no send, no signing and no broadcast behind it. Pay from your own "
+    "wallet: scan the code, or copy the address below."
 )
 
 

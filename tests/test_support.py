@@ -80,9 +80,12 @@ class PanelTextTests(unittest.TestCase):
         self.assertIn("not this wallet's author's address", self.prose)
         self.assertIn("takes no cut", self.prose)
 
-    def test_the_panel_says_this_build_cannot_send(self) -> None:
-        self.assertIn("cannot send funds", self.prose)
-        self.assertIn("pay from your own wallet", self.prose)
+    def test_the_panel_says_it_cannot_pay_the_address(self) -> None:
+        # The panel is display only. The build itself can send now, so the claim
+        # it makes is about the panel, and this test holds it to that.
+        self.assertIn("cannot pay it", self.prose)
+        self.assertIn("no send", self.prose)
+        self.assertIn("pay from your own wallet", self.prose.lower())
 
     def test_the_panel_names_both_sources_so_a_reader_can_check_it(self) -> None:
         for source in support.SOURCES:

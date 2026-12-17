@@ -5,35 +5,47 @@
 
 The official Monero wallet RPC is the desktop route in the architecture brief
 (BSD-3, Monero v0.18.5.5 at the time of the brief). This adapter is a thin,
-loopback-only client that does one thing: recover a wallet from a seed the
-caller supplies through the environment, and read back what that wallet
-actually sees.
+loopback-only client: it recovers a wallet from a seed the caller supplies
+through the environment, reads back what that wallet sees, and carries the two
+operations a wallet actually needs - receiving and sending.
 
 Boundaries this adapter keeps:
 
-* it never derives keys or encodes an address in Python; the engine does that;
-* it never signs and never broadcasts; there is no such call in this file;
-* it never stores, prints or returns the seed, and it deletes the throwaway
-  wallet file it created before returning;
+* it never derives keys, encodes an address, builds a transaction or signs;
+  the engine does all four inside its own process, and this file only calls it;
+* a send is one engine call that builds, signs and relays inside the engine's
+  own process, or the same call with the relay withheld, which builds and signs
+  and returns the fee without broadcasting; the network gate in
+  :mod:`xzprv.send` runs before either, so a network the caller has not opted
+  into costs no call at all;
+* it never stores or prints the seed. It returns one only from
+  :meth:`reveal_seed`, which exists for the commands whose whole purpose is to
+  show it to the person who asked (``xzprv new``, ``xzprv export-seed``), and
+  :meth:`restore_wallet` takes one for the command that restores from it;
+  :mod:`xzprv.seed` is the only module that calls either;
+* it deletes the throwaway wallet file it created before returning;
 * the fixture may only *reference* a seed (``"seed_ref": "env:NAME"``), never
   contain one, and the adapter refuses anything else.
 
-No wallet RPC is contacted unless someone calls ``available()`` or ``recover()``
-explicitly, and the endpoint must be a loopback address.
+No wallet RPC is contacted unless someone calls one of its methods explicitly,
+and the endpoint must be a loopback address.
 
-The client talks to that endpoint and to nothing else. ``urllib`` will send a
-request for ``127.0.0.1`` through ``http_proxy`` when one is set in the
-environment, which hands the seed and the wallet password to whoever set it, and
-it will follow a redirect to a host that is not loopback. Both are refused here:
-the opener below has an empty proxy table and no redirect handler.
+The client talks to that endpoint and to nothing else. It speaks HTTP over
+``http.client`` directly, so a proxy named in the environment is never consulted
+and a redirect is never followed; the request carries digest authentication with
+the credential the engine wrote for this run.
 """
 
 from __future__ import annotations
 
+import hashlib
+import http.client
 import json
 import os
+import re
+import secrets
 import urllib.error
-import urllib.request
+import urllib.parse
 import uuid
 from pathlib import Path
 from typing import Any, Mapping
@@ -41,6 +53,7 @@ from typing import Any, Mapping
 from ..errors import EngineError, EngineUnavailable
 from ..fixtures import Fixture
 from ..models import AddressBalance, Asset, Balance, Direction, EngineKind, HistoryEntry, WalletSnapshot
+from ..networks import Network, classify_address
 from .base import WalletEngine
 
 LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost"}
@@ -66,30 +79,6 @@ SEED_REF_PREFIX = "env:"
 WALLET_DIR_ENV = "XZPRV_WALLET_RPC_DIR"
 
 
-class _RefuseRedirects(urllib.request.HTTPRedirectHandler):
-    """A redirect means the endpoint is not the one that was asked for."""
-
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        raise EngineError(
-            f"the wallet RPC answered {code} with a redirect to another address; this "
-            "client only talks to the loopback endpoint it was configured with"
-        )
-
-
-def _loopback_only_opener() -> urllib.request.OpenerDirector:
-    """An opener that never uses a proxy and never follows a redirect.
-
-    ``urllib.request.urlopen`` builds an opener with ``ProxyHandler(getproxies())``
-    from the environment. On a machine where ``http_proxy`` is set, that sends
-    every wallet RPC call, seed included, to the proxy instead of to loopback.
-    """
-
-    return urllib.request.build_opener(urllib.request.ProxyHandler({}), _RefuseRedirects())
-
-
-OPENER = _loopback_only_opener()
-
-
 class MoneroWalletRpcEngine(WalletEngine):
     asset = Asset.XMR
     kind = EngineKind.NATIVE
@@ -102,6 +91,9 @@ class MoneroWalletRpcEngine(WalletEngine):
         engine_id: str = "monero-wallet-rpc",
         wallet_dir: str | Path | None = None,
         wallet_password: str = "",
+        send_timeout: float = 300.0,
+        rpc_user: str = "",
+        rpc_password: str = "",
     ) -> None:
         if host not in LOOPBACK_HOSTS:
             raise EngineError(
@@ -118,6 +110,16 @@ class MoneroWalletRpcEngine(WalletEngine):
         configured = wallet_dir or os.environ.get(WALLET_DIR_ENV, "")
         self.wallet_dir = Path(configured).expanduser() if configured else None
         self.wallet_password = wallet_password
+        # Building a transaction can take a while on a wallet with many outputs.
+        self.send_timeout = send_timeout
+        # The engine's own RPC credential for this run. The wallet RPC asks for
+        # HTTP digest authentication; without it every call is answered 401.
+        self.rpc_user = rpc_user
+        self.rpc_password = rpc_password
+        # Monero binds its digest nonce to the TCP connection, so the challenge
+        # and the authenticated request have to travel on the same one.
+        self._challenge_text: str | None = None
+        self._connection: http.client.HTTPConnection | None = None
 
     @property
     def url(self) -> str:
@@ -126,36 +128,128 @@ class MoneroWalletRpcEngine(WalletEngine):
             host = f"[{host}]"
         return f"http://{host}:{self.port}/json_rpc"
 
+    # -- the RPC credential -------------------------------------------------
+    def _digest(self, challenge: str, method: str, uri: str) -> str:
+        """The Authorization header for one request, from the server's challenge.
+
+        Monero answers with two challenges, MD5 and MD5-sess. This builds the
+        plain MD5 one, which is what its own tools use.
+        """
+
+        params = {
+            key.lower(): value
+            for key, quoted, bare in re.findall(r'(\w+)=(?:"([^"]*)"|([^,\s]*))', challenge)
+            for value in [quoted or bare]
+        }
+        realm = params.get("realm", "monero-rpc")
+        nonce = params.get("nonce", "")
+        qop = params.get("qop", "")
+        algorithm = params.get("algorithm", "MD5")
+        cnonce = secrets.token_hex(8)
+        nc = 1
+        ha1 = hashlib.md5(f"{self.rpc_user}:{realm}:{self.rpc_password}".encode()).hexdigest()
+        if algorithm.lower() == "md5-sess":
+            ha1 = hashlib.md5(f"{ha1}:{nonce}:{cnonce}".encode()).hexdigest()
+        ha2 = hashlib.md5(f"{method}:{uri}".encode()).hexdigest()
+        if qop:
+            response = hashlib.md5(
+                f"{ha1}:{nonce}:{nc:08x}:{cnonce}:auth:{ha2}".encode()
+            ).hexdigest()
+        else:
+            response = hashlib.md5(f"{ha1}:{nonce}:{ha2}".encode()).hexdigest()
+        parts = [
+            f'username="{self.rpc_user}"',
+            f'realm="{realm}"',
+            f'nonce="{nonce}"',
+            f'uri="{uri}"',
+            f'response="{response}"',
+            f"algorithm={algorithm}",
+        ]
+        if qop:
+            parts += [f"qop=auth", f"nc={nc:08x}", f'cnonce="{cnonce}"']
+        self._nonce = (realm, nonce, nc)
+        return "Digest " + ", ".join(parts)
+
+    def _connect(self) -> http.client.HTTPConnection:
+        if self._connection is None:
+            self._connection = http.client.HTTPConnection(self.host, self.port, timeout=self.timeout)
+        return self._connection
+
+    def _exchange(self, body: bytes, authorization: str = "") -> tuple[int, bytes, str]:
+        """One request on the kept-alive connection. Returns status, body, challenge."""
+
+        headers = {"Content-Type": "application/json"}
+        if authorization:
+            headers["Authorization"] = authorization
+        path = urllib.parse.urlsplit(self.url).path
+        connection = self._connect()
+        connection.request("POST", path, body=body, headers=headers)
+        response = connection.getresponse()
+        payload = response.read()
+        return int(response.status), payload, response.getheader("WWW-Authenticate") or ""
+
+    def _call(
+        self,
+        method: str,
+        params: Mapping[str, Any] | None = None,
+        timeout: float | None = None,
+    ) -> dict:
+        body = json.dumps(
+            {"jsonrpc": "2.0", "id": "0", "method": method, "params": dict(params or {})}
+        ).encode("utf-8")
+        path = urllib.parse.urlsplit(self.url).path
+        authorization = ""
+        if self.rpc_user and self._challenge_text:
+            authorization = self._digest(self._challenge_text, "POST", path)
+        try:
+            status, payload, challenge = self._exchange(body, authorization)
+            if status == 401:
+                if not challenge or not self.rpc_user:
+                    raise EngineError(
+                        "the engine asked for a credential this client does not have; it is started "
+                        "with one per run, so this means it was not the engine this process started"
+                    )
+                self._challenge_text = challenge
+                status, payload, _ = self._exchange(body, self._digest(challenge, "POST", path))
+                if status == 401:
+                    raise EngineError("the engine refused this run's credential")
+        except (http.client.HTTPException, OSError) as exc:
+            # A dropped connection is retried once on a fresh one.
+            self.close()
+            try:
+                status, payload, _ = self._exchange(body, authorization)
+            except (http.client.HTTPException, OSError) as second:
+                raise EngineError(f"{method} failed: {second}") from second
+        if status != 200:
+            raise EngineError(f"{method} failed: HTTP {status}")
+        decoded = json.loads(payload.decode("utf-8"))
+        if "error" in decoded:
+            raise EngineError(f"{method} failed: {decoded['error']}")
+        return decoded.get("result", {})
+
+    def close(self) -> None:
+        if self._connection is not None:
+            try:
+                self._connection.close()
+            finally:
+                self._connection = None
+                self._challenge_text = None
+
     def capabilities(self) -> Mapping[str, bool]:
         return {
             "probe": True,
             "recover": True,
             "address_derivation": True,
             "chain_scan": True,
-            "sign": False,
-            "broadcast": False,
+            "receive": True,
+            "sign": True,
+            "broadcast": True,
         }
-
-    def _call(self, method: str, params: Mapping[str, Any] | None = None) -> dict:
-        body = json.dumps(
-            {"jsonrpc": "2.0", "id": "0", "method": method, "params": dict(params or {})}
-        )
-        request = urllib.request.Request(
-            self.url,
-            data=body.encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        with OPENER.open(request, timeout=self.timeout) as response:
-            payload = json.loads(response.read().decode("utf-8"))
-        if "error" in payload:
-            raise EngineError(f"{method} failed: {payload['error']}")
-        return payload.get("result", {})
 
     def available(self) -> tuple[bool, str]:
         try:
             result = self._call("get_version")
-        except (urllib.error.URLError, OSError, ValueError, EngineError) as exc:
+        except (urllib.error.URLError, OSError, ValueError, EngineError, http.client.HTTPException) as exc:
             return False, f"no monero-wallet-rpc reachable at {self.url} ({exc.__class__.__name__})"
         version = result.get("version")
         return True, f"monero-wallet-rpc reachable at {self.url} (version {version})"
@@ -348,3 +442,218 @@ class MoneroWalletRpcEngine(WalletEngine):
                 "address is compared",
             ),
         )
+
+    # -- the wallet a product actually uses --------------------------------
+    #
+    # Everything below is one RPC call, and every one of them is something the
+    # engine does inside its own process. Nothing here computes a key, an
+    # address or a transaction; the Python layer only asks and reads.
+
+    def open_wallet(self, filename: str, password: str = "") -> None:
+        """Open a wallet file that already exists in the engine's wallet dir."""
+
+        if not filename or "/" in filename or "\\" in filename:
+            raise EngineError(f"refusing a wallet name that is a path: {filename!r}")
+        self._call("open_wallet", {"filename": filename, "password": password})
+
+    def create_wallet(self, filename: str, password: str = "", language: str = "English") -> None:
+        """Ask the engine to make a new wallet. The seed is generated and kept there."""
+
+        if not filename or "/" in filename or "\\" in filename:
+            raise EngineError(f"refusing a wallet name that is a path: {filename!r}")
+        self._call("create_wallet", {"filename": filename, "password": password, "language": language})
+
+    def stop_wallet(self) -> None:
+        self._call("stop_wallet")
+
+    def address(self, account_index: int = 0) -> str:
+        """The wallet's primary address, as the engine derived it."""
+
+        result = self._call("get_address", {"account_index": int(account_index)})
+        address = str(result.get("address", ""))
+        if not address:
+            raise EngineError("the engine returned an empty address")
+        return address
+
+    def network(self) -> Network | None:
+        """Which network this wallet's own address belongs to.
+
+        A guard, not a decoder: it is what stops a stagenet wallet being asked
+        to send to mainnet, or a mainnet engine being driven as if it were
+        stagenet.
+        """
+
+        return classify_address(self.address())
+
+    def height(self) -> int:
+        return int(self._call("get_height").get("height", 0))
+
+    def refresh(self) -> int:
+        """Scan for new blocks from where this wallet stopped, and report its height."""
+
+        self._call("refresh", {}, timeout=max(self.timeout, 120.0))
+        return self.height()
+
+    def balance(self) -> Balance:
+        raw = self._call("get_balance")
+        total = int(raw.get("balance", 0))
+        spendable = int(raw.get("unlocked_balance", 0))
+        if spendable > total:
+            raise EngineError(f"engine reported unlocked_balance {spendable} above balance {total}")
+        return Balance(total=total, spendable=spendable, pending=total - spendable)
+
+    def incoming(self) -> list[dict]:
+        """Every incoming transfer the wallet knows about, with its bucket.
+
+        ``pool`` is a payment that has been seen in the mempool and is not in a
+        block yet; ``in`` is in a block; ``pending`` is in a block the wallet
+        cannot spend from yet. The bucket is carried on the row so a caller can
+        say which of those it is looking at.
+        """
+
+        payload = self._call(
+            "get_transfers",
+            {"in": True, "pool": True, "pending": True},
+            timeout=max(self.timeout, 120.0),
+        )
+        rows: list[dict] = []
+        for bucket in ("pool", "pending", "in"):
+            for entry in payload.get(bucket) or []:
+                if isinstance(entry, dict) and entry.get("txid"):
+                    rows.append({**entry, "bucket": bucket})
+        return rows
+
+    def outgoing(self) -> list[dict]:
+        payload = self._call(
+            "get_transfers",
+            {"out": True, "pending": True, "failed": True},
+            timeout=max(self.timeout, 120.0),
+        )
+        rows: list[dict] = []
+        for bucket in ("pending", "out", "failed"):
+            for entry in payload.get(bucket) or []:
+                if isinstance(entry, dict) and entry.get("txid"):
+                    rows.append({**entry, "bucket": bucket})
+        return rows
+
+    def transfer(
+        self,
+        destination: str,
+        amount: int,
+        *,
+        priority: int = 0,
+        do_not_relay: bool = False,
+        account_index: int = 0,
+    ) -> dict:
+        """Build, sign, and relay unless the caller withholds the relay.
+
+        The engine does all of it inside its own process. This method returns
+        the engine's own numbers for the transaction: ``txid``, ``fee``,
+        ``amount`` and ``weight``. The amount and fee are never this layer's
+        arithmetic.
+
+        With ``do_not_relay`` the same build and sign happens and nothing is
+        broadcast, which is what a dry run is; the engine keeps the signed
+        transaction in the wallet and this build never relays it afterwards.
+        """
+
+        if isinstance(amount, bool) or not isinstance(amount, int) or amount <= 0:
+            raise EngineError(f"a transfer needs a positive integer piconero amount, not {amount!r}")
+        if not isinstance(destination, str) or not destination.strip():
+            raise EngineError("a transfer needs a destination address")
+        if priority not in (0, 1, 2, 3):
+            raise EngineError(f"priority must be 0-3, not {priority!r}")
+        result = self._call(
+            "transfer",
+            {
+                "destinations": [{"amount": int(amount), "address": destination.strip()}],
+                "account_index": int(account_index),
+                "priority": int(priority),
+                "do_not_relay": bool(do_not_relay),
+                "get_tx_key": False,
+            },
+            timeout=self.send_timeout,
+        )
+        txid = str(result.get("tx_hash", ""))
+        if not txid:
+            raise EngineError("the engine built a transaction but returned no tx_hash")
+        return {
+            "txid": txid,
+            "fee": int(result.get("fee", 0)),
+            "amount": int(result.get("amount", 0)),
+            "relayed": not do_not_relay,
+            "weight": int(result.get("weight", 0) or 0),
+        }
+
+    # -- the calls that touch key material, and only these ------------------
+    #
+    # Two of them carry a seed across the boundary: reveal_seed hands one back,
+    # restore_wallet takes one in. Both exist because a person asked for them by
+    # name, both are called from xzprv.seed alone, and neither logs, prints or
+    # keeps what it handles.
+
+    def reveal_seed(self) -> str:
+        """Ask the engine for this wallet's mnemonic, for the command that shows it."""
+
+        result = self._call("query_key", {"key_type": "mnemonic"})
+        seed = str(result.get("key", "")).strip()
+        if not seed:
+            raise EngineError("the engine returned no seed for this wallet")
+        return seed
+
+    def change_password(self, current: str, new: str) -> None:
+        """Change the wallet file's password. The old one is required by the engine."""
+
+        if not new:
+            raise EngineError("a new wallet password must not be empty")
+        if len(new) < 8:
+            raise EngineError("a wallet password must be at least 8 characters")
+        self._call("change_wallet_password", {"old_password": current, "new_password": new})
+
+    def restore_wallet(
+        self,
+        filename: str,
+        seed: str,
+        restore_height: int,
+        password: str = "",
+        language: str = "English",
+    ) -> None:
+        """Restore a wallet file from a seed, starting the scan at a block height."""
+
+        if not filename or "/" in filename or "\\" in filename:
+            raise EngineError(f"refusing a wallet name that is a path: {filename!r}")
+        if not isinstance(seed, str) or not seed.strip():
+            raise EngineError("a restore needs a seed")
+        if isinstance(restore_height, bool) or not isinstance(restore_height, int) or restore_height < 0:
+            raise EngineError(f"a restore height must be a non-negative block height, not {restore_height!r}")
+        self._call(
+            "restore_deterministic_wallet",
+            {
+                "restore_height": int(restore_height),
+                "filename": filename,
+                "password": password,
+                "seed": seed.strip(),
+                "language": language,
+            },
+            timeout=self.send_timeout,
+        )
+
+    def transfer_status(self, txid: str) -> dict:
+        """Where one transaction stands, by its id."""
+
+        if not txid or not isinstance(txid, str):
+            raise EngineError("transfer_status needs a txid")
+        result = self._call("get_transfer_by_txid", {"txid": txid}, timeout=max(self.timeout, 60.0))
+        row = result.get("transfer") or {}
+        if not row:
+            raise EngineError(f"the wallet knows no transfer with txid {txid}")
+        height = row.get("height")
+        return {
+            "txid": str(row.get("txid", txid)),
+            "confirmations": int(row.get("confirmations", 0) or 0),
+            "height": int(height) if height else None,
+            "in_pool": bool(row.get("in_pool", False)),
+            "amount": int(row.get("amount", 0) or 0),
+            "fee": int(row.get("fee", 0) or 0),
+            "type": str(row.get("type", "")),
+      }

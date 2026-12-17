@@ -187,10 +187,11 @@ class SpendFacts:
 class SecondWallet:
     """A throwaway recipient wallet, so the spend has a real destination."""
 
-    def __init__(self, monero_bin: Path, workdir: Path, daemon_port: int) -> None:
+    def __init__(self, monero_bin: Path, workdir: Path, daemon_port: int, network: str = "testnet") -> None:
         self.bin = monero_bin
         self.dir = workdir / "dest-wallet"
         self.daemon_port = daemon_port
+        self.network = network
         self.port = _free_port()
         self.process: subprocess.Popen | None = None
 
@@ -199,7 +200,7 @@ class SecondWallet:
         self.process = subprocess.Popen(
             [
                 str(self.bin / "monero-wallet-rpc"),
-                "--testnet",
+                f"--{self.network}",
                 "--rpc-bind-port", str(self.port),
                 "--daemon-address", f"127.0.0.1:{self.daemon_port}",
                 "--trusted-daemon",
@@ -236,8 +237,14 @@ class SecondWallet:
 class LocalMoneroChain:
     """A throwaway, peerless testnet chain plus one wallet RPC on loopback."""
 
-    def __init__(self, monero_bin: str | Path, workdir: str | Path | None = None) -> None:
+    def __init__(
+        self,
+        monero_bin: str | Path,
+        workdir: str | Path | None = None,
+        network: str = "testnet",
+    ) -> None:
         self.bin = Path(monero_bin)
+        self.network = network
         self.workdir = Path(workdir) if workdir else Path(tempfile.mkdtemp(prefix="xzprv-live-"))
         self._owns_workdir = workdir is None
         self.daemon: subprocess.Popen | None = None
@@ -269,7 +276,7 @@ class LocalMoneroChain:
         self.daemon = subprocess.Popen(
             [
                 str(self.bin / "monerod"),
-                "--testnet",
+                f"--{self.network}",
                 "--offline",
                 "--fixed-difficulty", "1",
                 "--data-dir", str(self.workdir / "chain"),
@@ -289,13 +296,13 @@ class LocalMoneroChain:
         )
         _wait_for("monerod RPC", lambda: _rpc(self.daemon_port, "get_info")["height"] >= 0, timeout=90)
         info = _rpc(self.daemon_port, "get_info")
-        if info.get("nettype") != "testnet":
+        if info.get("nettype") != self.network:
             raise LiveHarnessError(f"daemon came up as {info.get('nettype')!r}, refusing to use it")
 
         self.wallet = subprocess.Popen(
             [
                 str(self.bin / "monero-wallet-rpc"),
-                "--testnet",
+                f"--{self.network}",
                 "--rpc-bind-port", str(self.wallet_port),
                 "--daemon-address", f"127.0.0.1:{self.daemon_port}",
                 "--trusted-daemon",
