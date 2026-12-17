@@ -18,8 +18,12 @@ Boundaries this adapter keeps:
   and returns the fee without broadcasting; the network gate in
   :mod:`xzprv.send` runs before either, so a network the caller has not opted
   into costs no call at all;
-* it never stores, prints or returns the seed, and it deletes the throwaway
-  wallet file it created before returning;
+* it never stores or prints the seed. It returns one only from
+  :meth:`reveal_seed`, which exists for the commands whose whole purpose is to
+  show it to the person who asked (``xzprv new``, ``xzprv export-seed``), and
+  :meth:`restore_wallet` takes one for the command that restores from it;
+  :mod:`xzprv.seed` is the only module that calls either;
+* it deletes the throwaway wallet file it created before returning;
 * the fixture may only *reference* a seed (``"seed_ref": "env:NAME"``), never
   contain one, and the adapter refuses anything else.
 
@@ -456,6 +460,59 @@ class MoneroWalletRpcEngine(WalletEngine):
             "relayed": not do_not_relay,
             "weight": int(result.get("weight", 0) or 0),
         }
+
+    # -- the calls that touch key material, and only these ------------------
+    #
+    # Two of them carry a seed across the boundary: reveal_seed hands one back,
+    # restore_wallet takes one in. Both exist because a person asked for them by
+    # name, both are called from xzprv.seed alone, and neither logs, prints or
+    # keeps what it handles.
+
+    def reveal_seed(self) -> str:
+        """Ask the engine for this wallet's mnemonic, for the command that shows it."""
+
+        result = self._call("query_key", {"key_type": "mnemonic"})
+        seed = str(result.get("key", "")).strip()
+        if not seed:
+            raise EngineError("the engine returned no seed for this wallet")
+        return seed
+
+    def change_password(self, current: str, new: str) -> None:
+        """Change the wallet file's password. The old one is required by the engine."""
+
+        if not new:
+            raise EngineError("a new wallet password must not be empty")
+        if len(new) < 8:
+            raise EngineError("a wallet password must be at least 8 characters")
+        self._call("change_wallet_password", {"old_password": current, "new_password": new})
+
+    def restore_wallet(
+        self,
+        filename: str,
+        seed: str,
+        restore_height: int,
+        password: str = "",
+        language: str = "English",
+    ) -> None:
+        """Restore a wallet file from a seed, starting the scan at a block height."""
+
+        if not filename or "/" in filename or "\\" in filename:
+            raise EngineError(f"refusing a wallet name that is a path: {filename!r}")
+        if not isinstance(seed, str) or not seed.strip():
+            raise EngineError("a restore needs a seed")
+        if isinstance(restore_height, bool) or not isinstance(restore_height, int) or restore_height < 0:
+            raise EngineError(f"a restore height must be a non-negative block height, not {restore_height!r}")
+        self._call(
+            "restore_deterministic_wallet",
+            {
+                "restore_height": int(restore_height),
+                "filename": filename,
+                "password": password,
+                "seed": seed.strip(),
+                "language": language,
+            },
+            timeout=self.send_timeout,
+        )
 
     def transfer_status(self, txid: str) -> dict:
         """Where one transaction stands, by its id."""
