@@ -2,8 +2,9 @@
 
 What a quantum computer would break, why a privacy coin has a second problem
 beyond theft, and what this build can and cannot do about either. It is the
-public half of the note; the prototype itself lives in a separate private
-repository while it is unfinished.
+public half of the note; the prototype itself is a separate public repository,
+<https://github.com/amrhamdy3/xzprv-pq>, and it is a demonstration rather than a
+finished feature.
 
 ## What breaks
 
@@ -58,5 +59,7 @@ Two things, both tested:
 - Key migration to a hybrid scheme is described as a chain-level change, not
   implemented here, because a wallet cannot do it alone.
 - The hybrid post-quantum prototype (X25519 with ML-KEM, Ed25519 with ML-DSA,
-  with its benchmark) is in a separate private repository while it is unfinished.
-  Nothing in this repository imports it and no claim here rests on it.
+  with its benchmark) is a separate public repository,
+  <https://github.com/amrhamdy3/xzprv-pq>. It is a demonstration, not an audited
+  or finished feature. Nothing in this repository imports or depends on it and
+  no claim here rests on it.
