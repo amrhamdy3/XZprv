@@ -11,7 +11,7 @@ against the wallet this project intends to become.
 | seed (mnemonic) | only inside the engine boundary: an environment variable the adapter reads, the wallet file the engine creates, and process memory. The adapter takes the seed from an environment variable only, never from a command-line argument, and refuses a seed reference that is not an environment name | anyone with it owns the funds, forever, on every address derived from it |
 | spend key | derived inside the engine from the seed; never returned by any adapter method | same as the seed |
 | view key | derived inside the engine; used to read history; not exposed by the current adapters | discloses every payment and balance to whoever holds it |
-| funds | not present in this build (test-only, no mainnet, no real coins) | the property that makes this milestone safe to get wrong |
+| funds | a wallet the user creates and funds, and the engine's RPC port, which is open only while a command runs and only to a caller holding that run's credential | money the user would lose if either were reached by someone else |
 | evidence and logs | `evidence/*.json`, `docs/`, console output | they travel, get pasted into chats and issues, and are read by people who should not learn a seed |
 
 ## Who the attacker is
@@ -101,10 +101,19 @@ These are stated because claiming them would be a lie:
   The engine's constant-time behaviour is Monero's, not this project's.
 - **A compromised OS or hypervisor.** Root, a keylogger, a malicious kernel, or a
   hostile VM reads the seed no matter what this code does.
-- **The wallet RPC as a trust boundary.** In this test build it is
-  unauthenticated on loopback. A local process that can reach that port while a
-  run is live can talk to it. The mitigation here is that the port is random,
-  the wallet is throwaway, and the run is short; that is not authentication.
+- **The wallet RPC as a trust boundary.** The engine runs only while a command
+  is running: it is started when the command needs it and stopped when the
+  command ends, including when the command fails. While it is up it requires
+  HTTP digest authentication with a fresh random credential per run, and that
+  credential is written to a file only this user can read rather than passed on
+  the command line, where every process could see it in the process list.
+  That closes the port to other users and to anything that cannot read that
+  file. It does **not** close it to a process running as the same user: such a
+  process can read the credential file, or read the credential out of this
+  process's memory, if it looks at the right moment. The window is short and the
+  engine is gone afterwards, but the honest statement is that this is
+  authentication against other users and remote callers, not against a local
+  attacker who already runs as you.
 - **A malicious engine binary.** If the pinned `monero-wallet-rpc` is replaced by
   something that reports a false balance, this project detects it only when the
   chain disagrees. Pinning plus hash checking narrows that window; it does not
