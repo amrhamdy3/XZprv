@@ -1,0 +1,360 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+
+"""The three commands a wallet needs: show an address, receive, send.
+
+They share one shape: take the network, start the engine through
+:mod:`xzprv.walletd`, open the wallet file, check that the wallet's own address
+belongs to the network that was asked for, and then do the one thing the
+command is for. Nothing here holds a key, builds a transaction or signs.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import json
+import os
+from pathlib import Path
+from typing import Iterator
+
+from . import networks, qr, receive, send, walletd
+from .engines.xmr_rpc import MoneroWalletRpcEngine
+from .errors import XzprvError
+from .networks import NetworkProfile, NetworkRefused
+
+WALLET_DIR_ENV = "XZPRV_WALLET_DIR"
+
+COMMANDS = ("address", "receive", "send")
+
+
+def _default_wallet_dir() -> Path:
+    raw = os.environ.get(WALLET_DIR_ENV, "").strip()
+    return Path(raw).expanduser() if raw else Path.home() / ".xzprv" / "wallets"
+
+
+def add_wallet_options(parser) -> None:
+    """The options every wallet command shares."""
+
+    parser.add_argument(
+        "--network",
+        default=networks.DEFAULT_NETWORK.value,
+        choices=[item.value for item in networks.Network],
+        help="stagenet (default), testnet, or mainnet with an explicit opt-in",
+    )
+    parser.add_argument(
+        "--monero-bin",
+        default=None,
+        help=f"directory holding monero-wallet-rpc (default: ${walletd.BINARY_ENV})",
+    )
+    parser.add_argument(
+        "--wallet-dir",
+        default=None,
+        help=f"directory holding the wallet file (default: ${WALLET_DIR_ENV} or ~/.xzprv/wallets)",
+    )
+    parser.add_argument("--wallet", default=walletd.DEFAULT_WALLET_NAME, help="wallet file name")
+    parser.add_argument(
+        "--daemon-address",
+        default="",
+        help="HOST:PORT of the node to use (default: loopback on this network's port)",
+    )
+    parser.add_argument("--create", action="store_true", help="create the wallet file if it is missing")
+    parser.add_argument(
+        "--accept-mainnet-risk",
+        action="store_true",
+        help="the explicit opt-in mainnet needs; read the warning it prints",
+    )
+    parser.add_argument("--json", action="store_true", help="emit JSON")
+
+
+def add_address_parser(subparsers):
+    parser = subparsers.add_parser(
+        "address", help="show the wallet's address for a network, with a QR code"
+    )
+    add_wallet_options(parser)
+    parser.add_argument("--no-qr", action="store_true", help="print the address without the QR code")
+    parser.add_argument("--png", default=None, help="also write the QR code to this PNG path")
+    parser.add_argument("--scale", type=int, default=6, help="pixels per module in the PNG")
+    parser.set_defaults(wallet_command="address")
+    return parser
+
+
+def add_receive_parser(subparsers):
+    parser = subparsers.add_parser(
+        "receive", help="show the wallet's address, and with --watch wait for a payment"
+    )
+    add_wallet_options(parser)
+    parser.add_argument("--no-qr", action="store_true", help="print the address without the QR code")
+    parser.add_argument("--watch", action="store_true", help="wait for an incoming payment")
+    parser.add_argument("--expect", default=None, help="the amount you expect, in XMR")
+    parser.add_argument("--timeout", type=float, default=600.0, help="seconds to wait (default 600)")
+    parser.add_argument(
+        "--confirmations",
+        type=int,
+        default=0,
+        help="wait until the payment has this many confirmations (default 0: report as soon as it is seen)",
+    )
+    parser.set_defaults(wallet_command="receive")
+    return parser
+
+
+def add_send_parser(subparsers):
+    parser = subparsers.add_parser(
+        "send", help="send XMR: build and sign in the engine, relay only with --yes"
+    )
+    add_wallet_options(parser)
+    parser.add_argument("--to", required=True, help="destination address")
+    parser.add_argument("--amount", required=True, help="amount in XMR, for example 0.25")
+    parser.add_argument(
+        "--priority", type=int, default=0, choices=(0, 1, 2, 3), help="0 slowest fee to 3 fastest"
+    )
+    parser.add_argument(
+        "--dry-run", action="store_true", help="build and sign, then stop: nothing is broadcast"
+    )
+    parser.add_argument(
+        "--yes",
+        action="store_true",
+        help="relay the signed transaction; without it the transaction is signed and then dropped",
+    )
+    parser.add_argument(
+        "--wait", type=int, default=0, help="wait for this many confirmations after relaying"
+    )
+    parser.set_defaults(wallet_command="send")
+    return parser
+
+
+def _gate(args) -> NetworkProfile:
+    """The network this command may use, or a refusal that costs nothing.
+
+    A mainnet request without the opt-in prints the warning and stops before any
+    process is started, so the warning is always read before the money network
+    is reachable.
+    """
+
+    try:
+        prof = networks.require_allowed(args.network, opt_in=args.accept_mainnet_risk)
+    except NetworkRefused as exc:
+        print("WARNING, mainnet is real money:")
+        for line in networks.MAINNET_WARNING:
+            print(f"  - {line}")
+        print(f"refused: {exc}")
+        raise SystemExit(2) from exc
+    if prof.requires_opt_in:
+        print("WARNING, mainnet is real money:")
+        for line in networks.MAINNET_WARNING:
+            print(f"  - {line}")
+        print("opt-in accepted with --accept-mainnet-risk")
+        print()
+    return prof
+
+
+@contextlib.contextmanager
+def _session(args) -> Iterator[tuple[MoneroWalletRpcEngine, walletd.WalletSpec, str]]:
+    prof = _gate(args)
+    wallet_dir = Path(args.wallet_dir).expanduser() if args.wallet_dir else _default_wallet_dir()
+    spec = walletd.WalletSpec(
+        network=prof.network,
+        wallet_dir=wallet_dir,
+        wallet_name=args.wallet,
+        daemon_address=args.daemon_address,
+        monero_bin=args.monero_bin,
+        log_dir=wallet_dir / "logs",
+        opt_in_mainnet=args.accept_mainnet_risk,
+    )
+    with walletd.WalletDaemon(spec) as engine:
+        address = walletd.ensure_wallet(engine, spec, create=args.create)
+        on_network, why = walletd.watch_daemon(engine, spec)
+        if not on_network:
+            raise walletd.WalletDaemonError(f"refusing to use this wallet: {why}")
+        yield engine, spec, address
+
+
+def _address_lines(card: receive.AddressCard, spec: walletd.WalletSpec, *, show_qr: bool) -> list[str]:
+    trusted = " (trusted: on this machine)" if walletd.is_loopback_daemon(spec.resolved_daemon) else ""
+    lines = [
+        f"network: {networks.profile(spec.network).label}",
+        f"node: {spec.resolved_daemon}{trusted}",
+        f"wallet file: {spec.wallet_dir / spec.wallet_name}",
+        "",
+    ]
+    lines += list(card.lines())
+    if show_qr:
+        lines.append("")
+        lines += qr.to_terminal(qr.encode(card.address)).splitlines()
+    return lines
+
+
+def _address_command(args) -> int:
+    with _session(args) as (engine, spec, _address):
+        card = receive.address_card(engine, spec.network)
+        if args.png:
+            qr.write_png(args.png, qr.encode(card.address), scale=args.scale)
+        if args.json:
+            print(
+                json.dumps(
+                    {
+                        "address": card.address,
+                        "network": card.network.value if card.network else None,
+                        "matches_network": card.matches_network,
+                        "wallet_file": str(spec.wallet_dir / spec.wallet_name),
+                        "node": spec.resolved_daemon,
+                        "disclosures": [item.as_dict() for item in card.disclosures],
+                        "png": args.png,
+                    },
+                    indent=2,
+                )
+            )
+            return 0 if card.matches_network else 1
+        print("\n".join(_address_lines(card, spec, show_qr=not args.no_qr)).rstrip())
+        if args.png:
+            print(f"\nQR code written to {args.png}")
+        return 0 if card.matches_network else 1
+
+
+def _receive_command(args) -> int:
+    with _session(args) as (engine, spec, address):
+        card = receive.address_card(engine, spec.network)
+        expect = receive.parse_xmr(args.expect) if args.expect else None
+        if not args.json:
+            print("\n".join(_address_lines(card, spec, show_qr=not args.no_qr)).rstrip())
+            print()
+        if not args.watch:
+            if args.json:
+                print(
+                    json.dumps(
+                        {
+                            "address": card.address,
+                            "network": card.network.value if card.network else None,
+                            "matches_network": card.matches_network,
+                            "watching": False,
+                        },
+                        indent=2,
+                    )
+                )
+            else:
+                print("nothing is being watched; pass --watch to wait for a payment")
+            return 0
+
+        known = receive.receipts_from_transfers(engine.incoming(), address=address, network=spec.network)
+        if not args.json:
+            print(
+                "watching for a payment to this address"
+                + (f" of exactly {args.expect} XMR" if args.expect else "")
+                + f", for up to {args.timeout:.0f}s ({len(known)} earlier payment(s) ignored)"
+            )
+        try:
+            receipts = receive.watch(
+                engine,
+                address=address,
+                network=spec.network,
+                seen=[item.key() for item in known],
+                expect=expect,
+                min_confirmations=max(0, args.confirmations),
+                timeout=args.timeout,
+            )
+        except receive.ReceiveTimeout as exc:
+            if args.json:
+                print(
+                    json.dumps(
+                        {
+                            "address": card.address,
+                            "network": spec.network.value,
+                            "received": [],
+                            "timeout_seconds": args.timeout,
+                            "saw_unmatched": [item.as_dict() for item in exc.receipts],
+                        },
+                        indent=2,
+                    )
+                )
+            else:
+                print(f"no matching payment arrived: {exc}")
+                for item in exc.receipts:
+                    print("  saw " + " / ".join(line.strip() for line in item.lines()))
+                print("the address is still valid; run the command again to keep waiting")
+            return 3
+
+        if args.json:
+            print(
+                json.dumps(
+                    {
+                        "address": card.address,
+                        "network": spec.network.value,
+                        "received": [item.as_dict() for item in receipts],
+                    },
+                    indent=2,
+                )
+            )
+            return 0
+        for item in receipts:
+            print("\n".join(item.lines()))
+            print()
+        print(f"{len(receipts)} payment(s) received")
+        return 0
+
+
+def _send_command(args) -> int:
+    relay = bool(args.yes) and not args.dry_run
+    amount = receive.parse_xmr(args.amount)
+    with _session(args) as (engine, spec, _address):
+        request = send.SendRequest(
+            destination=args.to,
+            amount=amount,
+            network=spec.network,
+            priority=args.priority,
+            opt_in_mainnet=args.accept_mainnet_risk,
+            relay=relay,
+        )
+        summary = send.preflight(engine, request)
+        if not args.json:
+            print(f"network: {summary['network']}")
+            print(f"from:    {summary['own_address']}")
+            print(f"to:      {summary['destination']} ({summary['destination_network']} address)")
+            print(
+                f"amount:  {receive.format_xmr(request.amount)} XMR ({request.amount} piconero), "
+                f"spendable {receive.format_xmr(summary['spendable_piconero'])} XMR"
+            )
+            for note in summary["notes"]:
+                print(f"note:    {note}")
+        result = send.send(engine, request)
+        confirmations = None
+        if result.relayed and args.wait:
+            status = send.confirm(engine, result.txid, want=args.wait, timeout=600.0)
+            confirmations = status["confirmations"]
+        if args.json:
+            payload = result.as_dict()
+            payload["confirmations"] = confirmations
+            payload["dry_run"] = bool(args.dry_run)
+            print(json.dumps(payload, indent=2))
+            return 0
+        print()
+        print("\n".join(result.lines()))
+        if result.relayed:
+            print(
+                "the transaction is relayed; it cannot be recalled, and it is not confirmed "
+                "until a block contains it"
+            )
+        else:
+            print("nothing was broadcast: this transaction was signed and then dropped")
+        if confirmations is not None:
+            print(f"{confirmations} confirmation(s)")
+        return 0
+
+
+def run(args) -> int:
+    """Dispatch one parsed wallet command, turning every refusal into a message."""
+
+    command = getattr(args, "wallet_command", "")
+    handlers = {
+        "address": _address_command,
+        "receive": _receive_command,
+        "send": _send_command,
+    }
+    if command not in handlers:
+        print(f"xzprv: unknown wallet command {command!r}")
+        return 2
+    try:
+        return handlers[command](args)
+    except XzprvError as exc:
+        print(f"xzprv {command}: {exc}")
+        if command == "send":
+            print("nothing was sent")
+        return 2
