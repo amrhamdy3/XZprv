@@ -17,14 +17,14 @@ import os
 from pathlib import Path
 from typing import Iterator
 
-from . import networks, qr, receive, send, walletd
+from . import networks, qr, receive, seed, send, walletd
 from .engines.xmr_rpc import MoneroWalletRpcEngine
 from .errors import XzprvError
 from .networks import NetworkProfile, NetworkRefused
 
 WALLET_DIR_ENV = "XZPRV_WALLET_DIR"
 
-COMMANDS = ("address", "receive", "send")
+COMMANDS = ("address", "receive", "send", "new", "export-seed", "restore", "set-password")
 
 
 def _default_wallet_dir() -> Path:
@@ -119,6 +119,63 @@ def add_send_parser(subparsers):
         "--wait", type=int, default=0, help="wait for this many confirmations after relaying"
     )
     parser.set_defaults(wallet_command="send")
+    return parser
+
+
+def add_new_parser(subparsers):
+    parser = subparsers.add_parser(
+        "new", help="create a wallet and show its seed once, with the warning"
+    )
+    add_wallet_options(parser)
+    parser.add_argument(
+        "--no-confirm",
+        action="store_true",
+        help="do not ask for the phrase that confirms you wrote the seed down (for scripts)",
+    )
+    parser.add_argument(
+        "--no-password",
+        action="store_true",
+        help="create the wallet with no password (not recommended: export-seed will refuse until one is set)",
+    )
+    parser.set_defaults(wallet_command="new")
+    return parser
+
+
+def add_export_seed_parser(subparsers):
+    parser = subparsers.add_parser(
+        "export-seed", help="print the wallet's seed; needs the wallet password"
+    )
+    add_wallet_options(parser)
+    parser.add_argument(
+        "--out", default=None, help="also write the seed to this new file (mode 0600, never overwritten)"
+    )
+    parser.set_defaults(wallet_command="export-seed")
+    return parser
+
+
+def add_restore_parser(subparsers):
+    parser = subparsers.add_parser(
+        "restore", help="restore a wallet from a seed and the block height it was created at"
+    )
+    add_wallet_options(parser)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--seed-file", default=None, help="file holding the seed (mode 0600)")
+    source.add_argument("--seed-stdin", action="store_true", help="read the seed from standard input")
+    parser.add_argument(
+        "--height",
+        type=int,
+        required=True,
+        help="the block height the wallet was created at; 0 scans the whole chain",
+    )
+    parser.add_argument("--no-password", action="store_true", help="restore without a wallet password")
+    parser.set_defaults(wallet_command="restore")
+    return parser
+
+
+def add_set_password_parser(subparsers):
+    parser = subparsers.add_parser("set-password", help="set or change the wallet file's password")
+    add_wallet_options(parser)
+    parser.set_defaults(wallet_command="set-password")
     return parser
 
 
@@ -339,6 +396,135 @@ def _send_command(args) -> int:
         return 0
 
 
+@contextlib.contextmanager
+def _raw_session(args):
+    """Start the engine without opening a wallet: the command owns the password."""
+
+    prof = _gate(args)
+    wallet_dir = Path(args.wallet_dir).expanduser() if args.wallet_dir else _default_wallet_dir()
+    spec = walletd.WalletSpec(
+        network=prof.network,
+        wallet_dir=wallet_dir,
+        wallet_name=args.wallet,
+        daemon_address=args.daemon_address,
+        monero_bin=args.monero_bin,
+        log_dir=wallet_dir / "logs",
+        opt_in_mainnet=args.accept_mainnet_risk,
+    )
+    with walletd.WalletDaemon(spec) as engine:
+        yield engine, spec, prof
+
+
+def _wallet_file(spec: walletd.WalletSpec) -> Path:
+    return spec.wallet_dir / spec.wallet_name
+
+
+def _wallet_path(args) -> Path:
+    wallet_dir = Path(args.wallet_dir).expanduser() if args.wallet_dir else _default_wallet_dir()
+    return wallet_dir / args.wallet
+
+
+def _refuse_existing_path(target: Path) -> None:
+    """Refuse before a process is started, so a refusal costs nothing."""
+
+    if target.exists() or Path(str(target) + ".keys").exists():
+        raise seed.SeedError(
+            f"{target} already exists; this command never overwrites a wallet file"
+        )
+
+
+def _wallet_password() -> str:
+    """The wallet password: from the environment when set, otherwise asked for."""
+
+    from_env = os.environ.get(walletd.PASSWORD_ENV, "")
+    return from_env if from_env else seed.password_from("wallet passphrase: ")
+
+
+def _new_password() -> str:
+    """A new wallet password, asked for twice, never echoed and never stored."""
+
+    from_env = os.environ.get(walletd.PASSWORD_ENV, "")
+    if from_env:
+        return from_env
+    first = seed.password_from(f"new wallet passphrase (at least {seed.MIN_PASSWORD_LENGTH} characters): ")
+    second = seed.password_from("again: ")
+    if first != second:
+        raise seed.SeedError("the two passwords do not match; nothing was changed")
+    if len(first) < seed.MIN_PASSWORD_LENGTH:
+        raise seed.SeedError(f"a wallet password must be at least {seed.MIN_PASSWORD_LENGTH} characters")
+    return first
+
+
+def _new_command(args) -> int:
+    _refuse_existing_path(_wallet_path(args))
+    with _raw_session(args) as (engine, spec, prof):
+        password = "" if args.no_password else _new_password()
+        confirm = None if args.no_confirm else input
+        result = seed.new_wallet(
+            engine,
+            wallet_name=spec.wallet_name,
+            network=prof.network,
+            password=password,
+            confirm=confirm,
+        )
+        if args.json:
+            print(json.dumps(result, indent=2))
+        else:
+            print(f"wallet file: {_wallet_file(spec)}")
+            print(f"address: {result['address']}")
+            if not result["password_protected"]:
+                print("no password was set: `xzprv export-seed` will refuse until you set one")
+        return 0
+
+
+def _export_seed_command(args) -> int:
+    with _raw_session(args) as (engine, spec, _prof):
+        password = _wallet_password()
+        engine.open_wallet(spec.wallet_name, password)
+        result = seed.export_seed(engine, password=password, out=args.out)
+        if args.json:
+            print(json.dumps(result, indent=2))
+        return 0
+
+
+def _restore_command(args) -> int:
+    _refuse_existing_path(_wallet_path(args))
+    if args.seed_file:
+        text = seed.read_seed_file(args.seed_file)
+    else:
+        import sys
+
+        text = sys.stdin.read()
+    # A seed that cannot be restored is refused before a node is started.
+    seed.validate_seed(text)
+    with _raw_session(args) as (engine, spec, prof):
+        password = "" if args.no_password else _new_password()
+        result = seed.restore_wallet(
+            engine,
+            wallet_name=spec.wallet_name,
+            seed=text,
+            restore_height=args.height,
+            password=password,
+            network=prof.network,
+        )
+        text = ""
+        if args.json:
+            print(json.dumps(result, indent=2))
+        else:
+            print("\n".join(seed.restore_lines(result)))
+        return 0
+
+
+def _set_password_command(args) -> int:
+    with _raw_session(args) as (engine, spec, _prof):
+        current = _wallet_password()
+        engine.open_wallet(spec.wallet_name, current)
+        replacement = _new_password()
+        engine.change_password(current, replacement)
+        print(f"the password on {_wallet_file(spec)} was changed; the seed and the address are unchanged")
+        return 0
+
+
 def run(args) -> int:
     """Dispatch one parsed wallet command, turning every refusal into a message."""
 
@@ -347,6 +533,10 @@ def run(args) -> int:
         "address": _address_command,
         "receive": _receive_command,
         "send": _send_command,
+        "new": _new_command,
+        "export-seed": _export_seed_command,
+        "restore": _restore_command,
+        "set-password": _set_password_command,
     }
     if command not in handlers:
         print(f"xzprv: unknown wallet command {command!r}")
