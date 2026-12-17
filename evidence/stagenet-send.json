@@ -1,0 +1,234 @@
+{
+  "run": "stagenet receive and send",
+  "network": "stagenet",
+  "amount_in_piconero": 3000000000000,
+  "amount_out_piconero": 1000000000000,
+  "blocks_before_payment": 75,
+  "daemon": {
+    "nettype": "stagenet",
+    "version": "0.18.5.5-release",
+    "height": 1,
+    "offline": true,
+    "peers": 0
+  },
+  "payer": {
+    "address": "53TLg7qYZE7SGAX8LLtMpDcj6J84GrxhZBqrhYegQM91DsBQTxHAB1QhWfzMZymjA3LCqJR3LxxJNDYy2iJj34nsAANkCJJ",
+    "balance_piconero": 1477683734650052,
+    "spendable_piconero": 439799198556777,
+    "chain_tip": 85
+  },
+  "receive_address": {
+    "address": "5BRrQGnEJrjUzMPLD2cMUqDa7HKKgQKrw5743xCNNNMR3172EoBt4i9jXA4QVwgyrh4mN87tMDaTSfskBc8YXvVDEQRwSBe",
+    "classifies_as": "stagenet",
+    "matches_stagenet": true,
+    "length": 95,
+    "disclosures": [
+      {
+        "kind": "fresh_address",
+        "severity": "info",
+        "message": "a fresh address for this receipt keeps it unlinked from earlier payments"
+      }
+    ]
+  },
+  "receipt": {
+    "txid": "dd49eaddad1da7ec98b898ceaf7709329f0b8d2bef4bf0050207ba41969247ce",
+    "address": "5BRrQGnEJrjUzMPLD2cMUqDa7HKKgQKrw5743xCNNNMR3172EoBt4i9jXA4QVwgyrh4mN87tMDaTSfskBc8YXvVDEQRwSBe",
+    "address_index": 0,
+    "amount_piconero": 3000000000000,
+    "confirmations": 11,
+    "height": 85,
+    "in_pool": false,
+    "network": "stagenet",
+    "chain": {
+      "height": 85,
+      "fee_piconero": 2000000000,
+      "outputs": 5
+    }
+  },
+  "wallet_after_receive": {
+    "balance_piconero": 3000000000000,
+    "spendable_piconero": 3000000000000,
+    "confirmations": 23
+  },
+  "mainnet_refusal": {
+    "refused": true,
+    "message": "mainnet needs an explicit opt-in: pass --accept-mainnet-risk after reading the warning, or stay on stagenet (the default)",
+    "rpc_calls_during_refusal": 0
+  },
+  "send_preflight": {
+    "network": "stagenet",
+    "network_requires_opt_in": false,
+    "destination": "53TLg7qYZE7SGAX8LLtMpDcj6J84GrxhZBqrhYegQM91DsBQTxHAB1QhWfzMZymjA3LCqJR3LxxJNDYy2iJj34nsAANkCJJ",
+    "destination_network": "stagenet",
+    "own_address": "5BRrQGnEJrjUzMPLD2cMUqDa7HKKgQKrw5743xCNNNMR3172EoBt4i9jXA4QVwgyrh4mN87tMDaTSfskBc8YXvVDEQRwSBe",
+    "amount_piconero": 1000000000000,
+    "spendable_piconero": 3000000000000,
+    "total_piconero": 3000000000000,
+    "notes": [],
+    "will_relay": true
+  },
+  "send": {
+    "destination": "53TLg7qYZE7SGAX8LLtMpDcj6J84GrxhZBqrhYegQM91DsBQTxHAB1QhWfzMZymjA3LCqJR3LxxJNDYy2iJj34nsAANkCJJ",
+    "amount_piconero": 1000000000000,
+    "fee_piconero": 2000000000,
+    "network": "stagenet",
+    "txid": "ea18878768ea1dd15bab7364f436ce48f94826b17772f0522ec8c93b102c6f9f",
+    "relayed": true,
+    "weight": 337,
+    "chain": {
+      "height": 109,
+      "fee_piconero": 2000000000,
+      "inputs": 1,
+      "outputs": 5,
+      "amounts_visible": true
+    },
+    "confirmations": 23
+  },
+  "payer_sees": {
+    "rows": 1,
+    "amount_piconero": 1000000000000,
+    "height": 109
+  },
+  "wallet_after_send": {
+    "balance_piconero": 1998000000000,
+    "expected_piconero": 1998000000000,
+    "fee_piconero": 2000000000
+  },
+  "dry_run": {
+    "destination": "53TLg7qYZE7SGAX8LLtMpDcj6J84GrxhZBqrhYegQM91DsBQTxHAB1QhWfzMZymjA3LCqJR3LxxJNDYy2iJj34nsAANkCJJ",
+    "amount_piconero": 1000000000000,
+    "fee_piconero": 2000000000,
+    "network": "stagenet",
+    "txid": "7a4e723a107d7567ebf8ebe046594913c8d5a28051739d163244231bb685d665",
+    "relayed": false,
+    "weight": 612
+  },
+  "workdir": "deleted",
+  "checks": [
+    {
+      "check": "daemon_is_a_stagenet_node",
+      "ok": true,
+      "detail": "nettype 'stagenet', version 0.18.5.5-release"
+    },
+    {
+      "check": "payer_is_a_stagenet_address",
+      "ok": true,
+      "detail": "53TLg7qYZE7SGAX8LLtMpDcj6J84GrxhZBqrhYegQM91DsBQTxHAB1QhWfzMZymjA3LCqJR3LxxJNDYy2iJj34nsAANkCJJ"
+    },
+    {
+      "check": "payer_has_spendable_coins",
+      "ok": true,
+      "detail": "439799198556777 piconero unlocked at height 85"
+    },
+    {
+      "check": "displayed_address_is_a_stagenet_address",
+      "ok": true,
+      "detail": "5BRrQGnEJrjUzMPLD2cMUqDa7HKKgQKrw5743xCNNNMR3172EoBt4i9jXA4QVwgyrh4mN87tMDaTSfskBc8YXvVDEQRwSBe"
+    },
+    {
+      "check": "displayed_address_is_the_engine_derived_one",
+      "ok": true,
+      "detail": "the address shown is the one the engine derives, not a copy kept here"
+    },
+    {
+      "check": "no_payment_before_the_payment",
+      "ok": true,
+      "detail": "0 receipt(s) before the payer paid"
+    },
+    {
+      "check": "payment_detected",
+      "ok": true,
+      "detail": "dd49eaddad1da7ec98b898ceaf7709329f0b8d2bef4bf0050207ba41969247ce for 3000000000000 piconero"
+    },
+    {
+      "check": "payment_went_to_the_displayed_address",
+      "ok": true,
+      "detail": "5BRrQGnEJrjUzMPLD2cMUqDa7HKKgQKrw5743xCNNNMR3172EoBt4i9jXA4QVwgyrh4mN87tMDaTSfskBc8YXvVDEQRwSBe"
+    },
+    {
+      "check": "payment_is_in_a_block_on_the_chain",
+      "ok": true,
+      "detail": "block 85, read through the daemon, not the wallet"
+    },
+    {
+      "check": "payment_confirms",
+      "ok": true,
+      "detail": "23 confirmation(s) at height 85"
+    },
+    {
+      "check": "payment_credited_in_the_wallet",
+      "ok": true,
+      "detail": "wallet balance 3000000000000 piconero, paid 3000000000000"
+    },
+    {
+      "check": "mainnet_is_refused_without_the_opt_in",
+      "ok": true,
+      "detail": "mainnet needs an explicit opt-in: pass --accept-mainnet-risk after reading the warning, or stay on stagenet (the default)"
+    },
+    {
+      "check": "mainnet_refusal_costs_no_rpc_call",
+      "ok": true,
+      "detail": "0 RPC call(s) during the refusal"
+    },
+    {
+      "check": "a_destination_on_another_network_is_refused",
+      "ok": true,
+      "detail": "the destination is a testnet address, but this send is on stagenet; nothing was built"
+    },
+    {
+      "check": "more_than_the_balance_is_refused",
+      "ok": true,
+      "detail": "the amount 3000000000000000 piconero is more than the spendable balance 3000000000000 piconero (total 3000000000000, 0 still locked); nothing was built"
+    },
+    {
+      "check": "preflight_names_stagenet_and_the_payer",
+      "ok": true,
+      "detail": "stagenet -> 53TLg7qYZE7SGAX8LLtMpDcj6J84GrxhZBqrhYegQM91DsBQTxHAB1QhWfzMZymjA3LCqJR3LxxJNDYy2iJj34nsAANkCJJ"
+    },
+    {
+      "check": "send_relayed_a_transaction",
+      "ok": true,
+      "detail": "ea18878768ea1dd15bab7364f436ce48f94826b17772f0522ec8c93b102c6f9f, fee 2000000000 piconero"
+    },
+    {
+      "check": "sent_transaction_is_in_a_block",
+      "ok": true,
+      "detail": "block 109 read through the daemon"
+    },
+    {
+      "check": "the_payer_sees_the_payment",
+      "ok": true,
+      "detail": "1 row(s), 1000000000000 piconero"
+    },
+    {
+      "check": "sender_balance_is_the_chain_arithmetic",
+      "ok": true,
+      "detail": "1998000000000 piconero, expected 3000000000000 - 1000000000000 - 2000000000 = 1998000000000"
+    },
+    {
+      "check": "sent_transaction_confirms",
+      "ok": true,
+      "detail": "23 confirmation(s) at height 109"
+    },
+    {
+      "check": "an_unrelayed_transaction_is_not_in_the_pool",
+      "ok": true,
+      "detail": "built 7a4e723a107d7567ebf8ebe046594913c8d5a28051739d163244231bb685d665, not relayed, 0 transaction(s) in the pool"
+    }
+  ],
+  "checks_passed": 22,
+  "checks_failed": [],
+  "checks_total": 22,
+  "status": "pass",
+  "pass": true,
+  "timings_seconds": {
+    "chain_start": 5.01,
+    "mine_payer": 2.86,
+    "wallet_daemon_start": 0.8,
+    "receive_detect": 0.44,
+    "send": 0.04,
+    "teardown": 0.83
+  },
+  "total_seconds": 21.1,
+  "addresses_are_throwaway": "every wallet file and the whole data directory are deleted at the end of the run"
+}
