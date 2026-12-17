@@ -13,6 +13,11 @@ One entry point, and every command below is also importable:
 * ``live-ringct`` the same check on a local chain where RingCT is active, so the
                  amounts are hidden and the change has to be proven by spending
                  it;
+* ``address``    show the wallet's own address, with a QR code;
+* ``receive``    show the address, and with --watch wait for a payment to arrive;
+* ``send``       send XMR through the engine, on stagenet, or on mainnet only
+                 with an explicit opt-in and its warning;
+* ``live-stagenet`` receive a real payment and send one on a local stagenet chain;
 * ``support``    show the Monero project's General Fund address, with a QR code,
                  for anyone who wants to support Monero research; display only;
 * ``scheme``     show which signature scheme Monero mainnet accepts today, and
@@ -21,7 +26,10 @@ One entry point, and every command below is also importable:
                  ML-KEM-768), and open one again; needs the optional extra;
 * ``ui``         open the test console.
 
-Nothing here touches a public network, real funds or a real wallet. See
+The wallet commands talk to a node, because a wallet has to: stagenet by
+default, mainnet only when the caller passes the opt-in and sees the warning.
+Every send is built and signed inside the engine, relayed only when the caller
+asked for it, and nothing here derives a key or signs. See
 ``docs/security-model.md`` for the boundaries this build keeps.
 """
 
@@ -31,7 +39,7 @@ import argparse
 import sys
 from typing import Sequence
 
-from . import __version__, acceptance, exposure
+from . import __version__, acceptance, exposure, walletcli
 from .engines.registry import all_engines
 from .live import xmr_ringct, xmr_subaddress, xmr_testnet
 
@@ -48,8 +56,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="xzprv",
         description=(
-            "XZprv test prototype: a recovery acceptance harness for a self-custody "
-            "XMR wallet. Test-only. No real funds, no mainnet, no signing."
+            "XZprv: a self-custody XMR wallet prototype. It restores a wallet, shows "
+            "an address, receives and sends. Stagenet is the default network; mainnet "
+            "is reachable only with an explicit opt-in and its warning. Test-only: no "
+            "release claims, and no funds are handled by this build."
         ),
     )
     parser.add_argument(
@@ -113,6 +123,28 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_argument("--decoy-blocks", type=int, default=40, help="blocks mined to the paying wallet")
     sub.add_argument("--json-out", default=None, help="write the full report here")
     sub.add_argument("--keep", action="store_true", help="keep the throwaway data directory")
+
+    walletcli.add_address_parser(subparsers)
+    walletcli.add_receive_parser(subparsers)
+    walletcli.add_send_parser(subparsers)
+
+    stagenet = subparsers.add_parser(
+        "live-stagenet",
+        help="receive a real payment and send one on a local stagenet chain",
+    )
+    stagenet.add_argument(
+        "--monero-bin",
+        default=None,
+        help="directory holding monerod and monero-wallet-rpc (default: $XZPRV_MONERO_BIN)",
+    )
+    stagenet.add_argument("--workdir", default=None, help="where to build the throwaway chain")
+    stagenet.add_argument("--keep", action="store_true", help="keep the throwaway data directory")
+    stagenet.add_argument(
+        "--public-node",
+        default="",
+        help="also open the wallet against this public stagenet daemon (HOST:PORT) and scan it",
+    )
+    stagenet.add_argument("--json-out", default=None, help="write the full report here")
 
     exp = subparsers.add_parser(
         "exposure",
@@ -182,7 +214,7 @@ def report() -> int:
 
     version, commit = _identity()
     print(f"XZprv {version} (build commit {commit})")
-    print("test-only prototype: no signing, no broadcasting, no mainnet, no funds")
+    print("stagenet by default; mainnet only with an explicit opt-in; test-only prototype")
     print()
     print("engines on this machine:")
     width = max(len(engine.engine_id) for engine in all_engines())
@@ -202,6 +234,25 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command is None:
         return report()
+
+    if args.command in walletcli.COMMANDS:
+        return walletcli.run(args)
+
+    if args.command == "live-stagenet":
+        from .live import xmr_stagenet
+
+        forwarded = []
+        if args.monero_bin:
+            forwarded += ["--monero-bin", args.monero_bin]
+        if args.workdir:
+            forwarded += ["--workdir", args.workdir]
+        if args.keep:
+            forwarded.append("--keep")
+        if args.public_node:
+            forwarded += ["--public-node", args.public_node]
+        if args.json_out:
+            forwarded += ["--json-out", args.json_out]
+        return xmr_stagenet.main(forwarded)
 
     if args.command == "checks":
         return acceptance.list_checks(as_json=args.json)
