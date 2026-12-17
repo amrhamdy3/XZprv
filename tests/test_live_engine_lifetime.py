@@ -24,6 +24,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from xzprv.errors import XzprvError
 from xzprv.networks import Network
 from xzprv.walletd import WalletDaemon, WalletSpec, free_port
 
@@ -169,6 +170,91 @@ class EngineLifetimeTests(unittest.TestCase):
 
     def test_the_engine_is_not_listening_after_the_command(self):
         self.assertFalse(self.state["after"])
+
+
+@unittest.skipUnless(MONERO_BIN, "set XZPRV_MONERO_BIN to run the live set-password check")
+class SetPasswordTests(unittest.TestCase):
+    """Setting a password, changing it, and the export that depends on it."""
+
+    FIRST = "first-test-passphrase"
+    SECOND = "second-test-passphrase"
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.workdir = Path(self._tmp.name)
+        self.spec = WalletSpec(
+            network=Network.STAGENET,
+            wallet_dir=self.workdir,
+            monero_bin=MONERO_BIN,
+            daemon_address="127.0.0.1:1",
+            rpc_port=free_port(),
+            log_dir=self.workdir,
+        )
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def _cli(self, *argv, env_password=None, stdin=""):
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(Path(__file__).resolve().parents[1])
+        env.pop("XZPRV_WALLET_PASSWORD", None)
+        if env_password is not None:
+            env["XZPRV_WALLET_PASSWORD"] = env_password
+        command = [
+            sys.executable, "-m", "xzprv", *argv,
+            "--wallet-dir", str(self.workdir),
+            "--wallet", self.spec.wallet_name,
+            "--monero-bin", MONERO_BIN,
+            "--daemon-address", "127.0.0.1:1",
+        ]
+        return subprocess.run(command, input=stdin, text=True, capture_output=True, env=env, timeout=180)
+
+    def _open_and_reveal(self, password):
+        """The seed behind the wallet file for this password, or None if it will not open."""
+
+        daemon = WalletDaemon(self.spec, timeout=60)
+        engine = daemon.start()
+        try:
+            engine.open_wallet(self.spec.wallet_name, password)
+            return engine.reveal_seed()
+        except XzprvError:
+            return None
+        finally:
+            daemon.stop()
+
+    def test_setting_and_changing_the_password_is_what_opens_the_wallet(self):
+        daemon = WalletDaemon(self.spec, timeout=60)
+        engine = daemon.start()
+        try:
+            engine.create_wallet(self.spec.wallet_name, "")
+            engine.open_wallet(self.spec.wallet_name, "")
+            seed_words = engine.reveal_seed()
+        finally:
+            daemon.stop()
+        self.assertTrue(seed_words)
+
+        # A wallet with no password: setting one asks only for the new password.
+        done = self._cli("set-password", stdin=f"{self.FIRST}\n{self.FIRST}\n")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIsNone(self._open_and_reveal(""), "the empty password still opens the wallet")
+        self.assertEqual(self._open_and_reveal(self.FIRST), seed_words)
+
+        # Changing it: the current password comes from the environment, the new
+        # one is asked for, so the two are never the same value by accident.
+        done = self._cli(
+            "set-password", env_password=self.FIRST, stdin=f"{self.SECOND}\n{self.SECOND}\n"
+        )
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIsNone(self._open_and_reveal(self.FIRST), "the old password still opens the wallet")
+        self.assertEqual(self._open_and_reveal(self.SECOND), seed_words)
+
+        # export-seed follows the password the wallet has now.
+        refused = self._cli("export-seed", env_password=self.FIRST)
+        self.assertNotEqual(refused.returncode, 0, "export-seed opened the wallet with the old password")
+        done = self._cli("export-seed", env_password=self.SECOND)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        missing = [word for word in seed_words.split() if word not in done.stdout]
+        self.assertEqual(missing, [], "export-seed printed a different seed")
 
 
 if __name__ == "__main__":
