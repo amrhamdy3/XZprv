@@ -20,6 +20,12 @@ Boundaries this adapter keeps:
 
 No wallet RPC is contacted unless someone calls ``available()`` or ``recover()``
 explicitly, and the endpoint must be a loopback address.
+
+The client talks to that endpoint and to nothing else. ``urllib`` will send a
+request for ``127.0.0.1`` through ``http_proxy`` when one is set in the
+environment, which hands the seed and the wallet password to whoever set it, and
+it will follow a redirect to a host that is not loopback. Both are refused here:
+the opener below has an empty proxy table and no redirect handler.
 """
 
 from __future__ import annotations
@@ -53,6 +59,36 @@ RECOVERY_RPC_CALLS = (
 
 SEED_REF_PREFIX = "env:"
 
+# Where the engine writes the throwaway wallet it restores. The adapter has to
+# know this directory to delete the file afterwards, so it can be given as the
+# constructor argument or through this variable, and a recovery without it is
+# refused rather than leaving a wallet behind.
+WALLET_DIR_ENV = "XZPRV_WALLET_RPC_DIR"
+
+
+class _RefuseRedirects(urllib.request.HTTPRedirectHandler):
+    """A redirect means the endpoint is not the one that was asked for."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise EngineError(
+            f"the wallet RPC answered {code} with a redirect to another address; this "
+            "client only talks to the loopback endpoint it was configured with"
+        )
+
+
+def _loopback_only_opener() -> urllib.request.OpenerDirector:
+    """An opener that never uses a proxy and never follows a redirect.
+
+    ``urllib.request.urlopen`` builds an opener with ``ProxyHandler(getproxies())``
+    from the environment. On a machine where ``http_proxy`` is set, that sends
+    every wallet RPC call, seed included, to the proxy instead of to loopback.
+    """
+
+    return urllib.request.build_opener(urllib.request.ProxyHandler({}), _RefuseRedirects())
+
+
+OPENER = _loopback_only_opener()
+
 
 class MoneroWalletRpcEngine(WalletEngine):
     asset = Asset.XMR
@@ -77,8 +113,10 @@ class MoneroWalletRpcEngine(WalletEngine):
         self.timeout = timeout
         self.engine_id = engine_id
         # Only used to delete the throwaway wallet files after a read. The
-        # engine's own --wallet-dir decides where they are written.
-        self.wallet_dir = Path(wallet_dir) if wallet_dir else None
+        # engine's own --wallet-dir decides where they are written, so this has
+        # to be the same directory or the adapter cannot clean up after itself.
+        configured = wallet_dir or os.environ.get(WALLET_DIR_ENV, "")
+        self.wallet_dir = Path(configured).expanduser() if configured else None
         self.wallet_password = wallet_password
 
     @property
@@ -108,7 +146,7 @@ class MoneroWalletRpcEngine(WalletEngine):
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(request, timeout=self.timeout) as response:
+        with OPENER.open(request, timeout=self.timeout) as response:
             payload = json.loads(response.read().decode("utf-8"))
         if "error" in payload:
             raise EngineError(f"{method} failed: {payload['error']}")
@@ -167,6 +205,17 @@ class MoneroWalletRpcEngine(WalletEngine):
         usable, reason = self.available()
         if not usable:
             raise EngineUnavailable(reason)
+
+        # The restore below writes a wallet file holding this seed's keys into
+        # the engine's own wallet directory. Without that directory this adapter
+        # cannot delete the file, and it would be left on disk after a run that
+        # reports itself finished, so the recovery is refused instead.
+        if self.wallet_dir is None:
+            raise EngineUnavailable(
+                "this adapter restores into the engine's wallet directory and then deletes "
+                "the file, so it needs that directory: pass wallet_dir to the engine or set "
+                f"{WALLET_DIR_ENV} to the --wallet-dir monero-wallet-rpc was started with"
+            )
 
         filename = f"xzprv-restore-{uuid.uuid4().hex[:12]}"
         removed: list[str] = []
