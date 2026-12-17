@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Sequence
@@ -28,6 +29,24 @@ from .format import KIND_BACKUP, KIND_WALLET
 from .hybrid import kem_generate, public_key_of
 
 _KIND_BY_NAME = {"wallet": KIND_WALLET, "backup": KIND_BACKUP}
+
+# A key file opens every container sealed to its key, and `open` writes the
+# plaintext back out, which for a wallet backup is the wallet. Both are written
+# owner-only: `Path.write_bytes` asks the system for the default mode, which is
+# 0o644 on a normal machine, and that is a copy for anyone who can list the
+# directory.
+SECRET_FILE_MODE = 0o600
+
+
+def _write_owner_only(path: Path, data: bytes) -> None:
+    """Write a file only its owner can read, including one that already existed."""
+
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, SECRET_FILE_MODE)
+    with os.fdopen(descriptor, "wb") as stream:
+        stream.write(data)
+    # os.open's mode applies only to a file it creates, so a file that was here
+    # before keeps whatever mode it had until it is set here.
+    os.chmod(path, SECRET_FILE_MODE)
 
 
 def _kind(value: str) -> int:
@@ -101,7 +120,7 @@ def _read_public_key(path: str):
 def _keygen(args: argparse.Namespace) -> int:
     public_key, secret_key = kem_generate()
     target = Path(args.out)
-    target.write_bytes(key_file.encode_secret_key(secret_key))
+    _write_owner_only(target, key_file.encode_secret_key(secret_key))
     public_text = key_file.export_public_key(public_key)
     if args.public_out:
         Path(args.public_out).write_text(public_text, encoding="utf-8")
@@ -173,7 +192,7 @@ def _open(args: argparse.Namespace) -> int:
     described = container_format.describe(container)
     plaintext = container_module.open_container(container, secret_key, args.expect_kind)
     target = Path(args.out)
-    target.write_bytes(plaintext)
+    _write_owner_only(target, plaintext)
     result = {
         "container": args.source,
         "format": described["format"],
