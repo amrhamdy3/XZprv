@@ -10,16 +10,16 @@
     "peers": 0
   },
   "wallet": {
-    "address": "55c49pA9aKW68vvubmbLXD3DmPQJQy3JKjjgFCs7d9s3fpPYfi9Hrc4bL8hvZDet3xU6WmuRx8vr6Fs9A1kTs7KyASzuwz9",
+    "address": "59eXGDp22BHf9MQJSKSPWrMpsgS9GkyY9TYqPQv99hNDc5Yooc9iG4xR1dWkZwA4TGW3RNwPXyJ5Mb6UBULzSngwKWewqzE",
     "classifies_as": "stagenet",
     "birth_height": 1,
     "password_protected": true
   },
   "payment": {
-    "txid": "7a724a6e4de98c14c4776224c6f9e5973554ded09ac3e98088168bcb347411d4",
+    "txid": "8e597c074d7d42ef10c32285a56235316ffec96522aa9302768f7a9c59f7ce64",
     "amount_piconero": 2000000000000,
     "balance_piconero": 2000000000000,
-    "chain_height": 83
+    "chain_height": 79
   },
   "export": {
     "words_in_file": 25,
@@ -27,11 +27,11 @@
     "file_mode": "600"
   },
   "restore": {
-    "address": "55c49pA9aKW68vvubmbLXD3DmPQJQy3JKjjgFCs7d9s3fpPYfi9Hrc4bL8hvZDet3xU6WmuRx8vr6Fs9A1kTs7KyASzuwz9",
+    "address": "59eXGDp22BHf9MQJSKSPWrMpsgS9GkyY9TYqPQv99hNDc5Yooc9iG4xR1dWkZwA4TGW3RNwPXyJ5Mb6UBULzSngwKWewqzE",
     "restore_height": 1,
     "balance_piconero": 2000000000000,
     "spendable_piconero": 2000000000000,
-    "scanned_to": 95
+    "scanned_to": 91
   },
   "workdir": "deleted",
   "checks": [
@@ -43,12 +43,12 @@
     {
       "check": "payer_has_spendable_coins",
       "ok": true,
-      "detail": "404615648542315 piconero unlocked"
+      "detail": "316656479911040 piconero unlocked"
     },
     {
       "check": "wallet_created_with_a_password",
       "ok": true,
-      "detail": "address 55c49pA9aKW6... on stagenet, birth height 1"
+      "detail": "address 59eXGDp22BHf... on stagenet, birth height 1"
     },
     {
       "check": "seed_was_shown_once_with_the_warning",
@@ -63,7 +63,7 @@
     {
       "check": "the_wallet_was_paid_before_the_restore",
       "ok": true,
-      "detail": "2000000000000 piconero, transaction 7a724a6e4de98c14..."
+      "detail": "2000000000000 piconero, transaction 8e597c074d7d42ef..."
     },
     {
       "check": "export_is_refused_for_a_wallet_with_no_password",
@@ -103,7 +103,7 @@
     {
       "check": "restore_starts_at_the_height_it_was_given",
       "ok": true,
-      "detail": "started at 1, scanned to 95"
+      "detail": "started at 1, scanned to 91"
     },
     {
       "check": "a_wrong_password_is_refused",
@@ -118,7 +118,7 @@
     {
       "check": "the_payment_the_restore_found_is_in_a_block",
       "ok": true,
-      "detail": "block 83, read through the daemon"
+      "detail": "block 79, read through the daemon"
     },
     {
       "check": "the_report_carries_no_seed",
@@ -132,13 +132,13 @@
   "status": "pass",
   "pass": true,
   "timings_seconds": {
-    "chain_start": 3.51,
-    "mine_payer": 2.86,
-    "create": 2.3,
+    "chain_start": 6.52,
+    "mine_payer": 2.82,
+    "create": 2.42,
     "export": 0.0,
-    "restore": 4.28,
-    "teardown": 0.68
+    "restore": 3.94,
+    "teardown": 1.13
   },
-  "total_seconds": 28.5,
+  "total_seconds": 32.2,
   "addresses_are_throwaway": "every wallet file and the whole data directory are deleted at the end of the run"
 }
