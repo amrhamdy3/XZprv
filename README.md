@@ -41,7 +41,7 @@ and the verdict is on its summary. Green run:
 a Python wheel, a source distribution and `SHA256SUMS.txt`. Each desktop executable
 is run on its target OS by the release workflow before its archive is published.
 
-The version in this tree is 0.3.1, and its release notes record what changed in
+The version in this tree is 0.4.0, and its release notes record what changed in
 it. From 0.3.0 on, each desktop archive carries the `xzprv` executable and a
 short `README.txt`, and nothing else. Run the binary without arguments for its
 build version, engine availability and offline acceptance checks.

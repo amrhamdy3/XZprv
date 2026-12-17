@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "xzprv"
-version = "0.3.1"
+version = "0.4.0"
 description = "XZprv: a self-custody Monero (XMR) wallet. Recovery, receive and send on stagenet; mainnet only with an explicit opt-in. Test-only: no release claims."
 requires-python = ">=3.10"
 authors = [{ name = "Amr Hamdy" }]
