@@ -41,9 +41,9 @@ agreement, HKDF-SHA256 to derive an AES-256-GCM key, and the header authenticate
 as associated data. The container opens only when both halves of the key
 agreement are broken, so a copy archived today survives an attacker who breaks
 X25519 later. The format is specified, the reference implementation is MIT, and
-78 tests cover it, including the case that matters: a container whose classical
-half has been rewritten with a key the attacker holds the secret for still does
-not open.
+60 tests in `tests/test_backup.py` cover it, including the case that matters: a
+container whose classical half has been rewritten with a key the attacker holds
+the secret for still does not open.
 
 What it is not: this does not make Monero post-quantum. Monero mainnet verifies
 Ed25519 signatures and rejects a post-quantum signature, so no wallet can spend
