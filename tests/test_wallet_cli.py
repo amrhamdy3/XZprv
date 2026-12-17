@@ -87,6 +87,10 @@ class ParserTests(unittest.TestCase):
             "address": [],
             "receive": [],
             "send": ["--to", STAGENET_ADDRESS, "--amount", "1"],
+            "new": [],
+            "export-seed": [],
+            "restore": ["--seed-stdin", "--height", "1"],
+            "set-password": [],
         }
         for command in walletcli_commands():
             with self.subTest(command=command):
