@@ -5,21 +5,26 @@
 
 The official Monero wallet RPC is the desktop route in the architecture brief
 (BSD-3, Monero v0.18.5.5 at the time of the brief). This adapter is a thin,
-loopback-only client that does one thing: recover a wallet from a seed the
-caller supplies through the environment, and read back what that wallet
-actually sees.
+loopback-only client: it recovers a wallet from a seed the caller supplies
+through the environment, reads back what that wallet sees, and carries the two
+operations a wallet actually needs - receiving and sending.
 
 Boundaries this adapter keeps:
 
-* it never derives keys or encodes an address in Python; the engine does that;
-* it never signs and never broadcasts; there is no such call in this file;
+* it never derives keys, encodes an address, builds a transaction or signs;
+  the engine does all four inside its own process, and this file only calls it;
+* a send is one engine call that builds, signs and relays inside the engine's
+  own process, or the same call with the relay withheld, which builds and signs
+  and returns the fee without broadcasting; the network gate in
+  :mod:`xzprv.send` runs before either, so a network the caller has not opted
+  into costs no call at all;
 * it never stores, prints or returns the seed, and it deletes the throwaway
   wallet file it created before returning;
 * the fixture may only *reference* a seed (``"seed_ref": "env:NAME"``), never
   contain one, and the adapter refuses anything else.
 
-No wallet RPC is contacted unless someone calls ``available()`` or ``recover()``
-explicitly, and the endpoint must be a loopback address.
+No wallet RPC is contacted unless someone calls one of its methods explicitly,
+and the endpoint must be a loopback address.
 """
 
 from __future__ import annotations
@@ -35,6 +40,7 @@ from typing import Any, Mapping
 from ..errors import EngineError, EngineUnavailable
 from ..fixtures import Fixture
 from ..models import AddressBalance, Asset, Balance, Direction, EngineKind, HistoryEntry, WalletSnapshot
+from ..networks import Network, classify_address
 from .base import WalletEngine
 
 LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost"}
@@ -66,6 +72,7 @@ class MoneroWalletRpcEngine(WalletEngine):
         engine_id: str = "monero-wallet-rpc",
         wallet_dir: str | Path | None = None,
         wallet_password: str = "",
+        send_timeout: float = 300.0,
     ) -> None:
         if host not in LOOPBACK_HOSTS:
             raise EngineError(
@@ -80,6 +87,8 @@ class MoneroWalletRpcEngine(WalletEngine):
         # engine's own --wallet-dir decides where they are written.
         self.wallet_dir = Path(wallet_dir) if wallet_dir else None
         self.wallet_password = wallet_password
+        # Building a transaction can take a while on a wallet with many outputs.
+        self.send_timeout = send_timeout
 
     @property
     def url(self) -> str:
@@ -94,11 +103,17 @@ class MoneroWalletRpcEngine(WalletEngine):
             "recover": True,
             "address_derivation": True,
             "chain_scan": True,
-            "sign": False,
-            "broadcast": False,
+            "receive": True,
+            "sign": True,
+            "broadcast": True,
         }
 
-    def _call(self, method: str, params: Mapping[str, Any] | None = None) -> dict:
+    def _call(
+        self,
+        method: str,
+        params: Mapping[str, Any] | None = None,
+        timeout: float | None = None,
+    ) -> dict:
         body = json.dumps(
             {"jsonrpc": "2.0", "id": "0", "method": method, "params": dict(params or {})}
         )
@@ -108,7 +123,7 @@ class MoneroWalletRpcEngine(WalletEngine):
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(request, timeout=self.timeout) as response:
+        with urllib.request.urlopen(request, timeout=timeout or self.timeout) as response:
             payload = json.loads(response.read().decode("utf-8"))
         if "error" in payload:
             raise EngineError(f"{method} failed: {payload['error']}")
@@ -299,3 +314,165 @@ class MoneroWalletRpcEngine(WalletEngine):
                 "address is compared",
             ),
         )
+
+    # -- the wallet a product actually uses --------------------------------
+    #
+    # Everything below is one RPC call, and every one of them is something the
+    # engine does inside its own process. Nothing here computes a key, an
+    # address or a transaction; the Python layer only asks and reads.
+
+    def open_wallet(self, filename: str, password: str = "") -> None:
+        """Open a wallet file that already exists in the engine's wallet dir."""
+
+        if not filename or "/" in filename or "\\" in filename:
+            raise EngineError(f"refusing a wallet name that is a path: {filename!r}")
+        self._call("open_wallet", {"filename": filename, "password": password})
+
+    def create_wallet(self, filename: str, password: str = "", language: str = "English") -> None:
+        """Ask the engine to make a new wallet. The seed is generated and kept there."""
+
+        if not filename or "/" in filename or "\\" in filename:
+            raise EngineError(f"refusing a wallet name that is a path: {filename!r}")
+        self._call("create_wallet", {"filename": filename, "password": password, "language": language})
+
+    def stop_wallet(self) -> None:
+        self._call("stop_wallet")
+
+    def address(self, account_index: int = 0) -> str:
+        """The wallet's primary address, as the engine derived it."""
+
+        result = self._call("get_address", {"account_index": int(account_index)})
+        address = str(result.get("address", ""))
+        if not address:
+            raise EngineError("the engine returned an empty address")
+        return address
+
+    def network(self) -> Network | None:
+        """Which network this wallet's own address belongs to.
+
+        A guard, not a decoder: it is what stops a stagenet wallet being asked
+        to send to mainnet, or a mainnet engine being driven as if it were
+        stagenet.
+        """
+
+        return classify_address(self.address())
+
+    def height(self) -> int:
+        return int(self._call("get_height").get("height", 0))
+
+    def refresh(self) -> int:
+        """Scan for new blocks from where this wallet stopped, and report its height."""
+
+        self._call("refresh", {}, timeout=max(self.timeout, 120.0))
+        return self.height()
+
+    def balance(self) -> Balance:
+        raw = self._call("get_balance")
+        total = int(raw.get("balance", 0))
+        spendable = int(raw.get("unlocked_balance", 0))
+        if spendable > total:
+            raise EngineError(f"engine reported unlocked_balance {spendable} above balance {total}")
+        return Balance(total=total, spendable=spendable, pending=total - spendable)
+
+    def incoming(self) -> list[dict]:
+        """Every incoming transfer the wallet knows about, with its bucket.
+
+        ``pool`` is a payment that has been seen in the mempool and is not in a
+        block yet; ``in`` is in a block; ``pending`` is in a block the wallet
+        cannot spend from yet. The bucket is carried on the row so a caller can
+        say which of those it is looking at.
+        """
+
+        payload = self._call(
+            "get_transfers",
+            {"in": True, "pool": True, "pending": True},
+            timeout=max(self.timeout, 120.0),
+        )
+        rows: list[dict] = []
+        for bucket in ("pool", "pending", "in"):
+            for entry in payload.get(bucket) or []:
+                if isinstance(entry, dict) and entry.get("txid"):
+                    rows.append({**entry, "bucket": bucket})
+        return rows
+
+    def outgoing(self) -> list[dict]:
+        payload = self._call(
+            "get_transfers",
+            {"out": True, "pending": True, "failed": True},
+            timeout=max(self.timeout, 120.0),
+        )
+        rows: list[dict] = []
+        for bucket in ("pending", "out", "failed"):
+            for entry in payload.get(bucket) or []:
+                if isinstance(entry, dict) and entry.get("txid"):
+                    rows.append({**entry, "bucket": bucket})
+        return rows
+
+    def transfer(
+        self,
+        destination: str,
+        amount: int,
+        *,
+        priority: int = 0,
+        do_not_relay: bool = False,
+        account_index: int = 0,
+    ) -> dict:
+        """Build, sign, and relay unless the caller withholds the relay.
+
+        The engine does all of it inside its own process. This method returns
+        the engine's own numbers for the transaction: ``txid``, ``fee``,
+        ``amount`` and ``weight``. The amount and fee are never this layer's
+        arithmetic.
+
+        With ``do_not_relay`` the same build and sign happens and nothing is
+        broadcast, which is what a dry run is; the engine keeps the signed
+        transaction in the wallet and this build never relays it afterwards.
+        """
+
+        if isinstance(amount, bool) or not isinstance(amount, int) or amount <= 0:
+            raise EngineError(f"a transfer needs a positive integer piconero amount, not {amount!r}")
+        if not isinstance(destination, str) or not destination.strip():
+            raise EngineError("a transfer needs a destination address")
+        if priority not in (0, 1, 2, 3):
+            raise EngineError(f"priority must be 0-3, not {priority!r}")
+        result = self._call(
+            "transfer",
+            {
+                "destinations": [{"amount": int(amount), "address": destination.strip()}],
+                "account_index": int(account_index),
+                "priority": int(priority),
+                "do_not_relay": bool(do_not_relay),
+                "get_tx_key": False,
+            },
+            timeout=self.send_timeout,
+        )
+        txid = str(result.get("tx_hash", ""))
+        if not txid:
+            raise EngineError("the engine built a transaction but returned no tx_hash")
+        return {
+            "txid": txid,
+            "fee": int(result.get("fee", 0)),
+            "amount": int(result.get("amount", 0)),
+            "relayed": not do_not_relay,
+            "weight": int(result.get("weight", 0) or 0),
+        }
+
+    def transfer_status(self, txid: str) -> dict:
+        """Where one transaction stands, by its id."""
+
+        if not txid or not isinstance(txid, str):
+            raise EngineError("transfer_status needs a txid")
+        result = self._call("get_transfer_by_txid", {"txid": txid}, timeout=max(self.timeout, 60.0))
+        row = result.get("transfer") or {}
+        if not row:
+            raise EngineError(f"the wallet knows no transfer with txid {txid}")
+        height = row.get("height")
+        return {
+            "txid": str(row.get("txid", txid)),
+            "confirmations": int(row.get("confirmations", 0) or 0),
+            "height": int(height) if height else None,
+            "in_pool": bool(row.get("in_pool", False)),
+            "amount": int(row.get("amount", 0) or 0),
+            "fee": int(row.get("fee", 0) or 0),
+            "type": str(row.get("type", "")),
+        }
