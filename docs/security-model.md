@@ -10,17 +10,18 @@ question honestly: **does a wallet restore return what the chain actually says
 it should?** Everything else, including the graphical console, is scaffolding
 around that question.
 
-It is not a wallet. It cannot hold funds, and nothing in this project's own code
-can send a transaction anywhere real: the engine does the signing inside its own
-process, and the only chain this build ever talks to is a throwaway local one.
+It is a wallet: it receives, and it sends through the engine on stagenet, and
+on mainnet only with an explicit opt-in. The engine does the signing inside its
+own process; the Python layer never signs. The chains this build talks to are a
+throwaway local one and the public stagenet.
 
 ## Boundaries this build keeps
 
 | boundary | how it is kept |
 | --- | --- |
 | no keys in this repository | the engine holds keys; the Python layer never derives, encodes or stores them |
-| no signing, no broadcasting in this project's code | the adapter has no sign or send call, and its capability map says so; tests assert it. The engine it drives does sign, in its own process, and only against the throwaway local chain |
-| no mainnet, no public network | the live check starts `monerod` with `--testnet --offline` on random loopback ports, with no peers |
+| signing and broadcasting only through the engine | the adapter has named calls for each operation and no general surface; the engine builds, signs and relays in its own process, and the network gate runs before any of it |
+| mainnet only with an opt-in | stagenet is the default; mainnet needs `--accept-mainnet-risk` and its warning, and sending on it is untested |
 | no real funds | the live chain is mined from nothing on this machine; the wallet files are throwaway and deleted |
 | no secret in a fixture | the fixture loader rejects inline seeds, private keys, passwords and unknown keys; a fixture may only reference a seed as `env:NAME` |
 | no seed in a log or a report | the adapter reads the seed from the environment, never prints it, and deletes the wallet file it restored |

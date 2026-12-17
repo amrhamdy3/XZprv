@@ -59,10 +59,10 @@ against the wallet this project intends to become.
   throwaway wallet file before returning. The snapshot it returns carries
   addresses, balances and history: no key material.
 - **Adapter ↔ wallet RPC.** Loopback only, and the adapter refuses a non-loopback
-  endpoint. The wallet RPC is started with `--disable-rpc-login` for the
-  throwaway test wallet, which is acceptable only because it is bound to
-  loopback and short-lived; a real deployment would need authentication here and
-  this file says so rather than implying it is solved.
+  endpoint. The engine requires HTTP digest authentication on every call, with a
+  fresh random credential per run, given to it in a file only this user can read
+  rather than on the command line. The file is deleted as soon as the engine has
+  read it.
 - **Chain ↔ world.** `monerod` runs with `--offline` and `--no-igd`, on random
   loopback ports, with `--hide-my-port`. There are no peers and no route to any
   public network. `--regtest` additionally means no public chain at all.
@@ -106,14 +106,20 @@ These are stated because claiming them would be a lie:
   command ends, including when the command fails. While it is up it requires
   HTTP digest authentication with a fresh random credential per run, and that
   credential is written to a file only this user can read rather than passed on
-  the command line, where every process could see it in the process list.
-  That closes the port to other users and to anything that cannot read that
-  file. It does **not** close it to a process running as the same user: such a
-  process can read the credential file, or read the credential out of this
-  process's memory, if it looks at the right moment. The window is short and the
-  engine is gone afterwards, but the honest statement is that this is
-  authentication against other users and remote callers, not against a local
-  attacker who already runs as you.
+  the command line, where every process could see it in the process list. The
+  file is deleted as soon as the engine has read it, so the credential exists on
+  disk for about a second per run.
+  If the process that started the engine is killed outright, SIGKILL included,
+  the kernel sends the engine SIGTERM when its parent dies (`PR_SET_PDEATHSIG`),
+  so the engine does not outlive the command and the port closes with it. If the
+  kill lands in the moment before the engine has read its credential, the file
+  can survive it; the next command deletes a stale one before writing its own.
+  That closes the port to other users and to anything that cannot reach this
+  process's memory. It does **not** close it to a process running as the same
+  user: such a process can read the credential out of this process's memory, or
+  read the file in the moment it exists, if it looks at the right time. The
+  honest statement is that this is authentication against other users and
+  remote callers, not against a local attacker who already runs as you.
 - **A malicious engine binary.** If the pinned `monero-wallet-rpc` is replaced by
   something that reports a false balance, this project detects it only when the
   chain disagrees. Pinning plus hash checking narrows that window; it does not

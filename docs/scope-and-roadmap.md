@@ -7,9 +7,9 @@ dropped, and the one fact that governs the rest.
 ## What XZprv is today
 
 A test project that checks one thing: does a restored Monero wallet return what
-the chain says it should. It is not a wallet. It holds no funds, it cannot send
-anything to a public network, and the only spend it performs is on a throwaway
-local chain.
+the chain says it should. It is a wallet on stagenet: it receives and it sends;
+it holds no funds of its own, and the only chains it touches are stagenet and a
+throwaway local one.
 
 ## What already exists, and where
 

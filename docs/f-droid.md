@@ -21,8 +21,9 @@ every other requirement below is downstream of it.
 The second blocker is a rule rather than a tool: F-Droid's quality section says
 "Demo applications shouldn't be included" and that an app "should be functional
 and implement all the features described in the description". This build holds
-no funds and cannot send, receive or sign, so its own description would have to
-say exactly that, which is the description of a demo.
+no funds of its own; it sends and receives on stagenet, and mainnet only with an
+explicit opt-in, so its own description would have to say exactly that, which is
+still the description of a demo.
 
 ## What F-Droid requires, and where we stand
 
@@ -37,7 +38,7 @@ say exactly that, which is the description of a demo.
 | upstream Fastlane metadata: `short_description.txt` under 80 characters with no trailing dot, `full_description.txt`, `images/icon.png`, two or more `phoneScreenshots`, and `changelogs/<versionCode>.txt` under 500 characters | Quick Start, upstream metadata | **absent** |
 | a `metadata/<appid>.yml` in fdroiddata with a `Builds:` entry and a working build recipe | Build Metadata Reference | draft only: `fdroid/me.xzprv.wallet.yml` |
 | an application id that does not duplicate another domain's | Inclusion Policy, Security and Legal | proposed as `me.xzprv.wallet`, the reverse of the project site; it must match the manifest once one exists |
-| functional, useful to end users, implements what it describes; demos excluded | Inclusion Policy, Quality Control | **not met today**: this is a test prototype that cannot send |
+| functional, useful to end users, implements what it describes; demos excluded | Inclusion Policy, Quality Control | **partly met**: it sends and receives on stagenet, but it is a test prototype, mainnet sending is untested, and nothing is audited |
 | actively maintained | Inclusion Policy, Quality Control | met so far: one maintainer, weekly work |
 | no downloading of executables without opt-in consent | Inclusion Policy | met: the engines ship in the release archives, nothing downloads |
 | donation links verified by upstream | Inclusion Policy | not applicable: the app lists no donation link of its own |

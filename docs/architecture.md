@@ -28,8 +28,11 @@ not reimplement key derivation, address encoding or signing.
   node / chain                     local daemon, or a remote node the user picks
 ```
 
-`WalletEngine` has three methods: `capabilities()`, `available()` and
-`recover(fixture)`. An adapter that cannot serve a request raises
+`WalletEngine` has three required methods: `capabilities()`, `available()` and
+`recover(fixture)`, and the Monero adapter adds one named method per wallet
+operation: open, create, stop, address, network, height, refresh, balance,
+incoming, outgoing, transfer, transfer status, seed export, change password,
+restore, close. An adapter that cannot serve a request raises
 `EngineUnavailable`. It never returns placeholder data, because placeholder data
 in a recovery path is how a broken restore looks successful.
 
