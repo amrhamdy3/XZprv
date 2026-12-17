@@ -22,6 +22,7 @@ One entry point, and every command below is also importable:
 * ``restore``    restore a wallet from a seed and the height it was created at;
 * ``set-password`` set or change the wallet file's password;
 * ``live-stagenet`` receive a real payment and send one on a local stagenet chain;
+* ``live-seed``  create a wallet with a password, export its seed, restore from it;
 * ``support``    show the Monero project's General Fund address, with a QR code,
                  for anyone who wants to support Monero research; display only;
 * ``scheme``     show which signature scheme Monero mainnet accepts today, and
@@ -154,6 +155,19 @@ def build_parser() -> argparse.ArgumentParser:
     )
     stagenet.add_argument("--json-out", default=None, help="write the full report here")
 
+    live_seed = subparsers.add_parser(
+        "live-seed",
+        help="create a wallet with a password, export its seed and restore from it, on a local stagenet chain",
+    )
+    live_seed.add_argument(
+        "--monero-bin",
+        default=None,
+        help="directory holding monerod and monero-wallet-rpc (default: $XZPRV_MONERO_BIN)",
+    )
+    live_seed.add_argument("--workdir", default=None, help="where to build the throwaway chain")
+    live_seed.add_argument("--keep", action="store_true", help="keep the throwaway data directory")
+    live_seed.add_argument("--json-out", default=None, help="write the full report here")
+
     exp = subparsers.add_parser(
         "exposure",
         help="what an operation would disclose: address reuse, address export, a view key",
@@ -261,6 +275,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.json_out:
             forwarded += ["--json-out", args.json_out]
         return xmr_stagenet.main(forwarded)
+
+    if args.command == "live-seed":
+        from .live import xmr_seed
+
+        forwarded = []
+        if args.monero_bin:
+            forwarded += ["--monero-bin", args.monero_bin]
+        if args.workdir:
+            forwarded += ["--workdir", args.workdir]
+        if args.keep:
+            forwarded.append("--keep")
+        if args.json_out:
+            forwarded += ["--json-out", args.json_out]
+        return xmr_seed.main(forwarded)
 
     if args.command == "checks":
         return acceptance.list_checks(as_json=args.json)
