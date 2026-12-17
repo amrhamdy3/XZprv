@@ -33,9 +33,14 @@ and the endpoint must be a loopback address.
 
 from __future__ import annotations
 
+import hashlib
+import http.client
 import json
 import os
+import re
+import secrets
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from pathlib import Path
@@ -77,6 +82,8 @@ class MoneroWalletRpcEngine(WalletEngine):
         wallet_dir: str | Path | None = None,
         wallet_password: str = "",
         send_timeout: float = 300.0,
+        rpc_user: str = "",
+        rpc_password: str = "",
     ) -> None:
         if host not in LOOPBACK_HOSTS:
             raise EngineError(
@@ -93,6 +100,14 @@ class MoneroWalletRpcEngine(WalletEngine):
         self.wallet_password = wallet_password
         # Building a transaction can take a while on a wallet with many outputs.
         self.send_timeout = send_timeout
+        # The engine's own RPC credential for this run. The wallet RPC asks for
+        # HTTP digest authentication; without it every call is answered 401.
+        self.rpc_user = rpc_user
+        self.rpc_password = rpc_password
+        # Monero binds its digest nonce to the TCP connection, so the challenge
+        # and the authenticated request have to travel on the same one.
+        self._challenge_text: str | None = None
+        self._connection: http.client.HTTPConnection | None = None
 
     @property
     def url(self) -> str:
@@ -100,6 +115,113 @@ class MoneroWalletRpcEngine(WalletEngine):
         if ":" in host:
             host = f"[{host}]"
         return f"http://{host}:{self.port}/json_rpc"
+
+    # -- the RPC credential -------------------------------------------------
+    def _digest(self, challenge: str, method: str, uri: str) -> str:
+        """The Authorization header for one request, from the server's challenge.
+
+        Monero answers with two challenges, MD5 and MD5-sess. This builds the
+        plain MD5 one, which is what its own tools use.
+        """
+
+        params = {
+            key.lower(): value
+            for key, quoted, bare in re.findall(r'(\w+)=(?:"([^"]*)"|([^,\s]*))', challenge)
+            for value in [quoted or bare]
+        }
+        realm = params.get("realm", "monero-rpc")
+        nonce = params.get("nonce", "")
+        qop = params.get("qop", "")
+        algorithm = params.get("algorithm", "MD5")
+        cnonce = secrets.token_hex(8)
+        nc = 1
+        ha1 = hashlib.md5(f"{self.rpc_user}:{realm}:{self.rpc_password}".encode()).hexdigest()
+        if algorithm.lower() == "md5-sess":
+            ha1 = hashlib.md5(f"{ha1}:{nonce}:{cnonce}".encode()).hexdigest()
+        ha2 = hashlib.md5(f"{method}:{uri}".encode()).hexdigest()
+        if qop:
+            response = hashlib.md5(
+                f"{ha1}:{nonce}:{nc:08x}:{cnonce}:auth:{ha2}".encode()
+            ).hexdigest()
+        else:
+            response = hashlib.md5(f"{ha1}:{nonce}:{ha2}".encode()).hexdigest()
+        parts = [
+            f'username="{self.rpc_user}"',
+            f'realm="{realm}"',
+            f'nonce="{nonce}"',
+            f'uri="{uri}"',
+            f'response="{response}"',
+            f"algorithm={algorithm}",
+        ]
+        if qop:
+            parts += [f"qop=auth", f"nc={nc:08x}", f'cnonce="{cnonce}"']
+        self._nonce = (realm, nonce, nc)
+        return "Digest " + ", ".join(parts)
+
+    def _connect(self) -> http.client.HTTPConnection:
+        if self._connection is None:
+            self._connection = http.client.HTTPConnection(self.host, self.port, timeout=self.timeout)
+        return self._connection
+
+    def _exchange(self, body: bytes, authorization: str = "") -> tuple[int, bytes, str]:
+        """One request on the kept-alive connection. Returns status, body, challenge."""
+
+        headers = {"Content-Type": "application/json"}
+        if authorization:
+            headers["Authorization"] = authorization
+        path = urllib.parse.urlsplit(self.url).path
+        connection = self._connect()
+        connection.request("POST", path, body=body, headers=headers)
+        response = connection.getresponse()
+        payload = response.read()
+        return int(response.status), payload, response.getheader("WWW-Authenticate") or ""
+
+    def _call(
+        self,
+        method: str,
+        params: Mapping[str, Any] | None = None,
+        timeout: float | None = None,
+    ) -> dict:
+        body = json.dumps(
+            {"jsonrpc": "2.0", "id": "0", "method": method, "params": dict(params or {})}
+        ).encode("utf-8")
+        path = urllib.parse.urlsplit(self.url).path
+        authorization = ""
+        if self.rpc_user and self._challenge_text:
+            authorization = self._digest(self._challenge_text, "POST", path)
+        try:
+            status, payload, challenge = self._exchange(body, authorization)
+            if status == 401:
+                if not challenge or not self.rpc_user:
+                    raise EngineError(
+                        "the engine asked for a credential this client does not have; it is started "
+                        "with one per run, so this means it was not the engine this process started"
+                    )
+                self._challenge_text = challenge
+                status, payload, _ = self._exchange(body, self._digest(challenge, "POST", path))
+                if status == 401:
+                    raise EngineError("the engine refused this run's credential")
+        except (http.client.HTTPException, OSError) as exc:
+            # A dropped connection is retried once on a fresh one.
+            self.close()
+            try:
+                status, payload, _ = self._exchange(body, authorization)
+            except (http.client.HTTPException, OSError) as second:
+                raise EngineError(f"{method} failed: {second}") from second
+        if status != 200:
+            raise EngineError(f"{method} failed: HTTP {status}")
+        decoded = json.loads(payload.decode("utf-8"))
+        if "error" in decoded:
+            raise EngineError(f"{method} failed: {decoded['error']}")
+        return decoded.get("result", {})
+
+    def close(self) -> None:
+        if self._connection is not None:
+            try:
+                self._connection.close()
+            finally:
+                self._connection = None
+                self._challenge_text = None
 
     def capabilities(self) -> Mapping[str, bool]:
         return {
@@ -112,31 +234,10 @@ class MoneroWalletRpcEngine(WalletEngine):
             "broadcast": True,
         }
 
-    def _call(
-        self,
-        method: str,
-        params: Mapping[str, Any] | None = None,
-        timeout: float | None = None,
-    ) -> dict:
-        body = json.dumps(
-            {"jsonrpc": "2.0", "id": "0", "method": method, "params": dict(params or {})}
-        )
-        request = urllib.request.Request(
-            self.url,
-            data=body.encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        with urllib.request.urlopen(request, timeout=timeout or self.timeout) as response:
-            payload = json.loads(response.read().decode("utf-8"))
-        if "error" in payload:
-            raise EngineError(f"{method} failed: {payload['error']}")
-        return payload.get("result", {})
-
     def available(self) -> tuple[bool, str]:
         try:
             result = self._call("get_version")
-        except (urllib.error.URLError, OSError, ValueError, EngineError) as exc:
+        except (urllib.error.URLError, OSError, ValueError, EngineError, http.client.HTTPException) as exc:
             return False, f"no monero-wallet-rpc reachable at {self.url} ({exc.__class__.__name__})"
         version = result.get("version")
         return True, f"monero-wallet-rpc reachable at {self.url} (version {version})"
@@ -532,4 +633,4 @@ class MoneroWalletRpcEngine(WalletEngine):
             "amount": int(row.get("amount", 0) or 0),
             "fee": int(row.get("fee", 0) or 0),
             "type": str(row.get("type", "")),
-        }
+      }
