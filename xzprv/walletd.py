@@ -18,6 +18,7 @@ Two things this module decides, so no command has to:
 from __future__ import annotations
 
 import atexit
+import ctypes
 import os
 import secrets
 import signal
@@ -40,6 +41,28 @@ DEFAULT_WALLET_NAME = "xzprv"
 RPC_USER = "xzprv"
 RPC_PASSWORD_BYTES = 24
 LOGIN_CONFIG_NAME = "rpc-login.conf"
+# Linux: SIGTERM this process when its parent dies, however the parent dies.
+PR_SET_PDEATHSIG = 1
+
+
+def die_with_parent() -> None:
+    """Ask the kernel to kill the engine when the process that started it dies.
+
+    Runs in the child between fork and exec, so a SIGKILL of the parent cannot
+    leave ``monero-wallet-rpc`` running on a port with a live credential. The
+    parent id is read first: if the parent died in the moment between fork and
+    this call, the kernel's signal is already gone, and the child exits instead
+    of outliving it.
+    """
+
+    parent = os.getppid()
+    try:
+        libc = ctypes.CDLL(None, use_errno=True)
+        libc.prctl(PR_SET_PDEATHSIG, int(signal.SIGTERM), 0, 0, 0)
+    except Exception:  # not Linux, or no libc: the ppid check below still holds
+        pass
+    if os.getppid() != parent:
+        os._exit(1)
 
 
 class WalletDaemonError(XzprvError):
@@ -151,6 +174,7 @@ class WalletDaemon:
         # Fresh for this run, never reused, never in argv, never in a log.
         self.rpc_password = secrets.token_urlsafe(RPC_PASSWORD_BYTES)
         self.login_config: Path | None = None
+        self.login_mode: str | None = None
         self._previous_sigterm = None
 
     def __enter__(self) -> MoneroWalletRpcEngine:
@@ -173,6 +197,7 @@ class WalletDaemon:
             stdin=subprocess.DEVNULL,
             stdout=open(self.console_log, "wb"),
             stderr=subprocess.STDOUT,
+            preexec_fn=die_with_parent,
         )
         engine = MoneroWalletRpcEngine(
             port=self.port,
@@ -195,6 +220,11 @@ class WalletDaemon:
             usable, reason = engine.available()
             if usable:
                 self.engine = engine
+                # The engine holds the credential in memory now, so nothing on
+                # disk needs to hold it for the rest of the run: a kill after
+                # this point leaves no credential behind.
+                self.login_mode = oct(os.stat(self.login_config).st_mode)[-3:]
+                self._remove_login_config()
                 return engine
             time.sleep(0.4)
         self.stop()
@@ -204,7 +234,13 @@ class WalletDaemon:
         """Write the RPC credential where only this user can read it."""
 
         target = directory / LOGIN_CONFIG_NAME
-        flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
+        # A file left by a run that was killed is useless and still readable;
+        # clear it before this run writes its own.
+        try:
+            target.unlink()
+        except FileNotFoundError:
+            pass
+        flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0)
         handle = os.open(target, flags, 0o600)
         try:
             os.write(handle, f"rpc-login = {RPC_USER}:{self.rpc_password}\n".encode("utf-8"))
