@@ -19,7 +19,7 @@ from typing import Iterator
 
 from . import networks, qr, receive, seed, send, walletd
 from .engines.xmr_rpc import MoneroWalletRpcEngine
-from .errors import XzprvError
+from .errors import EngineError, XzprvError
 from .networks import NetworkProfile, NetworkRefused
 
 WALLET_DIR_ENV = "XZPRV_WALLET_DIR"
@@ -517,12 +517,45 @@ def _restore_command(args) -> int:
 
 def _set_password_command(args) -> int:
     with _raw_session(args) as (engine, spec, _prof):
-        current = _wallet_password()
-        engine.open_wallet(spec.wallet_name, current)
-        replacement = _new_password()
+        current = _current_wallet_password(engine, spec)
+        # The replacement is always asked for. Reading it from the environment
+        # as well would mean one variable named both passwords, and the command
+        # would silently set the password to the one the wallet already has.
+        replacement = _asked_password()
         engine.change_password(current, replacement)
         print(f"the password on {_wallet_file(spec)} was changed; the seed and the address are unchanged")
         return 0
+
+
+def _current_wallet_password(engine, spec) -> str:
+    """The password the wallet has now: the environment's, or none at all."""
+
+    from_env = os.environ.get(walletd.PASSWORD_ENV, "")
+    if from_env:
+        engine.open_wallet(spec.wallet_name, from_env)
+        return from_env
+    try:
+        engine.open_wallet(spec.wallet_name, "")
+    except EngineError:
+        # It has a password this command was not told; ask for it.
+        asked = seed.password_from("wallet passphrase: ")
+        engine.open_wallet(spec.wallet_name, asked)
+        return asked
+    return ""
+
+
+def _asked_password() -> str:
+    """A new wallet password, asked for twice, never echoed, never from the environment."""
+
+    first = seed.password_from(
+        f"new wallet passphrase (at least {seed.MIN_PASSWORD_LENGTH} characters): "
+    )
+    second = seed.password_from("again: ")
+    if first != second:
+        raise seed.SeedError("the two passwords do not match; nothing was changed")
+    if len(first) < seed.MIN_PASSWORD_LENGTH:
+        raise seed.SeedError(f"a wallet password must be at least {seed.MIN_PASSWORD_LENGTH} characters")
+    return first
 
 
 def run(args) -> int:
