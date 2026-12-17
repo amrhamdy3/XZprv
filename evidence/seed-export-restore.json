@@ -1,0 +1,144 @@
+{
+  "run": "seed create, export and restore",
+  "network": "stagenet",
+  "amount_piconero": 2000000000000,
+  "blocks_before_payment": 75,
+  "daemon": {
+    "nettype": "stagenet",
+    "version": "0.18.5.5-release",
+    "offline": true,
+    "peers": 0
+  },
+  "wallet": {
+    "address": "55c49pA9aKW68vvubmbLXD3DmPQJQy3JKjjgFCs7d9s3fpPYfi9Hrc4bL8hvZDet3xU6WmuRx8vr6Fs9A1kTs7KyASzuwz9",
+    "classifies_as": "stagenet",
+    "birth_height": 1,
+    "password_protected": true
+  },
+  "payment": {
+    "txid": "7a724a6e4de98c14c4776224c6f9e5973554ded09ac3e98088168bcb347411d4",
+    "amount_piconero": 2000000000000,
+    "balance_piconero": 2000000000000,
+    "chain_height": 83
+  },
+  "export": {
+    "words_in_file": 25,
+    "file_written": true,
+    "file_mode": "600"
+  },
+  "restore": {
+    "address": "55c49pA9aKW68vvubmbLXD3DmPQJQy3JKjjgFCs7d9s3fpPYfi9Hrc4bL8hvZDet3xU6WmuRx8vr6Fs9A1kTs7KyASzuwz9",
+    "restore_height": 1,
+    "balance_piconero": 2000000000000,
+    "spendable_piconero": 2000000000000,
+    "scanned_to": 95
+  },
+  "workdir": "deleted",
+  "checks": [
+    {
+      "check": "daemon_is_a_stagenet_node",
+      "ok": true,
+      "detail": "nettype 'stagenet'"
+    },
+    {
+      "check": "payer_has_spendable_coins",
+      "ok": true,
+      "detail": "404615648542315 piconero unlocked"
+    },
+    {
+      "check": "wallet_created_with_a_password",
+      "ok": true,
+      "detail": "address 55c49pA9aKW6... on stagenet, birth height 1"
+    },
+    {
+      "check": "seed_was_shown_once_with_the_warning",
+      "ok": true,
+      "detail": "25 words shown, with the warning"
+    },
+    {
+      "check": "the_seed_is_shown_as_numbered_words",
+      "ok": true,
+      "detail": "words numbered 1 to 25"
+    },
+    {
+      "check": "the_wallet_was_paid_before_the_restore",
+      "ok": true,
+      "detail": "2000000000000 piconero, transaction 7a724a6e4de98c14..."
+    },
+    {
+      "check": "export_is_refused_for_a_wallet_with_no_password",
+      "ok": true,
+      "detail": "this wallet has no password, so its seed is protected by nothing. Set one with `xzprv set-password` first, then export."
+    },
+    {
+      "check": "export_with_the_password_prints_the_seed",
+      "ok": true,
+      "detail": "25 numbered words printed, with the warning"
+    },
+    {
+      "check": "export_writes_a_file_only_this_user_can_read",
+      "ok": true,
+      "detail": "mode 600"
+    },
+    {
+      "check": "the_seed_reads_back_with_the_right_word_count",
+      "ok": true,
+      "detail": "25 words"
+    },
+    {
+      "check": "export_never_overwrites_an_existing_file",
+      "ok": true,
+      "detail": "refused to overwrite the seed file it had just written"
+    },
+    {
+      "check": "restore_finds_the_same_address",
+      "ok": true,
+      "detail": "the restored wallet derives the same address"
+    },
+    {
+      "check": "restore_finds_the_same_balance",
+      "ok": true,
+      "detail": "2000000000000 piconero, paid 2000000000000"
+    },
+    {
+      "check": "restore_starts_at_the_height_it_was_given",
+      "ok": true,
+      "detail": "started at 1, scanned to 95"
+    },
+    {
+      "check": "a_wrong_password_is_refused",
+      "ok": true,
+      "detail": "open_wallet failed: {'code': -1, 'message': 'Failed to open wallet : Invalid password.'}"
+    },
+    {
+      "check": "an_empty_password_is_refused",
+      "ok": true,
+      "detail": "open_wallet failed: {'code': -1, 'message': 'Failed to open wallet : Invalid password.'}"
+    },
+    {
+      "check": "the_payment_the_restore_found_is_in_a_block",
+      "ok": true,
+      "detail": "block 83, read through the daemon"
+    },
+    {
+      "check": "the_report_carries_no_seed",
+      "ok": true,
+      "detail": "the seed text does not appear anywhere in this report"
+    }
+  ],
+  "checks_passed": 18,
+  "checks_failed": [],
+  "checks_total": 18,
+  "status": "pass",
+  "pass": true,
+  "timings_seconds": {
+    "chain_start": 3.51,
+    "mine_payer": 2.86,
+    "create": 2.3,
+    "export": 0.0,
+    "restore": 4.28,
+    "teardown": 0.68
+  },
+  "total_seconds": 28.5,
+  "addresses_are_throwaway": "every wallet file and the whole data directory are deleted at the end of the run"
+}
