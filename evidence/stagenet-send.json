@@ -12,13 +12,13 @@
     "peers": 0
   },
   "payer": {
-    "address": "59yuzfMrK4rNccgGy6WgWs36nwLww3ehddDoWKU9HqQ2b2mwJRDrZNRXPSpiifER92KKaSyNtFCyTPvosSHDhvMdCxAeAkV",
-    "balance_piconero": 1424911353880234,
-    "spendable_piconero": 387023848369820,
-    "chain_tip": 82
+    "address": "56Yvoxxh2xKbGD2mbHrmokUUoxu7xcdyVNYquaAKGxWi7kpdPvqRgt2JSWG9egB78rQiVeHWjSvgB5wDV6SNfJMQF8V1ug4",
+    "balance_piconero": 1372138822127136,
+    "spendable_piconero": 334248347191087,
+    "chain_tip": 79
   },
   "receive_address": {
-    "address": "5AMfdQr63z8Ddj4y6WpSJQifej7NMwN5e9JqEe2XZBVe9PGgg5G4yzGUhEPriKNPjFZEWvke6bdZJ7mCG8UkZova1rQmSMU",
+    "address": "5A7spbpd5d5jfTbmrwPJbAEBbgzNaaLF5ZjNPvacYrqPepRnv7HD5rpXrxR6kapkEQhBj67YcgH4QS8MaaQHazvhLMPmj2V",
     "classifies_as": "stagenet",
     "matches_stagenet": true,
     "length": 95,
@@ -31,16 +31,16 @@
     ]
   },
   "receipt": {
-    "txid": "0b75500c722c8e88314c53026854593b72c4cc4d2ce8e9f371a4b2b0679a65ad",
-    "address": "5AMfdQr63z8Ddj4y6WpSJQifej7NMwN5e9JqEe2XZBVe9PGgg5G4yzGUhEPriKNPjFZEWvke6bdZJ7mCG8UkZova1rQmSMU",
+    "txid": "ca773114f7b08e0731520d70dabf94e502d8a779c4ab61b03e629641fe656337",
+    "address": "5A7spbpd5d5jfTbmrwPJbAEBbgzNaaLF5ZjNPvacYrqPepRnv7HD5rpXrxR6kapkEQhBj67YcgH4QS8MaaQHazvhLMPmj2V",
     "address_index": 0,
     "amount_piconero": 3000000000000,
     "confirmations": 11,
-    "height": 83,
+    "height": 80,
     "in_pool": false,
     "network": "stagenet",
     "chain": {
-      "height": 83,
+      "height": 80,
       "fee_piconero": 2000000000,
       "outputs": 5
     }
@@ -48,7 +48,7 @@
   "wallet_after_receive": {
     "balance_piconero": 3000000000000,
     "spendable_piconero": 3000000000000,
-    "confirmations": 22
+    "confirmations": 23
   },
   "mainnet_refusal": {
     "refused": true,
@@ -58,9 +58,9 @@
   "send_preflight": {
     "network": "stagenet",
     "network_requires_opt_in": false,
-    "destination": "59yuzfMrK4rNccgGy6WgWs36nwLww3ehddDoWKU9HqQ2b2mwJRDrZNRXPSpiifER92KKaSyNtFCyTPvosSHDhvMdCxAeAkV",
+    "destination": "56Yvoxxh2xKbGD2mbHrmokUUoxu7xcdyVNYquaAKGxWi7kpdPvqRgt2JSWG9egB78rQiVeHWjSvgB5wDV6SNfJMQF8V1ug4",
     "destination_network": "stagenet",
-    "own_address": "5AMfdQr63z8Ddj4y6WpSJQifej7NMwN5e9JqEe2XZBVe9PGgg5G4yzGUhEPriKNPjFZEWvke6bdZJ7mCG8UkZova1rQmSMU",
+    "own_address": "5A7spbpd5d5jfTbmrwPJbAEBbgzNaaLF5ZjNPvacYrqPepRnv7HD5rpXrxR6kapkEQhBj67YcgH4QS8MaaQHazvhLMPmj2V",
     "amount_piconero": 1000000000000,
     "spendable_piconero": 3000000000000,
     "total_piconero": 3000000000000,
@@ -68,26 +68,26 @@
     "will_relay": true
   },
   "send": {
-    "destination": "59yuzfMrK4rNccgGy6WgWs36nwLww3ehddDoWKU9HqQ2b2mwJRDrZNRXPSpiifER92KKaSyNtFCyTPvosSHDhvMdCxAeAkV",
+    "destination": "56Yvoxxh2xKbGD2mbHrmokUUoxu7xcdyVNYquaAKGxWi7kpdPvqRgt2JSWG9egB78rQiVeHWjSvgB5wDV6SNfJMQF8V1ug4",
     "amount_piconero": 1000000000000,
     "fee_piconero": 2000000000,
     "network": "stagenet",
-    "txid": "90e8a28d596e1291e6fd76d930520c6805909ff8083393091dc93a9e178fdee6",
+    "txid": "443e982491ee0282440518b48d49ae653adb19ed2c448e34274ae49622cf8416",
     "relayed": true,
     "weight": 337,
     "chain": {
-      "height": 105,
+      "height": 104,
       "fee_piconero": 2000000000,
       "inputs": 1,
       "outputs": 5,
       "amounts_visible": true
     },
-    "confirmations": 24
+    "confirmations": 23
   },
   "payer_sees": {
     "rows": 1,
     "amount_piconero": 1000000000000,
-    "height": 105
+    "height": 104
   },
   "wallet_after_send": {
     "balance_piconero": 1998000000000,
@@ -95,13 +95,13 @@
     "fee_piconero": 2000000000
   },
   "dry_run": {
-    "destination": "59yuzfMrK4rNccgGy6WgWs36nwLww3ehddDoWKU9HqQ2b2mwJRDrZNRXPSpiifER92KKaSyNtFCyTPvosSHDhvMdCxAeAkV",
+    "destination": "56Yvoxxh2xKbGD2mbHrmokUUoxu7xcdyVNYquaAKGxWi7kpdPvqRgt2JSWG9egB78rQiVeHWjSvgB5wDV6SNfJMQF8V1ug4",
     "amount_piconero": 1000000000000,
     "fee_piconero": 2000000000,
     "network": "stagenet",
-    "txid": "5c665fcdd313aa6e4d4d001232a9a422c085f22278a7b454f9fd02f016f56eb0",
+    "txid": "08dd2314f810bc04a42dc884b6afac231f6761e4b1c870a2aee3031c8f333bbe",
     "relayed": false,
-    "weight": 508
+    "weight": 403
   },
   "workdir": "deleted",
   "checks": [
@@ -113,17 +113,17 @@
     {
       "check": "payer_is_a_stagenet_address",
       "ok": true,
-      "detail": "59yuzfMrK4rNccgGy6WgWs36nwLww3ehddDoWKU9HqQ2b2mwJRDrZNRXPSpiifER92KKaSyNtFCyTPvosSHDhvMdCxAeAkV"
+      "detail": "56Yvoxxh2xKbGD2mbHrmokUUoxu7xcdyVNYquaAKGxWi7kpdPvqRgt2JSWG9egB78rQiVeHWjSvgB5wDV6SNfJMQF8V1ug4"
     },
     {
       "check": "payer_has_spendable_coins",
       "ok": true,
-      "detail": "387023848369820 piconero unlocked at height 82"
+      "detail": "334248347191087 piconero unlocked at height 79"
     },
     {
       "check": "displayed_address_is_a_stagenet_address",
       "ok": true,
-      "detail": "5AMfdQr63z8Ddj4y6WpSJQifej7NMwN5e9JqEe2XZBVe9PGgg5G4yzGUhEPriKNPjFZEWvke6bdZJ7mCG8UkZova1rQmSMU"
+      "detail": "5A7spbpd5d5jfTbmrwPJbAEBbgzNaaLF5ZjNPvacYrqPepRnv7HD5rpXrxR6kapkEQhBj67YcgH4QS8MaaQHazvhLMPmj2V"
     },
     {
       "check": "displayed_address_is_the_engine_derived_one",
@@ -138,22 +138,22 @@
     {
       "check": "payment_detected",
       "ok": true,
-      "detail": "0b75500c722c8e88314c53026854593b72c4cc4d2ce8e9f371a4b2b0679a65ad for 3000000000000 piconero"
+      "detail": "ca773114f7b08e0731520d70dabf94e502d8a779c4ab61b03e629641fe656337 for 3000000000000 piconero"
     },
     {
       "check": "payment_went_to_the_displayed_address",
       "ok": true,
-      "detail": "5AMfdQr63z8Ddj4y6WpSJQifej7NMwN5e9JqEe2XZBVe9PGgg5G4yzGUhEPriKNPjFZEWvke6bdZJ7mCG8UkZova1rQmSMU"
+      "detail": "5A7spbpd5d5jfTbmrwPJbAEBbgzNaaLF5ZjNPvacYrqPepRnv7HD5rpXrxR6kapkEQhBj67YcgH4QS8MaaQHazvhLMPmj2V"
     },
     {
       "check": "payment_is_in_a_block_on_the_chain",
       "ok": true,
-      "detail": "block 83, read through the daemon, not the wallet"
+      "detail": "block 80, read through the daemon, not the wallet"
     },
     {
       "check": "payment_confirms",
       "ok": true,
-      "detail": "22 confirmation(s) at height 83"
+      "detail": "23 confirmation(s) at height 80"
     },
     {
       "check": "payment_credited_in_the_wallet",
@@ -183,17 +183,17 @@
     {
       "check": "preflight_names_stagenet_and_the_payer",
       "ok": true,
-      "detail": "stagenet -> 59yuzfMrK4rNccgGy6WgWs36nwLww3ehddDoWKU9HqQ2b2mwJRDrZNRXPSpiifER92KKaSyNtFCyTPvosSHDhvMdCxAeAkV"
+      "detail": "stagenet -> 56Yvoxxh2xKbGD2mbHrmokUUoxu7xcdyVNYquaAKGxWi7kpdPvqRgt2JSWG9egB78rQiVeHWjSvgB5wDV6SNfJMQF8V1ug4"
     },
     {
       "check": "send_relayed_a_transaction",
       "ok": true,
-      "detail": "90e8a28d596e1291e6fd76d930520c6805909ff8083393091dc93a9e178fdee6, fee 2000000000 piconero"
+      "detail": "443e982491ee0282440518b48d49ae653adb19ed2c448e34274ae49622cf8416, fee 2000000000 piconero"
     },
     {
       "check": "sent_transaction_is_in_a_block",
       "ok": true,
-      "detail": "block 105 read through the daemon"
+      "detail": "block 104 read through the daemon"
     },
     {
       "check": "the_payer_sees_the_payment",
@@ -208,12 +208,12 @@
     {
       "check": "sent_transaction_confirms",
       "ok": true,
-      "detail": "24 confirmation(s) at height 105"
+      "detail": "23 confirmation(s) at height 104"
     },
     {
       "check": "an_unrelayed_transaction_is_not_in_the_pool",
       "ok": true,
-      "detail": "built 5c665fcdd313aa6e4d4d001232a9a422c085f22278a7b454f9fd02f016f56eb0, not relayed, 0 transaction(s) in the pool"
+      "detail": "built 08dd2314f810bc04a42dc884b6afac231f6761e4b1c870a2aee3031c8f333bbe, not relayed, 0 transaction(s) in the pool"
     }
   ],
   "checks_passed": 22,
@@ -222,13 +222,13 @@
   "status": "pass",
   "pass": true,
   "timings_seconds": {
-    "chain_start": 5.51,
-    "mine_payer": 2.86,
+    "chain_start": 5.01,
+    "mine_payer": 2.83,
     "wallet_daemon_start": 1.2,
     "receive_detect": 0.44,
-    "send": 0.02,
-    "teardown": 0.38
+    "send": 0.04,
+    "teardown": 0.63
   },
-  "total_seconds": 22.5,
+  "total_seconds": 25.6,
   "addresses_are_throwaway": "every wallet file and the whole data directory are deleted at the end of the run"
 }
