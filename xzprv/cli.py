@@ -17,6 +17,10 @@ One entry point, and every command below is also importable:
 * ``receive``    show the address, and with --watch wait for a payment to arrive;
 * ``send``       send XMR through the engine, on stagenet, or on mainnet only
                  with an explicit opt-in and its warning;
+* ``new``        create a wallet and show its seed once, with the warning;
+* ``export-seed`` print the wallet's seed, for a wallet that has a password;
+* ``restore``    restore a wallet from a seed and the height it was created at;
+* ``set-password`` set or change the wallet file's password;
 * ``live-stagenet`` receive a real payment and send one on a local stagenet chain;
 * ``support``    show the Monero project's General Fund address, with a QR code,
                  for anyone who wants to support Monero research; display only;
@@ -127,6 +131,10 @@ def build_parser() -> argparse.ArgumentParser:
     walletcli.add_address_parser(subparsers)
     walletcli.add_receive_parser(subparsers)
     walletcli.add_send_parser(subparsers)
+    walletcli.add_new_parser(subparsers)
+    walletcli.add_export_seed_parser(subparsers)
+    walletcli.add_restore_parser(subparsers)
+    walletcli.add_set_password_parser(subparsers)
 
     stagenet = subparsers.add_parser(
         "live-stagenet",
