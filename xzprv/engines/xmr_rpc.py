@@ -188,6 +188,24 @@ class MoneroWalletRpcEngine(WalletEngine):
         payload = response.read()
         return int(response.status), payload, response.getheader("WWW-Authenticate") or ""
 
+    def _require_a_challenge(self) -> None:
+        """Ask for the credential before sending anything that carries a secret.
+
+        The first request on a connection carries no body and no header. A
+        server that answers it with anything but 401 and a challenge is not an
+        engine that was started with this run's credential, so nothing more is
+        sent to it: not the wallet password, and not a seed.
+        """
+
+        status, _payload, challenge = self._exchange(b"", "")
+        if status != 401 or not challenge:
+            raise EngineError(
+                f"the endpoint at {self.url} answered a request that carried no credential with "
+                f"HTTP {status} instead of asking for one; it is not the engine this process "
+                "started, so nothing was sent to it"
+            )
+        self._challenge_text = challenge
+
     def _call(
         self,
         method: str,
@@ -198,28 +216,34 @@ class MoneroWalletRpcEngine(WalletEngine):
             {"jsonrpc": "2.0", "id": "0", "method": method, "params": dict(params or {})}
         ).encode("utf-8")
         path = urllib.parse.urlsplit(self.url).path
+        try:
+            return self._call_once(method, body, path)
+        except (http.client.HTTPException, OSError) as exc:
+            # A dropped connection is retried once on a fresh one, which asks
+            # for a challenge again because the nonce belongs to a connection.
+            self.close()
+            try:
+                return self._call_once(method, body, path)
+            except (http.client.HTTPException, OSError) as second:
+                raise EngineError(f"{method} failed: {second}") from second
+
+    def _call_once(self, method: str, body: bytes, path: str) -> dict:
+        if self.rpc_user and self._challenge_text is None:
+            self._require_a_challenge()
         authorization = ""
         if self.rpc_user and self._challenge_text:
             authorization = self._digest(self._challenge_text, "POST", path)
-        try:
-            status, payload, challenge = self._exchange(body, authorization)
+        status, payload, challenge = self._exchange(body, authorization)
+        if status == 401:
+            if not challenge or not self.rpc_user:
+                raise EngineError(
+                    "the engine asked for a credential this client does not have; it is started "
+                    "with one per run, so this means it was not the engine this process started"
+                )
+            self._challenge_text = challenge
+            status, payload, _ = self._exchange(body, self._digest(challenge, "POST", path))
             if status == 401:
-                if not challenge or not self.rpc_user:
-                    raise EngineError(
-                        "the engine asked for a credential this client does not have; it is started "
-                        "with one per run, so this means it was not the engine this process started"
-                    )
-                self._challenge_text = challenge
-                status, payload, _ = self._exchange(body, self._digest(challenge, "POST", path))
-                if status == 401:
-                    raise EngineError("the engine refused this run's credential")
-        except (http.client.HTTPException, OSError) as exc:
-            # A dropped connection is retried once on a fresh one.
-            self.close()
-            try:
-                status, payload, _ = self._exchange(body, authorization)
-            except (http.client.HTTPException, OSError) as second:
-                raise EngineError(f"{method} failed: {second}") from second
+                raise EngineError("the engine refused this run's credential")
         if status != 200:
             raise EngineError(f"{method} failed: HTTP {status}")
         decoded = json.loads(payload.decode("utf-8"))
