@@ -105,6 +105,8 @@ same two-line header.
 python3 -m xzprv checks                 # what each acceptance check proves
 python3 -m xzprv acceptance             # run the harness over every known engine
 python3 -m xzprv acceptance --only-mock # synthetic engines only, no wallet needed
+python3 -m xzprv address                # the wallet commands: address, receive, send, new,
+                                        # export-seed, restore, set-password (see QUICKSTART.md)
 XZPRV_MONERO_BIN=/path/to/monero-x86_64-linux-gnu-v0.18.1.0 python3 -m xzprv live-ringct
                                         # the same check with RingCT on: hidden amounts
 XZPRV_MONERO_BIN=/path/to/monero-x86_64-linux-gnu-v0.18.1.0 python3 -m xzprv live-subaddress
@@ -170,8 +172,23 @@ encoders, and the rendered PNG was read back to the address by a decoder.
 
 ```
 xzprv/
-  cli.py             one entry point: checks, acceptance, live-xmr, live-ringct,
-                     live-subaddress, exposure, support, scheme, ui
+  cli.py             one entry point: checks, acceptance, the live checks, the
+                     restore matrix, the wrong-offset demo, exposure, support,
+                     scheme, backup, ui, and the wallet commands
+  walletcli.py       the wallet commands: address, receive, send, new,
+                     export-seed, restore, set-password
+  walletd.py         run the wallet engine for one wallet file
+  seedformats.py     what a seed phrase is, what it carries, and what it cannot
+                     tell you
+  seed.py            seed handling: show it once, export on purpose, restore
+                     from it
+  receive.py         the receive path: show an address, then notice a payment
+                     arriving
+  send.py            the send path: check everything that can be checked, then
+                     let the engine sign
+  networks.py        which Monero network a wallet talks to, and what each one
+                     permits
+  chainstate.py      a birth height is a chain fact only if a node said so
   qr.py              a QR encoder and PNG writer, standard library only
   support.py         the Support Monero panel: one verified address, display only
   models.py          integer-only atomic amounts, balances, history rows, snapshots
@@ -185,10 +202,15 @@ xzprv/
   live/xmr_testnet.py  throwaway local chain: mine, spend, read chain facts
   live/xmr_ringct.py   the same chain with RingCT on: hidden amounts
   live/xmr_subaddress.py  recovery of a wallet funded only through a subaddress
+  live/xmr_matrix.py   the restore matrix: four kinds of seed, restored and then
+                       checked against the chain
+  live/xmr_demo.py     the wrong-offset demonstration, end to end, on a peerless
+                       local stagenet chain
   ui/app.py          the test console
-docs/                architecture, acceptance plan, security model, status
-tests/               the harness's own failure modes, the security boundaries, and
-                     the engine adapters
+docs/                architecture, acceptance plan, security model, threat model,
+                     status, the restore matrix and the wrong-offset demo
+tests/               the harness's own failure modes, the security boundaries, the
+                     seed formats, the wallet commands and the engine adapters
 ```
 
 ## The rule this build is built around
