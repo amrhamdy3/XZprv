@@ -17,7 +17,7 @@ import os
 from pathlib import Path
 from typing import Iterator
 
-from . import networks, qr, receive, seed, send, walletd
+from . import chainstate, networks, qr, receive, seed, send, walletd
 from .engines.xmr_rpc import MoneroWalletRpcEngine
 from .errors import EngineError, XzprvError
 from .networks import NetworkProfile, NetworkRefused
@@ -204,11 +204,11 @@ def _gate(args) -> NetworkProfile:
     return prof
 
 
-@contextlib.contextmanager
-def _session(args) -> Iterator[tuple[MoneroWalletRpcEngine, walletd.WalletSpec, str]]:
-    prof = _gate(args)
+def _spec(args, prof: NetworkProfile) -> walletd.WalletSpec:
+    """The engine's configuration for this command, built once."""
+
     wallet_dir = Path(args.wallet_dir).expanduser() if args.wallet_dir else _default_wallet_dir()
-    spec = walletd.WalletSpec(
+    return walletd.WalletSpec(
         network=prof.network,
         wallet_dir=wallet_dir,
         wallet_name=args.wallet,
@@ -217,6 +217,12 @@ def _session(args) -> Iterator[tuple[MoneroWalletRpcEngine, walletd.WalletSpec, 
         log_dir=wallet_dir / "logs",
         opt_in_mainnet=args.accept_mainnet_risk,
     )
+
+
+@contextlib.contextmanager
+def _session(args) -> Iterator[tuple[MoneroWalletRpcEngine, walletd.WalletSpec, str]]:
+    prof = _gate(args)
+    spec = _spec(args, prof)
     with walletd.WalletDaemon(spec) as engine:
         address = walletd.ensure_wallet(engine, spec, create=args.create)
         on_network, why = walletd.watch_daemon(engine, spec)
@@ -397,20 +403,11 @@ def _send_command(args) -> int:
 
 
 @contextlib.contextmanager
-def _raw_session(args):
+def _raw_session(args, *, prof: NetworkProfile | None = None, spec: walletd.WalletSpec | None = None):
     """Start the engine without opening a wallet: the command owns the password."""
 
-    prof = _gate(args)
-    wallet_dir = Path(args.wallet_dir).expanduser() if args.wallet_dir else _default_wallet_dir()
-    spec = walletd.WalletSpec(
-        network=prof.network,
-        wallet_dir=wallet_dir,
-        wallet_name=args.wallet,
-        daemon_address=args.daemon_address,
-        monero_bin=args.monero_bin,
-        log_dir=wallet_dir / "logs",
-        opt_in_mainnet=args.accept_mainnet_risk,
-    )
+    prof = prof or _gate(args)
+    spec = spec or _spec(args, prof)
     with walletd.WalletDaemon(spec) as engine:
         yield engine, spec, prof
 
@@ -455,9 +452,33 @@ def _new_password() -> str:
     return first
 
 
+def _birth_height(spec: walletd.WalletSpec, prof: NetworkProfile):
+    """The height this wallet is made at, or a refusal when there is no node.
+
+    A height is only a chain fact when a node reported it. The engine will answer
+    a height question without one, from its hard-fork table, and on mainnet that
+    number looks like the tip: a wallet recorded at such a height restores from
+    the wrong place and scans history that is not its own, or misses its own.
+    So on mainnet there is no wallet without a node, and elsewhere the height is
+    recorded as missing rather than invented.
+    """
+
+    try:
+        return chainstate.probe_chain(spec.resolved_daemon, prof.network)
+    except chainstate.NoReachableNode as exc:
+        if prof.requires_opt_in:
+            print(f"refused: {exc}")
+            raise SystemExit(2) from exc
+        print(f"note: {exc}")
+        return None
+
+
 def _new_command(args) -> int:
     _refuse_existing_path(_wallet_path(args))
-    with _raw_session(args) as (engine, spec, prof):
+    prof = _gate(args)
+    spec = _spec(args, prof)
+    chain = _birth_height(spec, prof)
+    with _raw_session(args, prof=prof, spec=spec) as (engine, spec, prof):
         password = "" if args.no_password else _new_password()
         confirm = None if args.no_confirm else input
         result = seed.new_wallet(
@@ -466,6 +487,10 @@ def _new_command(args) -> int:
             network=prof.network,
             password=password,
             confirm=confirm,
+            birth_height=chain.height if chain else None,
+            birth_height_source=chain.source
+            if chain
+            else f"no node answered at {spec.resolved_daemon}, so no height was recorded",
         )
         if args.json:
             print(json.dumps(result, indent=2))
