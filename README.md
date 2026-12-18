@@ -8,7 +8,7 @@ Project page: <https://xzprv.pages.dev/>
 This repository is the **test prototype**. It answers one question: does a
 wallet restore return what the chain actually says it should? It is a wallet
 you can be paid with and pay from on stagenet; it holds no funds of its own,
-and nothing here has been audited.
+nothing here has been audited, and the desktop binaries are unsigned.
 
 Read [docs/security-model.md](docs/security-model.md) before anything else. It
 states what is proven, what is not, and the boundaries the code keeps.
@@ -54,9 +54,10 @@ if either stops matching what the tool prints.
 
 ## Releases
 
-**v0.3.1 is the current release**: <https://github.com/amrhamdy3/XZprv/releases/tag/v0.3.1>. It includes four desktop archives,
+**v0.4.0 is the current release**: <https://github.com/amrhamdy3/XZprv/releases/tag/v0.4.0>. It includes four desktop archives,
 a Python wheel, a source distribution and `SHA256SUMS.txt`. Each desktop executable
-is run on its target OS by the release workflow before its archive is published.
+is run on its target OS by the release workflow before its archive is published,
+and the release page carries the test counts and the evidence for that tag.
 
 The version in this tree is 0.4.0, and its release notes record what changed in
 it. From 0.3.0 on, each desktop archive carries the `xzprv` executable and a
@@ -93,6 +94,9 @@ same two-line header.
 | graphical console | working (GTK 3), clearly marked test-only |
 | Support Monero panel | working, display only: the Monero project's General Fund address, a QR code and a copy button. The panel is display only: it cannot pay the address, and it holds no key |
 | signing, broadcasting | working: `xzprv send` builds, signs and relays inside the engine, on stagenet by default |
+| sending, proven | **stagenet only**: a real payment in and a real payment out on a throwaway local stagenet chain, 22 named checks in `evidence/stagenet-send.json` |
+| seed formats | reads a legacy 25-word phrase, a 16-word polyseed and a passphrase-encrypted seed; restoring a polyseed is not possible, because no released engine reads a 16-word phrase |
+| restore matrix | working: four kinds of seed restored and checked against the chain, in [docs/restore-matrix.md](docs/restore-matrix.md) |
 | mainnet | reachable only with `--accept-mainnet-risk` and its warning; sending on it is untested |
 
 ## Run it
@@ -109,7 +113,7 @@ python3 -m xzprv exposure --receipt ADDR --view-key full
                                         # what an operation would disclose, before it happens
 python3 -m xzprv support                # the Monero project's donation address, with a QR code
 python3 -m xzprv ui                     # the test console (needs GTK 3 through PyGObject and a display)
-make test                               # 227 tests, no wallet, no network (164 run, 63 skip: 56 need the backup extra, 2 need GTK and a display, 5 need the Monero binaries)
+make test                               # the whole suite, no wallet and no network needed; the release page carries the counts for its tag
 ```
 
 On a headless machine the console prints one line saying it needs a display and
@@ -219,10 +223,15 @@ See `LICENSE`.
 المشروع ده نسخة اختبار لمحفظة XZprv: بيقيس حاجة واحدة بدقة، هل استرداد المحفظة
 بيرجّع نفس العنوان والرصيد والسجل اللي الشبكة بتقوله. استرداد XMR اتأكد بمحرك
 Monero الرسمي على شبكة اختبار محلية معزولة، بما فيها عملية صرف حقيقية ومخرجات
-الباقي. المشروع بقى لمونيرو بس. مفيش أموال حقيقية، ولا شبكة عامة، ولا توقيع،
-ولا إرسال. الحدود والتفاصيل في `docs/security-model.md`.
+الباقي. المحفظة بقت بتستقبل وتبعت XMR على stagenet، والإرسال اتأكد على شبكة
+stagenet محلية بس: شبكة stagenet العامة والـ mainnet ما اتجربوش، والـ mainnet
+محتاج `--accept-mainnet-risk` وبيترفض من غيره. المشروع بقى لمونيرو بس. مفيش
+أموال حقيقية، ومفيش تدقيق أمني، والبايناريهات مش موقّعة. واسترداد polyseed
+(16 كلمة) مش ممكن دلوقتي، لأن مفيش محرك صادر بيقرا عبارة 16 كلمة. الحدود
+والتفاصيل في `docs/security-model.md`.
 
 وفيه لوحة «Support Monero» في الـ CLI والكونسول بتعرض عنوان الصندوق العام
 (General Fund) بتاع مشروع مونيرو مع كود QR وزر نسخ، والعنوان متأكد منه من
-صفحتين رسميتين بتاريخ 15 ديسمبر 2026. دي للعرض بس: النسخة دي مش بتبعت ولا
-بتوقّع، فإنت اللي بتبعت من محفظتك.
+صفحتين رسميتين بتاريخ 15 ديسمبر 2026. دي للعرض بس: اللوحة نفسها مش بتبعت ولا
+بتوقّع، فإنت اللي بتبعت من محفظتك بكلمة `xzprv send`، واللي اتجرب منها على
+stagenet بس.
