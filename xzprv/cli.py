@@ -108,6 +108,22 @@ def build_parser() -> argparse.ArgumentParser:
     matrix.add_argument("--json-out", default=None, help="write the full report here")
     matrix.add_argument("--workdir", default=None, help="where to keep the throwaway chain")
 
+    demo = subparsers.add_parser(
+        "demo-wrong-offset",
+        help="restore a wallet without its seed offset and watch the tool catch it, on a local chain",
+    )
+    demo.add_argument(
+        "--monero-bin",
+        default=None,
+        help="directory holding monerod and monero-wallet-rpc (default: $XZPRV_MONERO_BIN)",
+    )
+    demo.add_argument("--json-out", default=None, help="write the full report here")
+    demo.add_argument(
+        "--workdir",
+        default=None,
+        help="keep the throwaway chain and wallets here instead of deleting a temporary directory",
+    )
+
     hidden = subparsers.add_parser(
         "live-ringct",
         help="recover a wallet on a local chain with RingCT active (hidden amounts)",
@@ -285,6 +301,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.json_out:
             forwarded += ["--json-out", args.json_out]
         return xmr_matrix.main(forwarded)
+
+    if args.command == "demo-wrong-offset":
+        from .live import xmr_demo
+
+        forwarded = []
+        if args.monero_bin:
+            forwarded += ["--monero-bin", args.monero_bin]
+        if args.workdir:
+            forwarded += ["--workdir", args.workdir]
+        if args.json_out:
+            forwarded += ["--json-out", args.json_out]
+        return xmr_demo.main(forwarded)
 
     if args.command == "live-stagenet":
         from .live import xmr_stagenet
