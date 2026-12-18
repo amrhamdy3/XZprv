@@ -641,8 +641,15 @@ class MoneroWalletRpcEngine(WalletEngine):
         restore_height: int,
         password: str = "",
         language: str = "English",
+        seed_offset: str = "",
     ) -> None:
-        """Restore a wallet file from a seed, starting the scan at a block height."""
+        """Restore a wallet file from a seed, starting the scan at a block height.
+
+        ``seed_offset`` is the passphrase a wallet was created with, which the
+        engine XORs into the key it derives. It is secret material: it is passed
+        to the engine and never returned, logged or put in an error message. An
+        empty offset is not sent at all, so the engine's own default applies.
+        """
 
         if not filename or "/" in filename or "\\" in filename:
             raise EngineError(f"refusing a wallet name that is a path: {filename!r}")
@@ -650,17 +657,18 @@ class MoneroWalletRpcEngine(WalletEngine):
             raise EngineError("a restore needs a seed")
         if isinstance(restore_height, bool) or not isinstance(restore_height, int) or restore_height < 0:
             raise EngineError(f"a restore height must be a non-negative block height, not {restore_height!r}")
-        self._call(
-            "restore_deterministic_wallet",
-            {
-                "restore_height": int(restore_height),
-                "filename": filename,
-                "password": password,
-                "seed": seed.strip(),
-                "language": language,
-            },
-            timeout=self.send_timeout,
-        )
+        if not isinstance(seed_offset, str):
+            raise EngineError("a seed offset must be text")
+        params = {
+            "restore_height": int(restore_height),
+            "filename": filename,
+            "password": password,
+            "seed": seed.strip(),
+            "language": language,
+        }
+        if seed_offset:
+            params["seed_offset"] = seed_offset
+        self._call("restore_deterministic_wallet", params, timeout=self.send_timeout)
 
     def transfer_status(self, txid: str) -> dict:
         """Where one transaction stands, by its id."""
@@ -680,4 +688,4 @@ class MoneroWalletRpcEngine(WalletEngine):
             "amount": int(row.get("amount", 0) or 0),
             "fee": int(row.get("fee", 0) or 0),
             "type": str(row.get("type", "")),
-      }
+        }
