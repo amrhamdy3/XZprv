@@ -95,6 +95,19 @@ def build_parser() -> argparse.ArgumentParser:
     live.add_argument("--json-out", default=None, help="write the full report here")
     live.add_argument("--keep", action="store_true", help="keep the throwaway data directory")
 
+    matrix = subparsers.add_parser(
+        "restore-matrix",
+        help="restore four kinds of seed and check each against a throwaway local chain",
+    )
+    matrix.add_argument(
+        "--monero-bin",
+        default=None,
+        help="directory holding monerod and monero-wallet-rpc (default: $XZPRV_MONERO_BIN)",
+    )
+    matrix.add_argument("--blocks", type=int, default=75, help="blocks to mine before the payments")
+    matrix.add_argument("--json-out", default=None, help="write the full report here")
+    matrix.add_argument("--workdir", default=None, help="where to keep the throwaway chain")
+
     hidden = subparsers.add_parser(
         "live-ringct",
         help="recover a wallet on a local chain with RingCT active (hidden amounts)",
@@ -259,6 +272,19 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command in walletcli.COMMANDS:
         return walletcli.run(args)
+
+    if args.command == "restore-matrix":
+        from .live import xmr_matrix
+
+        forwarded = []
+        if args.monero_bin:
+            forwarded += ["--monero-bin", args.monero_bin]
+        if args.workdir:
+            forwarded += ["--workdir", args.workdir]
+        forwarded += ["--blocks", str(args.blocks)]
+        if args.json_out:
+            forwarded += ["--json-out", args.json_out]
+        return xmr_matrix.main(forwarded)
 
     if args.command == "live-stagenet":
         from .live import xmr_stagenet
