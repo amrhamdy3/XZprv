@@ -140,7 +140,7 @@ jobs:
           BIN="$PWD/monero-x86_64-linux-gnu-v0.18.1.0"
           mkdir -p transcript
           : > transcript/transcript.txt
-          for cmd in "live-xmr --blocks 70" "live-ringct" "live-subaddress"; do
+          for cmd in "live-xmr --blocks 70" "live-ringct" "live-subaddress" "demo-wrong-offset"; do
             echo "===== xzprv $cmd =====" | tee -a transcript/transcript.txt
             python -m xzprv $cmd --monero-bin "$BIN" 2>&1 | tee -a transcript/transcript.txt
             echo "===== exit 0 =====" | tee -a transcript/transcript.txt
