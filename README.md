@@ -10,6 +10,10 @@ wallet restore return what the chain actually says it should? It is a wallet
 you can be paid with and pay from on stagenet; it holds no funds of its own,
 nothing here has been audited, and the desktop binaries are unsigned.
 
+It is not production ready, and it is not a wallet to keep money in. Mainnet
+sending is refused unless you pass `--accept-mainnet-risk` and read the warning
+it prints, and it is untested even then.
+
 Read [docs/security-model.md](docs/security-model.md) before anything else. It
 states what is proven, what is not, and the boundaries the code keeps.
 [docs/scope-and-roadmap.md](docs/scope-and-roadmap.md) records what this project
@@ -54,10 +58,20 @@ if either stops matching what the tool prints.
 
 ## Releases
 
-**v0.4.0 is the current release**: <https://github.com/amrhamdy3/XZprv/releases/tag/v0.4.0>. It includes four desktop archives,
-a Python wheel, a source distribution and `SHA256SUMS.txt`. Each desktop executable
-is run on its target OS by the release workflow before its archive is published,
-and the release page carries the test counts and the evidence for that tag.
+**v0.4.0 is the current release**:
+<https://github.com/amrhamdy3/XZprv/releases/tag/v0.4.0>. It is the release that
+makes the wallet receive and send, and it carries the seed path (`new`,
+`export-seed`, `restore`, `set-password`). The restore matrix and the
+wrong-offset demo are on `main` since that tag, not in it. The release includes
+four desktop archives, a Python wheel, a source distribution and
+`SHA256SUMS.txt`. Each desktop executable is run on its target OS by the release
+workflow before its archive is published.
+
+The tag's own numbers, measured on that tree: 383 tests. With the backup extra
+installed and no Monero binaries, 31 skip: 29 need the official Monero binaries
+and 2 need GTK and a display. Without that extra as well, 90 skip, because 59
+more of them need it. A skip is a test this machine could not run, not a test
+that passed.
 
 The version in this tree is 0.4.0, and its release notes record what changed in
 it. From 0.3.0 on, each desktop archive carries the `xzprv` executable and a
