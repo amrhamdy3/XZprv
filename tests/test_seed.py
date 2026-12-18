@@ -75,8 +75,10 @@ class FakeSeedEngine:
         self.changed.append(new)
         self.password = new
 
-    def restore_wallet(self, filename, seed_text, restore_height, password="", language="English"):
-        self.restored.append((filename, seed_text, restore_height, password))
+    def restore_wallet(
+        self, filename, seed_text, restore_height, password="", language="English", seed_offset=""
+    ):
+        self.restored.append((filename, seed_text, restore_height, password, seed_offset))
         self.password = password
 
     def address(self, account_index: int = 0):

@@ -168,6 +168,14 @@ def add_restore_parser(subparsers):
         help="the block height the wallet was created at; 0 scans the whole chain",
     )
     parser.add_argument("--no-password", action="store_true", help="restore without a wallet password")
+    parser.add_argument(
+        "--seed-offset",
+        default="",
+        help=(
+            "the passphrase the wallet was created with, if it had one. It is secret material and is "
+            "passed to the engine only; a wallet restored without it is a different wallet"
+        ),
+    )
     parser.set_defaults(wallet_command="restore")
     return parser
 
@@ -531,6 +539,7 @@ def _restore_command(args) -> int:
             restore_height=args.height,
             password=password,
             network=prof.network,
+            seed_offset=args.seed_offset,
         )
         text = ""
         if args.json:
