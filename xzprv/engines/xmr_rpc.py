@@ -688,4 +688,4 @@ class MoneroWalletRpcEngine(WalletEngine):
             "amount": int(row.get("amount", 0) or 0),
             "fee": int(row.get("fee", 0) or 0),
             "type": str(row.get("type", "")),
-        }
+      }
