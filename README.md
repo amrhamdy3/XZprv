@@ -30,10 +30,27 @@ asking you to trust a number in a document. The job
 `native XMR proofs (Monero binaries)` downloads Monero v0.18.1.0 from
 downloads.getmonero.org, verifies binaryFate's signing key and the GPG signature
 on getmonero's signed hash list, cross-checks the current release binary against
-that list, then runs `live-xmr`, `live-ringct` and `live-subaddress` on the
-runner. The transcript is kept as the `native-xmr-transcript` artifact of the run
-and the verdict is on its summary. Green run:
+that list, then runs `live-xmr`, `live-ringct`, `live-subaddress` and `demo-wrong-offset`
+on the runner. The transcript is kept as the `native-xmr-transcript` artifact of
+the run and the verdict is on its summary. Green run:
 <https://github.com/amrhamdy3/XZprv/actions/runs/49250126153>.
+
+## The quiet failure, caught
+
+A wallet restored without the seed offset it was made with is a different valid
+wallet with a zero balance. One command shows what this build does about that,
+on a throwaway local stagenet chain with the official binaries: it creates a
+wallet with an offset, pays it, restores the same 25 words without the offset,
+and prints both addresses and a refusal instead of a zero balance.
+
+```bash
+XZPRV_MONERO_BIN=<the release directory> python3 -m xzprv demo-wrong-offset
+```
+
+The commands, the exact output and what to conclude are in
+[docs/demo-wrong-offset.md](docs/demo-wrong-offset.md); the captured run is
+`evidence/wrong-offset-demo.json`, and `tests/test_demo_wrong_offset.py` fails
+if either stops matching what the tool prints.
 
 ## Releases
 

@@ -260,8 +260,17 @@ def restore_wallet(
     password: str,
     network: Network,
     seed_offset: str = "",
+    expect_address: str = "",
 ) -> dict:
-    """Restore a wallet from a seed and a height, then read what the engine derived."""
+    """Restore a wallet from a seed and a height, then read what the engine derived.
+
+    ``expect_address`` is the address the person says this wallet should have,
+    from a payment they received or a backup. A restore that derives any other
+    address is a different wallet, and the caller reports it as a failure that
+    names both instead of a success with a zero balance. The comparison is a
+    string comparison on the address the engine derived: it never needs the seed,
+    the offset or the expected address's keys.
+    """
 
     clean = validate_seed(seed)
     if isinstance(restore_height, bool) or not isinstance(restore_height, int) or restore_height < 0:
@@ -270,6 +279,9 @@ def restore_wallet(
         raise SeedError(f"a wallet password must be at least {MIN_PASSWORD_LENGTH} characters")
     if not isinstance(seed_offset, str):
         raise SeedError("a seed offset must be text")
+    if not isinstance(expect_address, str):
+        raise SeedError("an expected address must be text")
+    expected = expect_address.strip()
     try:
         if seed_offset:
             # Only an engine that takes an offset is asked for one: an engine
@@ -282,16 +294,39 @@ def restore_wallet(
         clean = ""
     engine.refresh()
     balance = engine.balance()
+    address = engine.address()
     return {
         "wallet": wallet_name,
         "network": network.value,
-        "address": engine.address(),
+        "address": address,
         "restore_height": restore_height,
         "balance_piconero": balance.total,
         "spendable_piconero": balance.spendable,
         "height": engine.height(),
         "seed_offset_applied": bool(seed_offset),
+        "expected_address": expected,
+        # None when nobody named an address to expect: no claim either way.
+        "address_matches_expected": (address == expected) if expected else None,
     }
+
+
+def wrong_wallet_lines(result: dict, expected: str) -> tuple[str, ...]:
+    """The four lines a restore prints when it derived a wallet nobody meant.
+
+    A restore with the offset left out returns a *different valid wallet*: the
+    phrase is right, the address is wrong, and the balance is zero because
+    nobody paid that address. Reported as "restored, 0 XMR" that reads like a
+    lost wallet, so this names the two wallets, says the payment will never
+    arrive, and names the flag that fixes it.
+    """
+
+    return (
+        f"the restored wallet derives {result['address']}",
+        f"the address you expected is {expected}",
+        f"those are two different wallets: this one holds {result['balance_piconero']} piconero and "
+        "will never receive the payment",
+        "restore again with --seed-offset and the passphrase this wallet was made with",
+    )
 
 
 def restore_lines(result: dict) -> tuple[str, ...]:

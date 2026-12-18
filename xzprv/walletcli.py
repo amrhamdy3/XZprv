@@ -176,6 +176,15 @@ def add_restore_parser(subparsers):
             "passed to the engine only; a wallet restored without it is a different wallet"
         ),
     )
+    parser.add_argument(
+        "--expect-address",
+        default="",
+        help=(
+            "the address this wallet should have, as you know it from a payment you received or a "
+            "backup. A restore that derives any other address is a different wallet, and is reported "
+            "as a failure naming both, not as a success with a zero balance"
+        ),
+    )
     parser.set_defaults(wallet_command="restore")
     return parser
 
@@ -520,8 +529,29 @@ def _export_seed_command(args) -> int:
         return 0
 
 
+def _expected_address(args) -> str:
+    """The address the person says this wallet should have, checked before a node starts."""
+
+    expected = (args.expect_address or "").strip()
+    if not expected:
+        return ""
+    kind = networks.classify_address(expected)
+    if kind is None:
+        raise seed.SeedError(
+            "--expect-address is not a Monero address this build knows; nothing was restored"
+        )
+    wanted = networks.Network(args.network)
+    if kind is not wanted:
+        raise seed.SeedError(
+            f"--expect-address is a {networks.profile(kind).label} address and this restore is on "
+            f"{networks.profile(wanted).label}; nothing was restored"
+        )
+    return expected
+
+
 def _restore_command(args) -> int:
     _refuse_existing_path(_wallet_path(args))
+    expected = _expected_address(args)
     if args.seed_file:
         text = seed.read_seed_file(args.seed_file)
     else:
@@ -540,8 +570,16 @@ def _restore_command(args) -> int:
             password=password,
             network=prof.network,
             seed_offset=args.seed_offset,
+            expect_address=expected,
         )
         text = ""
+        if result["address_matches_expected"] is False:
+            # A different wallet is a failure, not a restore with a zero balance.
+            if args.json:
+                print(json.dumps(result, indent=2))
+            else:
+                print("\n".join(seed.wrong_wallet_lines(result, expected)))
+            return 1
         if args.json:
             print(json.dumps(result, indent=2))
         else:
