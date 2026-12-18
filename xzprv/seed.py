@@ -157,6 +157,8 @@ def new_wallet(
     password: str,
     confirm: Callable[[str], str] | None = None,
     out=None,
+    birth_height: int | None = None,
+    birth_height_source: str = "",
 ) -> dict:
     """Create a wallet and show its seed once, with the warning, then ask for confirmation.
 
@@ -167,6 +169,10 @@ def new_wallet(
 
     if password and len(password) < MIN_PASSWORD_LENGTH:
         raise SeedError(f"a wallet password must be at least {MIN_PASSWORD_LENGTH} characters")
+    if birth_height is not None and (
+        isinstance(birth_height, bool) or not isinstance(birth_height, int) or birth_height < 0
+    ):
+        raise SeedError(f"a birth height must be a non-negative block height, not {birth_height!r}")
     engine.create_wallet(wallet_name, password)
     seed = engine.reveal_seed()
     stream = out or _stdout()
@@ -177,6 +183,17 @@ def new_wallet(
         print("", file=stream)
         for line in seed_grid(seed):
             print(f"  {line}", file=stream)
+        print("", file=stream)
+        if birth_height is None:
+            print(
+                f"  birth height: not recorded ({birth_height_source or 'no node answered, so there was nothing to read'})",
+                file=stream,
+            )
+        else:
+            print(
+                f"  birth height {birth_height} ({birth_height_source or 'read from the node'})",
+                file=stream,
+            )
         print("", file=stream)
         if confirm is not None:
             for _attempt in range(3):
@@ -199,6 +216,9 @@ def new_wallet(
         "seed_shown": True,
         "seed_words": SEED_WORDS,
         "password_protected": bool(password),
+        "birth_height": birth_height,
+        "birth_height_source": birth_height_source
+        or ("no node answered, so there was nothing to read" if birth_height is None else "read from the node"),
     }
 
 
