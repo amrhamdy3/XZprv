@@ -89,6 +89,70 @@ def free_port() -> int:
         return int(sock.getsockname()[1])
 
 
+# What listening_socket_owner returns where the platform has no /proc to read.
+OWNER_UNKNOWN = -1
+TCP_LISTEN = "0A"
+
+
+def listening_socket_owner(port: int) -> int | None:
+    """The pid holding the listening socket on 127.0.0.1:port.
+
+    ``None`` means nothing is listening there, or nothing this user can see.
+    ``OWNER_UNKNOWN`` means this platform has no /proc to read, which is how a
+    caller tells "nobody holds it" apart from "this machine cannot say".
+
+    Linux only, and it reads two files rather than asking the kernel for
+    anything privileged: the listening socket's inode from /proc/net/tcp, then
+    the process whose file-descriptor table holds that inode.
+    """
+
+    if not Path("/proc/net/tcp").exists():
+        return OWNER_UNKNOWN
+    inode = _listening_inode(port)
+    if inode is None:
+        return None
+    return _socket_owner_pid(inode)
+
+
+def _listening_inode(port: int) -> str | None:
+    """The inode of the LISTEN socket on 127.0.0.1:port, from /proc/net/tcp."""
+
+    try:
+        rows = Path("/proc/net/tcp").read_text(encoding="utf-8").splitlines()[1:]
+    except OSError:
+        return None
+    wanted = f"0100007F:{port:04X}"  # 127.0.0.1 as the kernel prints it
+    for row in rows:
+        fields = row.split()
+        if len(fields) > 9 and fields[1] == wanted and fields[3] == TCP_LISTEN:
+            return fields[9]
+    return None
+
+
+def _socket_owner_pid(inode: str) -> int | None:
+    """The pid whose file-descriptor table holds this socket inode."""
+
+    target = f"socket:[{inode}]"
+    try:
+        entries = list(Path("/proc").iterdir())
+    except OSError:
+        return None
+    for entry in entries:
+        if not entry.name.isdigit():
+            continue
+        try:
+            handles = list((entry / "fd").iterdir())
+        except OSError:  # another user's process, or it exited
+            continue
+        for handle in handles:
+            try:
+                if os.readlink(handle) == target:
+                    return int(entry.name)
+            except OSError:
+                continue
+    return None
+
+
 def daemon_host(address: str) -> str:
     text = (address or "").strip()
     if not text:
@@ -175,6 +239,7 @@ class WalletDaemon:
         self.rpc_password = secrets.token_urlsafe(RPC_PASSWORD_BYTES)
         self.login_config: Path | None = None
         self.login_mode: str | None = None
+        self.socket_owner: int | None = None
         self._previous_sigterm = None
 
     def __enter__(self) -> MoneroWalletRpcEngine:
@@ -219,6 +284,7 @@ class WalletDaemon:
                 )
             usable, reason = engine.available()
             if usable:
+                self._require_our_own_engine()
                 self.engine = engine
                 # The engine holds the credential in memory now, so nothing on
                 # disk needs to hold it for the rest of the run: a kill after
@@ -229,6 +295,41 @@ class WalletDaemon:
             time.sleep(0.4)
         self.stop()
         raise WalletDaemonError(f"monero-wallet-rpc did not answer on port {self.port} in {self.timeout:.0f}s")
+
+    def _require_our_own_engine(self) -> None:
+        """Refuse an endpoint that is not the engine this command started.
+
+        The port is picked by binding it and letting it go, and monero-wallet-rpc
+        then binds it itself; it cannot be handed a socket that is already
+        bound. So the port can be taken between the two steps and something else
+        can answer on it. This checks the socket that is actually listening,
+        before this process has sent anything but a request that carries no
+        credential and no body.
+        """
+
+        owner = listening_socket_owner(self.port)
+        self.socket_owner = owner
+        if owner is OWNER_UNKNOWN:
+            # On Linux the port can still be taken: taking it now yields nothing,
+            # because the only request that reaches it is an empty POST and the
+            # command exits with an error instead of using it. On macOS and
+            # Windows there is no /proc to trace the socket, so the ownership
+            # check is skipped there and the residual exposure there is
+            # unchanged: the challenge rule alone is what stands between an
+            # impostor and the request that follows it.
+            return
+        if owner == self.process.pid:
+            return
+        holder = "no process this user can see" if owner is None else f"pid {owner}"
+        engine_pid = self.process.pid if self.process is not None else None
+        if self.process is not None and self.process.poll() is None:
+            self.process.terminate()
+        self.stop()
+        raise WalletDaemonError(
+            f"something answered on 127.0.0.1:{self.port}, but the socket there is held by "
+            f"{holder} and not by the engine this command started (pid {engine_pid}); "
+            "nothing was sent to it"
+        )
 
     def _write_login_config(self, directory: Path) -> Path:
         """Write the RPC credential where only this user can read it."""
