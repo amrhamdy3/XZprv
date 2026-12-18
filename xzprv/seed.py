@@ -259,6 +259,7 @@ def restore_wallet(
     restore_height: int,
     password: str,
     network: Network,
+    seed_offset: str = "",
 ) -> dict:
     """Restore a wallet from a seed and a height, then read what the engine derived."""
 
@@ -267,8 +268,16 @@ def restore_wallet(
         raise SeedError(f"a restore height must be a non-negative block height, not {restore_height!r}")
     if password and len(password) < MIN_PASSWORD_LENGTH:
         raise SeedError(f"a wallet password must be at least {MIN_PASSWORD_LENGTH} characters")
+    if not isinstance(seed_offset, str):
+        raise SeedError("a seed offset must be text")
     try:
-        engine.restore_wallet(wallet_name, clean, restore_height, password)
+        if seed_offset:
+            # Only an engine that takes an offset is asked for one: an engine
+            # without support fails loudly here instead of silently deriving the
+            # plain wallet.
+            engine.restore_wallet(wallet_name, clean, restore_height, password, seed_offset=seed_offset)
+        else:
+            engine.restore_wallet(wallet_name, clean, restore_height, password)
     finally:
         clean = ""
     engine.refresh()
@@ -281,6 +290,7 @@ def restore_wallet(
         "balance_piconero": balance.total,
         "spendable_piconero": balance.spendable,
         "height": engine.height(),
+        "seed_offset_applied": bool(seed_offset),
     }
 
 
@@ -292,6 +302,13 @@ def restore_lines(result: dict) -> tuple[str, ...]:
         f"spendable {result['spendable_piconero']} piconero",
         f"  scanned to height {result['height']}",
         "  the seed was used and dropped; it is not in this output, and not in any log",
+        "  a seed offset was applied: this is the wallet that offset derives, not the plain one"
+        if result.get("seed_offset_applied")
+        else (
+            "  no seed offset was given. If the wallet you are restoring was made with one, this is a "
+            "different wallet with an empty balance, and nothing in the seed can tell you which one "
+            "you got: restore again with --seed-offset"
+        ),
     )
 
 
