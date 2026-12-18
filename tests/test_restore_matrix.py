@@ -1,0 +1,145 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+
+"""The restore matrix, offline: the catalogue, the comparison and the packaging.
+
+The live half of the matrix needs the official Monero binaries and lives in
+``tests/test_matrix_live.py``. Everything here runs with no node, no funds and
+no network, and holds the parts that can be wrong without one: a check with no
+description, a comparison that reports a different wallet as a success, and a
+test double that finds its way into the package.
+"""
+
+import re
+import unittest
+from pathlib import Path
+
+from xzprv import seedformats
+from xzprv.live import xmr_matrix
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+class CatalogueTests(unittest.TestCase):
+    def test_every_check_has_a_description(self):
+        for name in xmr_matrix.MATRIX_CHECKS:
+            self.assertGreater(len(xmr_matrix.MATRIX_CHECKS[name]), 40, name)
+
+    def test_every_description_is_one_sentence_without_a_period(self):
+        for name, description in xmr_matrix.MATRIX_CHECKS.items():
+            self.assertFalse(description.endswith("."), name)
+            self.assertEqual(description.count(". "), 0, name)
+            self.assertTrue(description[0].islower(), name)
+
+    def test_no_description_outlives_its_check(self):
+        source = (ROOT / "xzprv" / "live" / "xmr_matrix.py").read_text(encoding="utf-8")
+        recorded = set(re.findall(r'record\(\s*"([a-z0-9_]+)"', source))
+        recorded |= set(re.findall(r'\n\s+"([a-z0-9_]+)",\n\s+row\["check"\]', source))
+        recorded |= set(re.findall(r'^\s+"([a-z0-9_]+)",\s*$', source, re.M))
+        dead = set(xmr_matrix.MATRIX_CHECKS) - recorded
+        self.assertEqual(dead, set(), f"descriptions nobody runs: {sorted(dead)}")
+
+    def test_recording_an_undescribed_check_is_refused(self):
+        checks = xmr_matrix.Checks()
+        with self.assertRaises(xmr_matrix.MatrixError):
+            checks.record("a_check_nobody_described", True, "detail")
+
+    def test_a_recorded_check_keeps_its_detail(self):
+        checks = xmr_matrix.Checks()
+        checks.record("offset_restore_matches_the_chain", True, "address, balance and ids match")
+        self.assertEqual(checks.passed, 1)
+        self.assertEqual(checks.rows[0]["detail"], "address, balance and ids match")
+
+
+class CellTests(unittest.TestCase):
+    def test_the_matrix_has_the_four_kinds(self):
+        self.assertEqual(
+            [cell.id for cell in xmr_matrix.CELLS],
+            ["legacy-25", "seed-offset", "wallet-password", "polyseed-16"],
+        )
+
+    def test_every_cell_states_all_four_things(self):
+        for cell in xmr_matrix.CELLS:
+            for field in ("holds", "tool_does", "chain_says", "check_compares"):
+                self.assertTrue(getattr(cell, field).strip(), f"{cell.id}.{field} is empty")
+
+    def test_every_cell_names_a_seed_kind_this_build_reads(self):
+        for cell in xmr_matrix.CELLS:
+            self.assertIn(cell.kind, seedformats.SEED_KINDS, cell.id)
+
+    def test_the_unproven_list_names_its_source(self):
+        self.assertTrue(xmr_matrix.UNPROVEN)
+        for item in xmr_matrix.UNPROVEN:
+            self.assertIn("docs/", item["source"], item["cell"])
+            self.assertGreater(len(item["why"]), 80)
+
+    def test_the_polyseed_cell_is_recorded_as_unproven_for_the_chain(self):
+        parts = " ".join(item["cell"] for item in xmr_matrix.UNPROVEN)
+        self.assertIn("polyseed", parts)
+
+
+class ComparisonTests(unittest.TestCase):
+    expected = {
+        "address": "5paidaddress",
+        "balance": 3 * 10**12,
+        "txids": ["abc123"],
+    }
+
+    def test_a_matching_restore_passes_and_says_what_matched(self):
+        ok, detail = xmr_matrix.compare(self.expected, dict(self.expected, ok=True))
+        self.assertTrue(ok)
+        self.assertIn("address, balance and transaction ids match", detail)
+
+    def test_a_different_address_fails_and_names_both_wallets(self):
+        observed = {"ok": True, "address": "5otherwallet", "balance": 0, "txids": []}
+        ok, detail = xmr_matrix.compare(self.expected, observed)
+        self.assertFalse(ok)
+        self.assertIn("5otherwallet", detail)
+        self.assertIn("5paidaddress", detail)
+        self.assertIn("two different wallets", detail)
+        self.assertNotIn("empty", detail.lower())
+
+    def test_a_balance_one_piconero_out_fails(self):
+        observed = {"ok": True, "address": "5paidaddress", "balance": 3 * 10**12 - 1, "txids": ["abc123"]}
+        ok, detail = xmr_matrix.compare(self.expected, observed)
+        self.assertFalse(ok)
+        self.assertIn("balance does not", detail)
+
+    def test_a_missing_transaction_fails(self):
+        observed = {"ok": True, "address": "5paidaddress", "balance": 3 * 10**12, "txids": []}
+        ok, detail = xmr_matrix.compare(self.expected, observed)
+        self.assertFalse(ok)
+        self.assertIn("abc123", detail)
+
+    def test_an_engine_refusal_is_a_failure_that_quotes_the_refusal(self):
+        ok, detail = xmr_matrix.compare(self.expected, {"ok": False, "error": "bad word list"})
+        self.assertFalse(ok)
+        self.assertIn("bad word list", detail)
+
+
+class PackagingTests(unittest.TestCase):
+    def test_the_test_tree_is_not_packaged(self):
+        pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        listed = re.search(r"packages = \[(.*?)\]", pyproject, re.S)
+        self.assertIsNotNone(listed)
+        names = re.findall(r'"([^"]+)"', listed.group(1))
+        self.assertNotIn("tests", names)
+        self.assertFalse([name for name in names if name.startswith("tests")], names)
+
+    def test_the_defect_double_says_what_it_is_in_its_first_line(self):
+        source = (ROOT / "tests" / "doubles" / "raw_bytes_derivation.py").read_text(encoding="utf-8")
+        docstring = source.split('"""')[1]
+        self.assertIn("Reproduces a defect on purpose", docstring.splitlines()[0])
+
+    def test_the_wordlist_is_listed_for_the_source_archive(self):
+        manifest = (ROOT / "MANIFEST.in").read_text(encoding="utf-8")
+        self.assertIn("recursive-include xzprv/data *", manifest)
+
+    def test_the_wordlist_ships_with_the_package(self):
+        data = ROOT / "xzprv" / "data" / "polyseed-english.txt"
+        self.assertTrue(data.is_file())
+        self.assertEqual(len(seedformats.WORDS), 2048)
+
+
+if __name__ == "__main__":
+    unittest.main()

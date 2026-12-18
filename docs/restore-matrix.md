@@ -1,0 +1,148 @@
+# The restore matrix, 18 Dec 2026
+
+This document is the matrix itself: four kinds of seed down one side, and for
+each one what the person holds, what this build does with it, what the chain
+says the answer is, and what the check compares. It says which cells were
+exercised on a throwaway local chain and which are still unproven, and it names
+the one behaviour that matters more than coverage: a wrong passphrase or a
+wrong offset must fail loudly, not return an empty wallet.
+
+Run it with the official Monero binaries:
+
+```
+XZPRV_MONERO_BIN=/path/to/monero python3 -m xzprv restore-matrix --json-out evidence/restore-matrix.json
+```
+
+The run in `evidence/restore-matrix.json` took 48 seconds, mined 75 blocks on a
+peerless local stagenet node, made five throwaway wallets, paid two of them and
+restored six times. 14 checks, all passing, four cells proven, three parts
+recorded as unproven.
+
+## The matrix
+
+| kind | what the user holds | what the tool does | what the chain says the answer is | what the check compares |
+| --- | --- | --- | --- | --- |
+| **legacy 25-word** | the 25 words, a restore height, a wallet password | restores through the engine at the height the user names | the coinbase outputs and the payment transaction, read from the daemon | the restored address, balance and transaction ids against the chain |
+| **seed offset** | the 25 words, a restore height, a seed offset passphrase, a wallet password | restores with the offset, which the engine applies to the derived key | a wallet on this chain that was paid through that offset | the same three, for the right offset, a missing one and a wrong one |
+| **passphrase** | the 25 words and a wallet password; separately, a polyseed with an encryption passphrase | restores, then reopens the file with the right password and a wrong one; reads an encrypted polyseed with and without its passphrase | the same chain payment as the legacy row | the address, which a wallet password must not change, and the engine's refusal of a wrong one |
+| **polyseed 16-word** | the 16 words, which carry the wallet birthday themselves | reads the birthday out of the phrase and would restore from that height | nothing on this chain: no released engine can restore a polyseed | only the refusal: the pinned engine must reject it loudly |
+
+Two rows are worth reading twice.
+
+**The seed offset row is the one that goes wrong quietly.** The same 25 words
+with no offset and with the offset used at creation derive two different
+wallets, and both are valid. Restoring without the offset does not fail: it
+opens a wallet with the right-looking phrase, zero balance, and no history. A
+tool that prints "restored, 0 XMR" has told the user their funds are gone. This
+run therefore compares addresses first and says, in the failure itself, which
+two wallets are being confused:
+
+> the restored wallet derives address 59bjHfGi…; the chain paid 54GPfWTp…. Those
+> are two different wallets: this one has 0 piconero and will never receive the
+> payment, so the seed, the offset or the passphrase used here is not the one
+> that wallet was made with
+
+**The passphrase row has two different meanings behind one word.** In Monero
+master's `src/mnemonics/polyseed/polyseed.cpp`, a passphrase on a polyseed is a
+decryption key when the phrase carries the encrypted feature bit, and a seed
+offset on the derived key when it does not. The comment above
+`data::generate_secret_key` states the strategy and says why: one third-party
+wallet app encrypts the seed with the passphrase instead of offsetting it, and
+core restores those too. For a legacy 25-word seed a passphrase is always the
+offset. The same field in the restore JSON (`seed_passphrase`) carries both,
+which is why a tool that guesses wrong is a tool that restores a different
+wallet.
+
+## What was proven, and how
+
+| cell | status | the checks that carry it |
+| --- | --- | --- |
+| legacy 25-word | proven | `legacy_seed_restores_the_address_the_chain_paid`, `legacy_restore_balance_equals_the_chain_payment`, `legacy_restore_names_the_chain_transaction`, `the_comparison_can_fail` |
+| seed offset | proven | `a_seed_offset_changes_the_wallet_it_derives`, `offset_restore_matches_the_chain`, `a_missing_offset_is_reported_as_a_different_wallet`, `a_wrong_offset_is_reported_as_a_different_wallet` |
+| passphrase (wallet password) | proven | `a_wallet_password_does_not_change_the_restored_wallet`, `a_wrong_wallet_password_is_refused_by_the_engine` |
+| passphrase (polyseed encryption) | **unproven on the chain**; proven offline | `tests/test_seedformats.py`: the right passphrase recovers the published secret, a wrong one produces a phrase that still validates with a different secret |
+| polyseed 16-word | **unproven on the chain**; the refusal is proven | `the_pinned_engine_refuses_a_polyseed_and_says_why`, `a_refused_polyseed_leaves_no_wallet_behind` |
+
+Every check has a sentence saying what it proves, in `MATRIX_CHECKS` in
+`xzprv/live/xmr_matrix.py`. `tests/test_restore_matrix.py` fails if a check runs
+without a description or a description outlives its check, the same rule the
+acceptance catalogue already holds.
+
+Two facts the run established that are easy to get wrong:
+
+- **A wallet password is file encryption, not seed material.** The same seed
+  restored under a second password derives the same address. A wrong password
+  is refused by the engine when the file is opened (`Invalid password.`), so it
+  cannot produce a wrong wallet, only a refusal.
+- **A seed offset is seed material.** The same seed with an offset derives a
+  different address, and the offset never appears in the phrase.
+
+## Why the polyseed cell is unproven on the chain
+
+The format is in Monero master and in no release. Read from the record rather
+than recalled:
+
+- `monero-project/monero` PR #10765 merged polyseed support into master on
+  20 September 2026; PR #11385, merged 2 October 2026, is the follow-up that
+  wipes the stack buffers in `src/mnemonics/polyseed/pbkdf2.c`.
+  <https://github.com/monero-project/monero/pull/11385>
+- PR #11855, opened 10 December 2026 and still a draft, proposes refusing to
+  create new legacy seeds and warning on restore; it was moved back to draft
+  because a polyseed feature bit may be used to separate Ed25519 polyseed
+  wallets from a future curve. <https://github.com/monero-project/monero/pull/11855>
+- The newest release is v0.18.5.5 (7 December 2026), and its wallet RPC rejects
+  a 16-word phrase with `Electrum-style word list failed verification`. This run
+  records that refusal as a proven behaviour: the engine fails loudly instead of
+  restoring something else. It records the restore itself as unproven, because
+  there is no engine here that can do it.
+
+What the offline half proves instead, from the polyseed source and the
+published vectors in `tests/data/restore-matrix-vectors.json`:
+
+- the phrase decodes to the reference secret: the vector `tevador-en1` from
+  `tevador/polyseed` `tests/tests.c` decodes to its published 19-byte secret and
+  birthday index 1 (December 2021), and four-letter prefixes decode to the same
+  secret, as the format says they must;
+- a word with a wrong prefix, a word longer than the one it starts, and a
+  single changed word are each refused, the last one by the checksum;
+- **a wrong passphrase is not detectable at the format layer.** `polyseed_crypt`
+  XORs the mask into the secret, clears the encrypted bit and *recomputes the
+  checksum*, so decrypting with the wrong passphrase yields a phrase that
+  validates and a secret that is simply different. That is why the matrix
+  compares against the chain and never against the phrase.
+
+## The passphrase normalisation defect
+
+`cake_wallet#3722` is the open bug where a passphrase is not NFKD-normalised, so
+some encrypted seeds restore to a different wallet. The defect is reproduced on
+purpose in `tests/doubles/raw_bytes_derivation.py`, which lives in the test tree
+only and is not packaged. The test shows three things:
+
+- for an ASCII passphrase the double and the correct implementation agree, which
+  is why the bug survives ordinary testing;
+- for `café wallet` the composed and decomposed forms are different bytes and
+  give different masks unless the passphrase is normalised first;
+- `xzprv.seedformats.passphrase_mask` normalises with NFKD exactly as polyseed
+  and Monero's binding do, and its output for `password` matches OpenSSL's
+  PBKDF2 byte for byte.
+
+## Test vectors
+
+`tests/data/restore-matrix-vectors.json` holds the offline vectors, each with
+its provenance: `published` (copied from an upstream source, independent of this
+build), `derived` (produced here and cross-checked against an independent
+implementation) and `generated` (from a run on a throwaway chain, published as a
+fingerprint only). The chain vectors are not in that file, because their
+expected values are chain facts: they are in `evidence/restore-matrix.json`,
+where the seed and the offset appear only as SHA-256 fingerprints.
+
+## What this does not claim
+
+- Nothing about mainnet, and nothing about a chain mature enough to hide
+  amounts. The chain here is a local, peerless stagenet node on a young hard
+  fork; every wallet in the run is throwaway and deleted with it.
+- Nothing about a polyseed restore, for the reason above.
+- Nothing about wallet behaviours other than the engine this build pins,
+  monero-wallet-rpc v0.18.5.5. A different wallet restoring the same seed to a
+  different wallet is exactly the cross-wallet comparison this matrix is shaped
+  for and does not yet do.

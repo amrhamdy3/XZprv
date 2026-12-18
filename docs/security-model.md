@@ -25,6 +25,8 @@ throwaway local one and the public stagenet.
 | no real funds | the live chain is mined from nothing on this machine; the wallet files are throwaway and deleted |
 | no secret in a fixture | the fixture loader rejects inline seeds, private keys, passwords and unknown keys; a fixture may only reference a seed as `env:NAME` |
 | no seed in a log or a report | the adapter reads the seed from the environment, never prints it, and deletes the wallet file it restored |
+| the seed-format reader derives no key | `xzprv/seedformats.py` reads a phrase's format and the metadata it carries (a polyseed's birthday, feature bits and encryption flag) and reports a one-way fingerprint of the secret. It does not derive, encode or return a wallet key, and it computes no elliptic-curve operation: the only thing it does with a secret is hash it for comparison, and the mask it derives is a passphrase mask, checked against OpenSSL's PBKDF2 byte for byte |
+| a deliberate defect lives only in the test tree | `tests/doubles/raw_bytes_derivation.py` reproduces cake_wallet#3722 on purpose, so the check that catches a non-normalised passphrase can be shown to catch it. Its first line says what it is, it is not in the `packages` list in `pyproject.toml`, and `tests/test_restore_matrix.py` holds that line |
 | no wallet state left behind | the live run deletes its whole data directory, and a test asserts the directory is gone and the seed variable is unset |
 | loopback only | the wallet RPC client refuses any non-loopback host, because that RPC holds spending authority |
 | the donation panel cannot pay anything | it shows the Monero project's public General Fund address and can save its QR code as a file; there is no send, sign or broadcast call behind it, and the address is a public donation address rather than a key |
@@ -71,6 +73,10 @@ peers and the wallet RPC only knows that daemon.
   the release workflow, with each desktop binary run on its own runner. The
   binaries are unsigned, and there is no installer, no mobile bridge and no
   support promise. The licence is MIT, copyright Amr Hamdy.
+- **A polyseed restore.** The seed-format reader decodes a polyseed and the
+  matrix records what the pinned engine does with one (it refuses it), but no
+  engine here can restore a polyseed, so no polyseed has been checked against a
+  chain. See `docs/restore-matrix.md`.
 - **The hybrid backup format.** Sealed containers ship in this build: `python3 -m
   xzprv backup` has keygen, pubkey, seal, describe and open, and every container
   is sealed to X25519 and ML-KEM-768 at once, so it opens only if both halves are

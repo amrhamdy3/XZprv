@@ -1,0 +1,94 @@
+{
+  "about": "Test vectors for the restore matrix. Each vector says where it came from and what it can prove. A published vector is upstream test data, not a wallet: never send funds to anything derived from one. A derived vector was produced by this build and cross-checked against an independent implementation, which is weaker than published and is labelled as such. Chain vectors, which need a running node, live in evidence/restore-matrix.json instead.",
+  "provenance_legend": {
+    "published": "copied from an upstream source; independent of this build",
+    "derived": "produced by this build and cross-checked against an independent implementation",
+    "generated": "produced by a run on a throwaway local chain; only a fingerprint is published"
+  },
+  "polyseed_phrases": [
+    {
+      "id": "tevador-en1",
+      "provenance": "published",
+      "source": "https://github.com/tevador/polyseed/blob/master/tests/tests.c (g_phrase_en1, encoded from the fixed 19-byte secret below at a fixed time)",
+      "phrase": "raven tail swear infant grief assist regular lamp duck valid someone little harsh puppy airport language",
+      "expect": {
+        "valid": true,
+        "words": 16,
+        "birthday_index": 1,
+        "birthday_month": "2021-12",
+        "features": 0,
+        "encrypted": false,
+        "secret_hex": "dd76e7359a0ded37cd0ff0f3c829a5ae016733",
+        "secret_fingerprint": "dc51500026ba23d7"
+      }
+    },
+    {
+      "id": "tevador-en2",
+      "provenance": "published",
+      "source": "https://github.com/tevador/polyseed/blob/master/tests/tests.c (g_phrase_en2: the same seed written with four-letter prefixes)",
+      "phrase": "rave tail swea infan grie assi regul lamp duck vali some litt hars pupp airp langua",
+      "expect": {
+        "valid": true,
+        "birthday_index": 1,
+        "features": 0,
+        "secret_fingerprint": "dc51500026ba23d7"
+      }
+    },
+    {
+      "id": "tevador-en3",
+      "provenance": "published",
+      "source": "https://github.com/tevador/polyseed/blob/master/tests/tests.c (g_phrase_en3: a word with a wrong prefix)",
+      "phrase": "ravexxx tail swea infan grie assi regul lamp duck vali some litt hars pupp airp langua",
+      "expect": {
+        "valid": false,
+        "error": "PolyseedWordError"
+      }
+    },
+    {
+      "id": "tevador-en4",
+      "provenance": "published",
+      "source": "https://github.com/tevador/polyseed/blob/master/tests/tests.c (g_phrase_en4: a word longer than the one it starts)",
+      "phrase": "raven tail swear infantile grief assist regular lamp duck valid someone little harsh puppy airport language",
+      "expect": {
+        "valid": false,
+        "error": "PolyseedWordError"
+      }
+    },
+    {
+      "id": "tevador-en5",
+      "provenance": "published",
+      "source": "https://github.com/tevador/polyseed/blob/master/tests/tests.c (g_phrase_en5: the same seed with trailing whitespace)",
+      "phrase": "raven tail swear infant grief assist regular lamp duck valid someone little harsh puppy airport language ",
+      "expect": {
+        "valid": true,
+        "birthday_index": 1,
+        "secret_fingerprint": "dc51500026ba23d7"
+      }
+    }
+  ],
+  "passphrase_masks": [
+    {
+      "id": "mask-password",
+      "provenance": "derived",
+      "passphrase": "password",
+      "nfkd_form": "password",
+      "mask_hex": "caa91f287167c98a9a032b0b923c3a3229fc156c2180f2e653fff53b61386735",
+      "cross_check": "openssl kdf -keylen 32 -kdfopt digest:SHA256 -kdfopt pass:password -kdfopt hexsalt:504f4c5953454544206d61736bffff -kdfopt iter:10000 PBKDF2",
+      "note": "salt is 'POLYSEED mask' followed by two 0xff bytes, from src/polyseed.c"
+    },
+    {
+      "id": "mask-cafe-composed",
+      "provenance": "derived",
+      "passphrase": "café wallet",
+      "nfkd_form": "café wallet",
+      "mask_hex": "9c5fa567acdb4fd05eedfbc8452a0a2d382b33860183e1fddf9f189a8233f2f6",
+      "raw_bytes_mask_hex": "3cca2d876c2dd9d445e22109a2337b094b5b95fe970a00f8d04f92ad4971120b",
+      "cross_check": "openssl kdf over the NFKD form gives the same mask_hex; openssl over the composed bytes as typed gives raw_bytes_mask_hex, which is what the defect double produces",
+      "note": "the composed and decomposed forms of this passphrase are different bytes and give different masks unless the passphrase is normalised first, which is cake_wallet#3722"
+    }
+  ],
+  "chain_vectors": {
+    "note": "a legacy seed, a seed offset and a wallet password are vectors that need a node: the expected values are chain facts, so they are published in the evidence file from the run that produced them, with the seed and the offset given only as fingerprints",
+    "evidence": "evidence/restore-matrix.json"
+  }
+}
