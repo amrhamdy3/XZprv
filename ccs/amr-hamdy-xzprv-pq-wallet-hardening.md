@@ -38,16 +38,16 @@ artifact a self-custody user is told to keep forever.
 XZprv already implements the fix and has not had it reviewed. A wallet file or a
 backup can be sealed to a hybrid key: X25519 with ML-KEM-768 for the key
 agreement, HKDF-SHA256 to derive an AES-256-GCM key, and the header authenticated
-as associated data. The container opens only when both halves of the key
-agreement are broken, so a copy archived today survives an attacker who breaks
+as associated data. The container is designed so that it opens only when both
+halves of the key agreement are broken, so a copy archived today survives an attacker who breaks
 X25519 later. The format is specified, the reference implementation is MIT, and
 60 tests in `tests/test_backup.py` cover it, including the case that matters: a
 container whose classical half has been rewritten with a key the attacker holds
 the secret for still does not open.
 
-What it is not: this does not make Monero post-quantum. Monero mainnet verifies
-Ed25519 signatures and rejects a post-quantum signature, so no wallet can spend
-with one, and nothing in this proposal changes that. It is a backup format that
+What it is not: this does not make Monero post-quantum. Monero mainnet authorises a spend with
+ring signatures (CLSAG) built on the Ed25519 curve and rejects a transaction
+carrying a post-quantum signature, so no wallet can spend with one, and nothing in this proposal changes that. It is a backup format that
 works on the network as it exists today.
 
 ## Who will do the work
@@ -105,16 +105,18 @@ the CCS rules expect.
 
 ## What this proposal does not claim
 
-- Monero mainnet accepts Ed25519 signatures only and rejects a post-quantum
-  signature. No wallet can send a post-quantum-signed transaction on it, and
-  nothing here offers to.
+- Monero mainnet authorises spends with ring signatures (CLSAG) on the Ed25519
+  curve and rejects a transaction carrying a post-quantum signature. No wallet
+  can send a post-quantum-signed transaction on it, and nothing here offers to.
 - Jamtis and zk-STARKs are research in monero-project/research-lab issue 167,
-  with no dates. This proposal does not depend on them and does not schedule
+  which sets no date for any of the work it describes. This proposal does not depend on them and does not schedule
   them.
 - A quantum random number generator is not part of this proposal and is not a
   security feature; the standard generator is sufficient.
 
 ## Expiration
 
-If this proposal is not funded within six months of submission, it expires, and
-any funds pledged to it return to the Monero General Fund under the CCS rules.
+This proposal sets no expiry of its own. If it is funded and the work stops,
+undisbursed funds follow the CCS default and return to the Monero General Fund.
+The six-month review the milestones describe is this proposer's own undertaking
+to report, not a CCS rule.
