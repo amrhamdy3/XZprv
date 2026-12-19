@@ -45,8 +45,8 @@ FIXTURES = {
 }
 
 WARNING = (
-    "Test-only build. No real wallets, no keys, no funds, no sending. "
-    "Every number below is a test value."
+    "Test build. No funds of its own, and it sends on stagenet by default; "
+    "mainnet needs --accept-mainnet-risk. Every number below is a test value."
 )
 
 

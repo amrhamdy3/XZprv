@@ -25,6 +25,13 @@ no funds of its own; it sends and receives on stagenet, and mainnet only with an
 explicit opt-in, so its own description would have to say exactly that, which is
 still the description of a demo.
 
+One thing a reader will meet next to this page: the `android-vault` branch of
+this repository carries an experimental Android build, tagged `android-v0.1.1`,
+with `applicationId io.github.amrhamdy3.xzprv.vault`, `versionCode 2` and
+`versionName 0.1.1`. It is not on `main`, no release in this repository carries
+it, and nothing has been submitted to F-Droid. The gap list below describes
+`main`, which is what the desktop releases are built from.
+
 ## What F-Droid requires, and where we stand
 
 | requirement | source | state |
@@ -37,7 +44,7 @@ still the description of a demo.
 | `versionName` and `versionCode` in the manifest, one tag per released version | Quick Start, upstream metadata | tags exist; there is no manifest |
 | upstream Fastlane metadata: `short_description.txt` under 80 characters with no trailing dot, `full_description.txt`, `images/icon.png`, two or more `phoneScreenshots`, and `changelogs/<versionCode>.txt` under 500 characters | Quick Start, upstream metadata | **absent** |
 | a `metadata/<appid>.yml` in fdroiddata with a `Builds:` entry and a working build recipe | Build Metadata Reference | draft only: `fdroid/me.xzprv.wallet.yml` |
-| an application id that does not duplicate another domain's | Inclusion Policy, Security and Legal | proposed as `me.xzprv.wallet`, the reverse of the project site; it must match the manifest once one exists |
+| an application id that does not duplicate another domain's | Inclusion Policy, Security and Legal | proposed as `me.xzprv.wallet`, the reverse of the project site; the build on `android-vault` uses `io.github.amrhamdy3.xzprv.vault`, so the two must be reconciled and the id must match the manifest before any submission |
 | functional, useful to end users, implements what it describes; demos excluded | Inclusion Policy, Quality Control | **partly met**: it sends and receives on stagenet, but it is a test prototype, mainnet sending is untested, and nothing is audited |
 | actively maintained | Inclusion Policy, Quality Control | met so far: one maintainer, weekly work |
 | no downloading of executables without opt-in consent | Inclusion Policy | met: the engines ship in the release archives, nothing downloads |

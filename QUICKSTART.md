@@ -33,11 +33,11 @@ unsigned trial build.
 ```sh
 git clone https://github.com/amrhamdy3/XZprv
 cd XZprv
-git checkout v0.2.5
+git checkout v0.4.0
 ```
 
 `main` moves ahead of the last tag, so pin the release you are verifying: this
-guide is written for `v0.2.5`. `git log --oneline -1` shows
+guide is written for `v0.4.0`. `git log --oneline -1` shows
 the commit you are on.
 
 ## 2. Install it in a throwaway environment
@@ -96,6 +96,21 @@ it was read from on 15 Dec 2026, and a QR code for it. It cannot pay it: sending
 is `xzprv send`, so you scan the code or copy the address into your own wallet.
 The console shows the same panel, with a **Copy address** button and **Save QR
 code as PNG**.
+
+## Optional: the sealed backup
+
+```sh
+python3 -m pip install 'xzprv[backup]'
+xzprv backup keygen --out key.bin --public-out pub.txt
+xzprv backup seal --to pub.txt --in a-file-of-yours --out sealed.bin
+xzprv backup describe --in sealed.bin
+xzprv backup open --key key.bin --in sealed.bin --out recovered
+```
+
+The container is sealed to X25519 and ML-KEM-768 at once, so it opens only if
+both halves are broken. It is experimental and not audited, it seals a file and
+not the wallet, and the two libraries it needs are what the extra installs.
+`key.bin` is the secret key: nothing opens the container without it.
 
 ## Optional: the live Monero proof
 

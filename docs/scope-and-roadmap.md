@@ -8,8 +8,9 @@ dropped, and the one fact that governs the rest.
 
 A test project that checks one thing: does a restored Monero wallet return what
 the chain says it should. It is a wallet on stagenet: it receives and it sends;
-it holds no funds of its own, and the only chains it touches are stagenet and a
-throwaway local one.
+it holds no funds of its own, and it touches no chain by default beyond stagenet
+and a throwaway local one; mainnet is reachable only behind
+`--accept-mainnet-risk` and its warning, and sending on it is untested.
 
 ## What already exists, and where
 
@@ -46,7 +47,8 @@ throwaway local one.
 
 ## The fact that governs all of it
 
-Monero mainnet verifies Ed25519 signatures and rejects post-quantum ones, so no
+Monero mainnet authorises a spend with ring signatures (CLSAG) built on the
+Ed25519 curve and rejects a transaction carrying a post-quantum signature, so no
 wallet can claim post-quantum transaction signing today. This project claims
 none.
 

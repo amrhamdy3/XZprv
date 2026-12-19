@@ -3,7 +3,7 @@
 
 """Recovery acceptance harness.
 
-The rule this harness encodes, from the 13 Dec 2026 finding on Cake v6.6.1:
+The rule this harness encodes, from a 13 Dec 2026 finding in Cake Wallet:
 a restore is not accepted because the same address appeared. It is accepted
 when the recovered wallet returns the expected balance and the expected
 history, including the change outputs from earlier spends.
