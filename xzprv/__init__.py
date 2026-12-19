@@ -10,4 +10,4 @@ chain scanning and signing belong to a native wallet engine behind
 ``xzprv.engines.base.WalletEngine``.
 """
 
-__version__ = "0.4.0"
+__version__ = "0.4.1"
