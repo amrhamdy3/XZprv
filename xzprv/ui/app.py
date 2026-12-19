@@ -138,8 +138,10 @@ class TestConsole(Gtk.Window):
 
         footer = Gtk.Label(
             label=(
-                "Not a wallet. No seed, key or password field exists here, and nothing on this "
-                "screen can send or sign. XMR recovery is proven on a throwaway local chain."
+                "Not a wallet. No seed, key or password field exists on this screen, and this "
+                "screen cannot send or sign; xzprv send can, on stagenet by default and on "
+                "mainnet only behind --accept-mainnet-risk. Nothing here is a guarantee of "
+                "safety. XMR recovery is proven on a throwaway local chain."
             )
         )
         footer.set_line_wrap(True)
