@@ -1,3 +1,10 @@
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://xzprv.pages.dev/brand/xzprv-wordmark-reverse.svg">
+    <img src="https://xzprv.pages.dev/brand/xzprv-wordmark.svg" alt="XZprv" width="420">
+  </picture>
+</p>
+
 # XZprv
 
 XZprv is a self-custody wallet project for Monero (XMR): a Python application
