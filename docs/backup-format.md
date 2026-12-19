@@ -14,14 +14,14 @@ Status: experimental, not audited, and not a post-quantum wallet. See
 If a backup opens with X25519 alone, a machine running Shor's algorithm recovers
 the recipient key from the public key the container itself carries, and reads
 the backup years later without the owner ever learning it happened. Sealing to
-X25519 **and** ML-KEM-768 removes that: the container opens only when both
-halves are broken.
+X25519 **and** ML-KEM-768 removes that: the container is designed so that it
+opens only when both halves are broken.
 
 What it does not do, stated because these are the claims people assume:
 
-- **It is not a post-quantum wallet.** Monero mainnet authorises spends with
-  Ed25519 and rejects a post-quantum signature, so no wallet can spend with one
-  today. Nothing here signs anything and nothing here touches a chain.
+- **It is not a post-quantum wallet.** Monero mainnet authorises a spend with
+  ring signatures (CLSAG) built on the Ed25519 curve, and rejects a transaction
+  carrying a post-quantum signature, so no wallet can spend with one today. Nothing here signs anything and nothing here touches a chain.
 - **A passphrase-encrypted file gains nothing here.** That key is attacked by
   guessing the passphrase, and AES-256 keeps roughly 128 bits against Grover, so
   the post-quantum half has nothing to add on that path. The gain is specific to
