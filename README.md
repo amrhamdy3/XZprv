@@ -88,16 +88,25 @@ build version, engine availability and offline acceptance checks.
 v0.1.0 was the first tag, with 135 tests; v0.2.0 packaged the quickstart, v0.2.1
 put the fixtures inside the wheel, v0.2.2 added the prebuilt binaries, v0.2.3
 switched to per-platform archives, and v0.2.4 and v0.2.5 added further
-command-line and Windows packaging work. It is a test-only prototype; the release
-does not change that.
+command-line and Windows packaging work. v0.3.0 brought the post-quantum
+prototype into the repository, the sealed backup and the signature-scheme seam;
+v0.3.1 fixed the console and made its CI job fail when the console tests skip;
+v0.4.0 added receive and send on stagenet. It is a test-only prototype; the
+release does not change that.
 
 ## Published separately
 
 A hybrid post-quantum prototype (X25519 with ML-KEM, Ed25519 with ML-DSA) and its
-benchmark live in their own repository, published at
+benchmark live in their own public, MIT-licensed repository,
 <https://github.com/amrhamdy3/xzprv-pq>: v0.1.0-demo.3, with trial demo binaries
-for Linux, Windows and macOS. It is not part of this repository and nothing here
-depends on it, so no claim on this page rests on it.
+for Linux, Windows and macOS. The sealed-container code this build ships is in
+this repository: `xzprv/backup` and `python3 -m xzprv backup`. Its key agreement
+follows the transcript in that repository's `docs/spec.md`, section 3; the
+container layout is section 3 of its `docs/vault.md`, on the `vault-ml-kem`
+branch, and `docs/backup-format.md` here describes the same format with the tests
+that hold it. The prototype and its benchmark stay in that repository, and the
+primitive libraries are third-party: `cryptography` and `pqcrypto`, installed by
+the optional `backup` extra. No claim on this page rests on that repository.
 
 ## Ownership and licence
 
@@ -116,6 +125,7 @@ same two-line header.
 | Support Monero panel | working, display only: the Monero project's General Fund address, a QR code and a copy button. The panel is display only: it cannot pay the address, and it holds no key |
 | signing, broadcasting | working: `xzprv send` builds, signs and relays inside the engine, on stagenet by default |
 | sending, proven | **stagenet only**: a real payment in and a real payment out on a throwaway local stagenet chain, 22 named checks in `evidence/stagenet-send.json` |
+| sealed backup | experimental, not audited: `python3 -m xzprv backup` seals a file to X25519 and ML-KEM-768 at once, so it opens only if both halves are broken. It needs the optional `backup` extra, and it seals files, not the wallet |
 | seed formats | reads a legacy 25-word phrase, a 16-word polyseed and a passphrase-encrypted seed; restoring a polyseed is not possible, because no released engine reads a 16-word phrase |
 | restore matrix | working: four kinds of seed restored and checked against the chain, in [docs/restore-matrix.md](docs/restore-matrix.md) |
 | mainnet | reachable only with `--accept-mainnet-risk` and its warning; sending on it is untested |
@@ -128,6 +138,8 @@ python3 -m xzprv acceptance             # run the harness over every known engin
 python3 -m xzprv acceptance --only-mock # synthetic engines only, no wallet needed
 python3 -m xzprv address                # the wallet commands: address, receive, send, new,
                                         # export-seed, restore, set-password (see QUICKSTART.md)
+python3 -m xzprv backup                 # seal and open a container to X25519 + ML-KEM-768
+                                        # (needs the optional backup extra)
 XZPRV_MONERO_BIN=/path/to/monero-x86_64-linux-gnu-v0.18.1.0 python3 -m xzprv live-ringct
                                         # the same check with RingCT on: hidden amounts
 XZPRV_MONERO_BIN=/path/to/monero-x86_64-linux-gnu-v0.18.1.0 python3 -m xzprv live-subaddress
