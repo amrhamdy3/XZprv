@@ -50,8 +50,9 @@ CI checks.
 
 ## What a release does not mean
 
-- It is not a wallet. There is no signing, no broadcasting, no mainnet and no
-  real funds anywhere in it.
+- It is a test wallet, not a place to keep money: it holds no funds, it sends on
+  stagenet by default, mainnet needs `--accept-mainnet-risk` and sending there is
+  untested, and nothing in it is audited.
 - It is not audited.
 - It carries no support promise and no compatibility promise.
 

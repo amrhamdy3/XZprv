@@ -24,9 +24,9 @@ Description: |-
   layer with a native wallet engine behind it, and a recovery acceptance harness
   that checks a restore against what the chain says.
 
-  This build holds no funds, has no send, sign or broadcast path, and reaches
-  no public network. It exists to make recovery claims checkable, not to hold
-  coins.
+  This build holds no funds, sends on stagenet by default, reaches mainnet only
+  behind `--accept-mainnet-risk`, and is not audited. It exists to make recovery
+  claims checkable, not to hold coins.
 
   A post-quantum signature is not available on Monero mainnet today: the
   network verifies Ed25519 and rejects a post-quantum signature, so this app

@@ -80,7 +80,7 @@ and 2 need GTK and a display. Without that extra as well, 90 skip, because 59
 more of them need it. A skip is a test this machine could not run, not a test
 that passed.
 
-The version in this tree is 0.4.1, and its release notes record what changed in
+The version in this tree is 0.4.2, and its release notes record what changed in
 it. From 0.3.0 on, each desktop archive carries the `xzprv` executable and a
 short `README.txt`, and nothing else. Run the binary without arguments for its
 build version, engine availability and offline acceptance checks.

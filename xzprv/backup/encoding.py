@@ -18,7 +18,8 @@ runs past the end, and any trailing byte.
 
 Only the two values a container carries are encoded here: the KEM public key and
 the KEM ciphertext. The signature types the specification also defines are not
-implemented in this repository, because nothing here signs.
+implemented in this repository, because signing happens inside the engine and
+not in this repository's Python.
 """
 
 from __future__ import annotations

@@ -51,8 +51,10 @@ WHAT_IT_IS = (
 )
 WHAT_IT_IS_NOT = (
     "This panel cannot pay it: it shows the address and can save its QR code, and "
-    "there is no send, no signing and no broadcast behind it. Pay from your own "
-    "wallet: scan the code, or copy the address below."
+    "nothing behind the panel sends, signs or broadcasts. Sending is its own "
+    "command: xzprv send sends on stagenet by default, and mainnet needs "
+    "--accept-mainnet-risk. Pay from your own wallet: scan the code, or copy the "
+    "address below."
 )
 
 
@@ -116,7 +118,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         prog="xzprv support",
         description=(
             "Show the Monero project's General Fund address, with a QR code. "
-            "Display only: this build cannot send, sign or broadcast."
+            "Display only: this command shows the address and cannot pay it."
         ),
     )
     parser.add_argument("--no-qr", action="store_true", help="print the address without the QR code")
