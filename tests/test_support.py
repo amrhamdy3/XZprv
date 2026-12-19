@@ -84,7 +84,7 @@ class PanelTextTests(unittest.TestCase):
         # The panel is display only. The build itself can send now, so the claim
         # it makes is about the panel, and this test holds it to that.
         self.assertIn("cannot pay it", self.prose)
-        self.assertIn("no send", self.prose)
+        self.assertIn("nothing behind the panel sends", self.prose)
         self.assertIn("pay from your own wallet", self.prose.lower())
 
     def test_the_panel_names_both_sources_so_a_reader_can_check_it(self) -> None:
