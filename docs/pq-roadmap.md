@@ -3,12 +3,12 @@
 This document maps the stages Monero's research describes to what a wallet can
 actually build, and says plainly which parts are out of a wallet's reach. It has
 no dates and no milestones of its own: everything about Monero's plans below is
-attributed to the source it came from, and the source has no dates either.
+attributed to the source it came from, and the source sets no date for any of
+the work it describes.
 
 Source read for this document: `monero-project/research-lab` issue 167, "Fully
 post-quantum Monero", opened by tevador on 5 December 2026, last updated 9
-December 2026, read on 16 December 2026. The issue's own Timeline section is
-empty.
+December 2026, read on 16 December 2026.
 
 ## 1. What mainnet verifies today
 
@@ -72,8 +72,8 @@ transactions the chain must verify:
 
 - **A backup sealed to a hybrid key.** This is shipped: `xzprv/backup`, X25519
   with ML-KEM-768, HKDF-SHA256, AES-256-GCM, the header as associated data, and
-  the classical half of the key agreement rewritten with an attacker-held key
-  still does not open. `docs/backup-format.md` is the format and the tests.
+  it is designed so that a container whose classical half of the key agreement
+  is rewritten with an attacker-held key still does not open. `docs/backup-format.md` is the format and the tests.
   What it buys is narrow and real: a copy of a backup taken today does not open
   later, even against a machine that breaks X25519.
 - **The signature seam.** `docs/signature-seam.md`: one interface, one caller,
