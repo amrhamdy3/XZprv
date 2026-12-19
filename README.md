@@ -268,6 +268,13 @@ report change as a history row. On the regtest run RingCT is active, so the
 amounts are hidden and the change is verified by spending it after a restore.
 Neither run is evidence of production readiness.
 
+## Previous work
+
+Two earlier projects by the same maintainer:
+
+- **Kashif** — https://github.com/amrhamdy3/kashif-releases — a desktop wallet app. The installers and their SHA-256 digests are published in that repository; the source is private.
+- **ictxmr** — https://github.com/amrhamdy3/ictxmr — a two-button Monero miner for normal computers: Python 3, standard library only, wrapping the real XMRig binary, MIT licensed.
+
 ## Licence
 
 MIT. Copyright (c) 2026 Amr Hamdy, who owns the project and all rights in it.
