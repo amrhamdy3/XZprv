@@ -67,7 +67,7 @@ peers and the wallet RPC only knows that daemon.
   compare is anything the engine does not report, and a created-but-unused
   subaddress does not survive a seed restore.
 - **Production readiness.** Not claimed, and nothing here should be read as it.
-  What exists is a tagged test release: v0.3.1, published 16 Dec 2026, with four
+  What exists is a tagged test release: v0.4.0, published 17 Dec 2026, with four
   desktop archives (Linux x86_64, Windows x64, macOS arm64, macOS x86_64), a
   Python wheel, a source archive and `SHA256SUMS.txt` over all of them, built by
   the release workflow, with each desktop binary run on its own runner. The
@@ -79,10 +79,13 @@ peers and the wallet RPC only knows that daemon.
   chain. See `docs/restore-matrix.md`.
 - **The hybrid backup format.** Sealed containers ship in this build: `python3 -m
   xzprv backup` has keygen, pubkey, seal, describe and open, and every container
-  is sealed to X25519 and ML-KEM-768 at once, so it opens only if both halves are
-  broken. That is not a verified guarantee: nobody outside has reviewed the
-  format, and it seals files rather than making the wallet post-quantum. It needs
-  the optional `backup` extra, `python3 -m pip install 'xzprv[backup]'`.
+  is sealed to X25519 and ML-KEM-768 at once, designed so that it opens only if
+  both halves are broken; `tests/test_backup.py` drives the case where the
+  classical half is rewritten with an attacker-held key, and the container still
+  does not open. That is not a verified guarantee: nobody outside has
+  reviewed the format, and it seals files rather than making the wallet
+  post-quantum. It needs the optional `backup` extra,
+  `python3 -m pip install 'xzprv[backup]'`.
 
 ## Threat notes
 
