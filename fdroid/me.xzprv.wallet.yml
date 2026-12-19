@@ -5,9 +5,10 @@
 # not pass `fdroid lint` and would be rejected as it stands. See docs/f-droid.md
 # for the requirement-by-requirement gap list.
 #
-# The application id is a proposal: me.xzprv.wallet is the reverse of the
-# project site, which is what F-Droid's policy asks for. It must match the
-# applicationId in the AndroidManifest, and no manifest exists yet.
+# The application id here is a proposal: me.xzprv.wallet is the reverse of the
+# project site. The experimental Android build on the `android-vault` branch,
+# tag android-v0.1.1, uses io.github.amrhamdy3.xzprv.vault. A submission must
+# use one id in this file and in the manifest, and no manifest is on `main`.
 
 Categories:
   - Security
