@@ -270,8 +270,6 @@ Neither run is evidence of production readiness.
 
 ## Previous work
 
-Two earlier projects by the same maintainer:
-
 - **Kashif** — https://github.com/amrhamdy3/kashif-releases — a desktop wallet app. The installers and their SHA-256 digests are published in that repository; the source is private.
 - **ictxmr** — https://github.com/amrhamdy3/ictxmr — a two-button Monero miner for normal computers: Python 3, standard library only, wrapping the real XMRig binary, MIT licensed.
 
