@@ -189,5 +189,5 @@ jobs:
             gh release create "${GITHUB_REF_NAME}" ./* \
               --title "XZprv ${GITHUB_REF_NAME}" \
               --generate-notes \
-              --notes "Test-only prototype: no real funds, no mainnet, no signing, no production use. Verify the artifacts against SHA256SUMS.txt before installing."
+              --notes "Test-only prototype: no real funds, stagenet by default, mainnet only behind --accept-mainnet-risk and untested, not audited, no production use. Verify the artifacts against SHA256SUMS.txt before installing."
           fi
