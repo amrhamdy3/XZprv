@@ -44,7 +44,7 @@ on getmonero's signed hash list, cross-checks the current release binary against
 that list, then runs `live-xmr`, `live-ringct`, `live-subaddress` and `demo-wrong-offset`
 on the runner. The transcript is kept as the `native-xmr-transcript` artifact of
 the run and the verdict is on its summary. Green run:
-<https://github.com/amrhamdy3/XZprv/actions/runs/49250126153>.
+<https://github.com/amrhamdy3/XZprv/actions/runs/50508954774>.
 
 ## The quiet failure, caught
 
@@ -65,8 +65,8 @@ if either stops matching what the tool prints.
 
 ## Releases
 
-**v0.4.0 is the current release**:
-<https://github.com/amrhamdy3/XZprv/releases/tag/v0.4.0>. It is the release that
+**v0.4.2 is the current release**:
+<https://github.com/amrhamdy3/XZprv/releases/tag/v0.4.2>. v0.4.0 is the release that
 makes the wallet receive and send, and it carries the seed path (`new`,
 `export-seed`, `restore`, `set-password`). The restore matrix and the
 wrong-offset demo are on `main` since that tag, not in it. The release includes
