@@ -44,10 +44,9 @@ real funds.
 | the wallet build matters for a local hidden-amount chain | the v0.18.5.5 wallet refused to refresh against our regtest node with `Unexpected hard fork version v16 at height 1`, the same error reported upstream in monero-project/monero#8600 (opened 29 Sep 2022 against v0.18.1.1, still open); we did not establish that the cause is the same, which is why the run pins v0.18.1.0. The run above pins the **v0.18.1.0** wallet and daemon, whose tarball SHA256 `9318e522a5cf95bc856772f15d7507fdef2c028e01f70d020078ad5e208f1304` matches the hash on the official release page. That pin is a testing detail, not a recommendation |
 | the chain is isolated and leaves nothing behind | `--testnet --offline`, random loopback ports, no peers; the run deletes its data directory and the adapter deletes the wallet file it restored |
 
-498 tests (392 run without the Monero binaries, the backup extra or a display:
-106 skip, of which 59 need the `backup` extra, 45 need `XZPRV_MONERO_BIN` set,
-and 2 need GTK and a display), Python 3.10.12, Linux, no third-party packages in
-the harness itself.
+498 tests (451 pass with the backup extra installed, 47 skip, of which 45 need
+`XZPRV_MONERO_BIN` set and 2 need GTK and a display), Python 3.10.12, Linux, no
+third-party packages in the harness itself.
 
 ## What this milestone established about the engine
 
