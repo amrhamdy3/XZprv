@@ -82,8 +82,10 @@ third-party packages in the harness itself.
 ## Not done in the restore matrix, and not claimed
 
 - Restoring a polyseed. The format is in Monero master and in no release, so
-  the matrix records the pinned engine's refusal as proven and the restore
-  itself as unproven. Nothing in this build can check a polyseed against a chain.
+  the matrix records the pinned engine's refusal as proven and, for any release,
+  the restore itself as unproven. A build of monero master restored one against
+  a private chain on 21 Dec 2026, run 50827793175. Nothing in this build can
+  check a polyseed against a chain.
 - The same seed in a different wallet. The matrix compares one engine against
   the chain, not two wallets against each other, which is the comparison the
   Cake passphrase defect would need.
