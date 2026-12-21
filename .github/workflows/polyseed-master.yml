@@ -3,7 +3,7 @@
 #
 # Builds monero master on ubuntu-latest, asks the built wallet RPC to read a
 # published 16-word polyseed (scripts/polyseed_engine_probe.py), then runs the
-# restore-matrix cell (scripts/polyseed_matrix_stagenet.py), which builds a
+# restore-matrix cell (scripts/polyseed_matrix_cell.py), which builds a
 # throwaway chain, mines to a polyseed wallet, restores the same 16 words into a
 # fresh wallet and compares address, balance and history against values read
 # from the chain.
