@@ -11,7 +11,8 @@ read the format, and this script is the cell that a reading engine needs.
 
 What it does, all against one throwaway local chain and one build:
 
-  1. starts monerod on a private regtest chain, offline, fixed difficulty;
+  1. starts monerod on a private regtest chain (nettype "fakechain"), offline,
+     fixed difficulty 1;
   2. creates a wallet with that build and reads its seed back, refusing to go on
      unless the seed is a 16-word polyseed;
   3. mines blocks to that wallet and reads every coinbase reward from the chain;
@@ -124,7 +125,7 @@ def run(monero_bin: str, workdir: Path) -> dict:
     daemon_port, p2p_port, wallet_port = free_port(), free_port(), free_port()
     daemon = subprocess.Popen(
         [
-            str(Path(monero_bin) / "monerod"), "--regtest", "--offline", "--fixed-difficulty", "1",
+            str(Path(monero_bin) / "monerod"), "--offline", "--regtest", "--fixed-difficulty", "1",
             "--data-dir", str(workdir / "chain"), "--rpc-bind-port", str(daemon_port),
             "--p2p-bind-port", str(p2p_port), "--rpc-bind-ip", "127.0.0.1", "--p2p-bind-ip", "127.0.0.1",
             "--no-igd", "--hide-my-port", "--log-level", "1", "--non-interactive",
@@ -136,7 +137,7 @@ def run(monero_bin: str, workdir: Path) -> dict:
     try:
         info = wait_for(daemon_port, "get_info")
         report["chain"] = {"nettype": info.get("nettype"), "height": info.get("height")}
-        checks["chain_is_regtest"] = info.get("nettype") == "regtest"
+        checks["chain_is_regtest"] = info.get("nettype") == "fakechain"
 
         (workdir / "wallets").mkdir(exist_ok=True)
         global AUTH
@@ -146,10 +147,10 @@ def run(monero_bin: str, workdir: Path) -> dict:
         login_config.chmod(0o600)
         wallet_proc = subprocess.Popen(
             [
-                str(Path(monero_bin) / "monero-wallet-rpc"), "--regtest", "--rpc-bind-ip", "127.0.0.1",
+                str(Path(monero_bin) / "monero-wallet-rpc"), "--rpc-bind-ip", "127.0.0.1",
                 "--rpc-bind-port", str(wallet_port),
                 "--daemon-address", f"127.0.0.1:{daemon_port}", "--wallet-dir", str(workdir / "wallets"),
-                "--config-file", str(login_config), "--trusted-daemon",
+                "--disable-rpc-login", "--trusted-daemon", "--allow-mismatched-daemon-version",
                 "--non-interactive", "--log-level", "1",
             ],
             stdout=open(workdir / "wallet-rpc.log", "wb"),
@@ -197,14 +198,19 @@ def run(monero_bin: str, workdir: Path) -> dict:
             expected += int(header["reward"])
         report["chain"].update({"blocks_mined": BLOCKS, "expected_atomic": expected})
 
+        # The scan starts at block 1, not 0: this chain's genesis block is the
+        # fakechain one, and a wallet whose own network has a different genesis
+        # throws "Unexpected hashchain size" when it tries to rebuild its chain
+        # from height 0. Block 1 is the first block that can hold an output.
         restored = Wallet(wallet_port)
-        restored.restore("restored", seed, 0)
+        restored.restore("restored", seed, 1)
         restored.refresh()
         restored_address = restored.address()
         restored_balance = restored.balance()
         restored_incoming = restored.incoming()
 
         report["restored"] = {
+            "restore_height": 1,
             "address": restored_address,
             "balance": restored_balance,
             "incoming_rows": len(restored_incoming),
