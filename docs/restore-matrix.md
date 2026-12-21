@@ -25,7 +25,7 @@ recorded as unproven.
 | **legacy 25-word** | the 25 words, a restore height, a wallet password | restores through the engine at the height the user names | the coinbase outputs and the payment transaction, read from the daemon | the restored address, balance and transaction ids against the chain |
 | **seed offset** | the 25 words, a restore height, a seed offset passphrase, a wallet password | restores with the offset, which the engine applies to the derived key | a wallet on this chain that was paid through that offset | the same three, for the right offset, a missing one and a wrong one |
 | **passphrase** | the 25 words and a wallet password; separately, a polyseed with an encryption passphrase | restores, then reopens the file with the right password and a wrong one; reads an encrypted polyseed with and without its passphrase | the same chain payment as the legacy row | the address, which a wallet password must not change, and the engine's refusal of a wrong one |
-| **polyseed 16-word** | the 16 words, which carry the wallet birthday themselves | reads the birthday out of the phrase and would restore from that height | nothing on this chain: no released engine can restore a polyseed | only the refusal: the pinned engine must reject it loudly |
+| **polyseed 16-word** | the 16 words, which carry the wallet birthday themselves | restores the same 16 words into a fresh wallet, on an engine that reads polyseed | the address the words derive, and the coinbase outputs this chain paid it | the restored wallet's address, balance and incoming history against the chain, and against the wallet that was paid |
 
 Two rows are worth reading twice.
 
@@ -61,7 +61,7 @@ wallet.
 | seed offset | proven | `a_seed_offset_changes_the_wallet_it_derives`, `offset_restore_matches_the_chain`, `a_missing_offset_is_reported_as_a_different_wallet`, `a_wrong_offset_is_reported_as_a_different_wallet` |
 | passphrase (wallet password) | proven | `a_wallet_password_does_not_change_the_restored_wallet`, `a_wrong_wallet_password_is_refused_by_the_engine` |
 | passphrase (polyseed encryption) | **unproven on the chain**; proven offline | `tests/test_seedformats.py`: the right passphrase recovers the published secret, a wrong one produces a phrase that still validates with a different secret |
-| polyseed 16-word | **unproven on the chain**; the refusal is proven | `the_pinned_engine_refuses_a_polyseed_and_says_why`, `a_refused_polyseed_leaves_no_wallet_behind` |
+| polyseed 16-word | **proven on a private chain** by a build of monero master; the pinned release's refusal is also proven | run 50827793175 of `scripts/polyseed_matrix_stagenet.py` on monero master `ac5ef17c`: `chain_is_regtest`, `engine_created_a_polyseed`, `address_survives_restore`, `balance_matches_chain`, `original_balance_matches_chain`, `history_matches_chain`, `history_sums_to_chain`, `history_matches_original`, `coinbase_mature_after_maturity`; offline, `the_pinned_engine_refuses_a_polyseed_and_says_why`, `a_refused_polyseed_leaves_no_wallet_behind` |
 
 Every check has a sentence saying what it proves, in `MATRIX_CHECKS` in
 `xzprv/live/xmr_matrix.py`. `tests/test_restore_matrix.py` fails if a check runs
@@ -77,7 +77,16 @@ Two facts the run established that are easy to get wrong:
 - **A seed offset is seed material.** The same seed with an offset derives a
   different address, and the offset never appears in the phrase.
 
-## Why the polyseed cell is unproven on the chain
+## Why no released engine could fill the polyseed cell
+
+This cell is filled now, and what filled it was not a release. Run 50827793175,
+on a build of monero master `ac5ef17c`, created a wallet whose seed was 16
+words, mined 100 blocks to it, restored the same 16 words into a fresh wallet
+and matched address, balance and all 100 incoming outputs against values read
+from the chain. That is the claim the row above now carries.
+
+The section below stays because it is why the pinned release cannot do the
+same, and why the refusal is still a proven behaviour of that release.
 
 The format is in Monero master and in no release. Read from the record rather
 than recalled:
@@ -176,7 +185,9 @@ where the seed and the offset appear only as SHA-256 fingerprints.
 - Nothing about mainnet, and nothing about a chain mature enough to hide
   amounts. The chain here is a local, peerless stagenet node on a young hard
   fork; every wallet in the run is throwaway and deleted with it.
-- Nothing about a polyseed restore, for the reason above.
+- Nothing about a polyseed restore on mainnet or stagenet, or by any release:
+  the restore above is proven on a private regtest chain with a build of monero
+  master, and nowhere else.
 - Nothing about wallet behaviours other than the engine this build pins,
   monero-wallet-rpc v0.18.5.5. A different wallet restoring the same seed to a
   different wallet is exactly the cross-wallet comparison this matrix is shaped
