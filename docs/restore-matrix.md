@@ -126,6 +126,41 @@ only and is not packaged. The test shows three things:
   and Monero's binding do, and its output for `password` matches OpenSSL's
   PBKDF2 byte for byte.
 
+
+## Two-wallet comparison: the same seed in two implementations
+
+A matrix that compares one engine against the chain cannot catch a defect the
+engine and its own command-line tool share. The offset pair run on 18 December
+showed `monero-wallet-cli` and `monero-wallet-rpc` agreeing on both derivations,
+which is agreement inside one codebase, not independence.
+
+So the same seed was derived a second time by a different implementation:
+**monero-python 1.1.1** for the mnemonic, the keys, the base58 address and the
+keccak checksum, with **pycryptonight** for the one hash the offset needs. The
+offset is applied the way Monero's own `decrypt_key` does it, as
+`sc_sub(spend_key, cn_slow_hash(passphrase))`, and the result is handed to
+monero-python as a spend key so that everything after that point is its code.
+
+| derivation | monero-python (independent) | monero-wallet-rpc v0.18.5.5 | agree |
+| --- | --- | --- | --- |
+| the 25 words, no offset | `499Gc8k4…uGn` | `499Gc8k4…uGn` | yes |
+| the same words, offset `two-wallet-offset` | `44knwEpC…Nj` | `44knwEpC…Nj` | yes |
+
+`evidence/two-wallet-legacy.json` is the run: both addresses in full, the
+implementation names and versions, the seed and the offset as SHA-256
+fingerprints only, and three checks that pass. `scripts/two_wallet_check.py`
+reproduces it.
+
+What it proves: two independent implementations derive the same wallet from the
+same legacy seed, with and without an offset, so the legacy row of the matrix is
+not a property of one codebase. What it does not prove: anything about a
+polyseed (no implementation here reads one), and nothing about a wallet app a
+user actually holds, which is the next independent side worth adding.
+
+The offset hash is the one piece this run trusts from a library rather than from
+Monero: `pycryptonight` was checked against Monero's own `tests/hash/tests-slow`
+vectors before it was used, and the whole run is a one-off, not a CI job.
+
 ## Test vectors
 
 `tests/data/restore-matrix-vectors.json` holds the offline vectors, each with

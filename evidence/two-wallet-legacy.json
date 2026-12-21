@@ -1,0 +1,25 @@
+{
+  "run": "two-wallet comparison, legacy 25-word seed",
+  "when": "2026-12-21T10:37:33+0200",
+  "independent": {
+    "implementation": "monero-python (mnemonic, keys, base58 address) with pycryptonight for the offset hash",
+    "seed_fingerprint": "9ba709e16057a977",
+    "offset_fingerprint": "b607d3c29554b32e",
+    "plain_address": "499Gc8k4AEQMiqF9H2UGnjLvte8bsrhp8DHkiKrDpq96TGh34LBXSRiJsVjyqKwGMLUrumC5M3qNgJ2HKiZapfEjBr15uGn",
+    "offset_address": "44knwEpCMkVVacMy1tgtjPHSgv4MRWsJg2QtoPgwVEmEYzCYPzgqA9MJiza2rfgMSHMhLo8vLmTMs5jiZoA6Fpk31PLuSNj"
+  },
+  "engine": {
+    "wallet_rpc": "the pinned release",
+    "seed_fingerprint": "9ba709e16057a977",
+    "daemon_height": 1,
+    "nettype": "mainnet",
+    "plain_address": "499Gc8k4AEQMiqF9H2UGnjLvte8bsrhp8DHkiKrDpq96TGh34LBXSRiJsVjyqKwGMLUrumC5M3qNgJ2HKiZapfEjBr15uGn",
+    "offset_address": "44knwEpCMkVVacMy1tgtjPHSgv4MRWsJg2QtoPgwVEmEYzCYPzgqA9MJiza2rfgMSHMhLo8vLmTMs5jiZoA6Fpk31PLuSNj"
+  },
+  "checks": {
+    "plain_agrees": true,
+    "offset_agrees": true,
+    "offset_changes_the_wallet": true
+  },
+  "status": "pass"
+}
