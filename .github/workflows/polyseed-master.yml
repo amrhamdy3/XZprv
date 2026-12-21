@@ -58,8 +58,15 @@ jobs:
           XZPRV_MONERO_BIN=monero-master/build/bin \
             python3 scripts/polyseed_engine_probe.py --json-out polyseed-engine.json
 
+      - name: fill the matrix's polyseed cell
+        run: |
+          XZPRV_MONERO_BIN=monero-master/build/bin \
+            python3 scripts/polyseed_matrix_probe.py --json-out polyseed-matrix.json
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: polyseed-engine
-          path: polyseed-engine.json
+          path: |
+            polyseed-engine.json
+            polyseed-matrix.json
