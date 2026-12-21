@@ -104,10 +104,11 @@ than recalled:
   because a polyseed feature bit may be used to separate Ed25519 polyseed
   wallets from a future curve. <https://github.com/monero-project/monero/pull/11855>
 - The newest release is v0.18.5.5 (7 December 2026), and its wallet RPC rejects
-  a 16-word phrase with `Electrum-style word list failed verification`. This run
-  records that refusal as a proven behaviour: the engine fails loudly instead of
-  restoring something else. It records the restore itself as unproven, because
-  there is no engine here that can do it.
+  a 16-word phrase with `Electrum-style word list failed verification`. That
+  refusal is recorded as a proven behaviour of the release: the engine fails
+  loudly instead of restoring something else. The restore itself is proven by no
+  release, because no release reads the format; it is proven only by the master
+  run named above.
 
 What the offline half proves instead, from the polyseed source and the
 published vectors in `tests/data/restore-matrix-vectors.json`:
