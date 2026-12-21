@@ -73,10 +73,11 @@ peers and the wallet RPC only knows that daemon.
   the release workflow, with each desktop binary run on its own runner. The
   binaries are unsigned, and there is no installer, no mobile bridge and no
   support promise. The licence is MIT, copyright Amr Hamdy.
-- **A polyseed restore.** The seed-format reader decodes a polyseed and the
-  matrix records what the pinned engine does with one (it refuses it), but no
-  engine here can restore a polyseed, so no polyseed has been checked against a
-  chain. See `docs/restore-matrix.md`.
+- **A polyseed restore in this build.** The seed-format reader decodes a
+  polyseed and the matrix records what the pinned engine does with one (it
+  refuses it). No released engine can restore a polyseed, so this build cannot
+  check one against a chain. The one such check is a build of monero master on a
+  private chain, recorded in `docs/restore-matrix.md`.
 - **The hybrid backup format.** Sealed containers ship in this build: `python3 -m
   xzprv backup` has keygen, pubkey, seal, describe and open, and every container
   is sealed to X25519 and ML-KEM-768 at once, designed so that it opens only if
