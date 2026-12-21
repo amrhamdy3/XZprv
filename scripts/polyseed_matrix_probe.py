@@ -133,14 +133,22 @@ def run(monero_bin: str, workdir: Path) -> dict:
         (workdir / "wallets").mkdir(exist_ok=True)
         wallet_proc = subprocess.Popen(
             [
-                str(Path(monero_bin) / "monero-wallet-rpc"), "--rpc-bind-port", str(wallet_port),
+                str(Path(monero_bin) / "monero-wallet-rpc"), "--regtest", "--rpc-bind-port", str(wallet_port),
+                "--rpc-bind-ip", "127.0.0.1",
                 "--daemon-address", f"127.0.0.1:{daemon_port}", "--wallet-dir", str(workdir / "wallets"),
                 "--disable-rpc-login", "--password", "", "--non-interactive", "--log-level", "1",
             ],
             stdout=open(workdir / "wallet-rpc.log", "wb"),
             stderr=subprocess.STDOUT,
         )
-        wait_for(wallet_port, "get_version", path="/json_rpc")
+        try:
+            wait_for(wallet_port, "get_version", path="/json_rpc", attempts=20)
+        except RuntimeError:
+            log = (workdir / "wallet-rpc.log").read_text(errors="replace")
+            raise RuntimeError(
+                "monero-wallet-rpc never answered on port "
+                f"{wallet_port}; exit={wallet_proc.poll()}; last log lines:\n{log[-1500:]}"
+            )
 
         original = Wallet(wallet_port)
         original.create("original")
