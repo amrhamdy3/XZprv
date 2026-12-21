@@ -15,8 +15,12 @@ XZPRV_MONERO_BIN=/path/to/monero python3 -m xzprv restore-matrix --json-out evid
 
 The run in `evidence/restore-matrix.json` took 48 seconds, mined 75 blocks on a
 peerless local stagenet node, made five throwaway wallets, paid two of them and
-restored six times. 14 checks, all passing, four cells proven, three parts
-recorded as unproven.
+restored six times. 14 checks, all passing, four cells proven by that run.
+
+The fifth cell is not covered by that command. A build of monero master proved
+it on a private regtest chain on 21 Dec 2026, run 50827793175, and the pinned
+release's refusal stands as before. One part is still unproven on the chain: the
+polyseed encryption passphrase, which is proven offline only.
 
 ## The matrix
 
