@@ -61,7 +61,7 @@ jobs:
       - name: fill the matrix's polyseed cell
         run: |
           XZPRV_MONERO_BIN=monero-master/build/bin \
-            python3 scripts/polyseed_matrix_cell.py --json-out polyseed-matrix.json
+            python3 scripts/polyseed_matrix_stagenet.py --json-out polyseed-matrix.json
 
       - uses: actions/upload-artifact@v4
         if: always()
