@@ -11,8 +11,8 @@ read the format, and this script is the cell that a reading engine needs.
 
 What it does, all against one throwaway local chain and one build:
 
-  1. starts monerod on a private regtest chain (nettype "fakechain"), offline,
-     fixed difficulty 1;
+  1. starts monerod on a private stagenet chain, offline, fixed difficulty 1,
+     and mines to the wallet with the daemon's own miner;
   2. creates a wallet with that build and reads its seed back, refusing to go on
      unless the seed is a 16-word polyseed;
   3. mines blocks to that wallet and reads every coinbase reward from the chain;
@@ -125,7 +125,7 @@ def run(monero_bin: str, workdir: Path) -> dict:
     daemon_port, p2p_port, wallet_port = free_port(), free_port(), free_port()
     daemon = subprocess.Popen(
         [
-            str(Path(monero_bin) / "monerod"), "--offline", "--regtest", "--fixed-difficulty", "1",
+            str(Path(monero_bin) / "monerod"), "--stagenet", "--offline", "--fixed-difficulty", "1",
             "--data-dir", str(workdir / "chain"), "--rpc-bind-port", str(daemon_port),
             "--p2p-bind-port", str(p2p_port), "--rpc-bind-ip", "127.0.0.1", "--p2p-bind-ip", "127.0.0.1",
             "--no-igd", "--hide-my-port", "--log-level", "1", "--non-interactive",
@@ -137,7 +137,7 @@ def run(monero_bin: str, workdir: Path) -> dict:
     try:
         info = wait_for(daemon_port, "get_info")
         report["chain"] = {"nettype": info.get("nettype"), "height": info.get("height")}
-        checks["chain_is_regtest"] = info.get("nettype") == "fakechain"
+        checks["chain_is_stagenet"] = info.get("nettype") == "stagenet"
 
         (workdir / "wallets").mkdir(exist_ok=True)
         global AUTH
@@ -147,10 +147,10 @@ def run(monero_bin: str, workdir: Path) -> dict:
         login_config.chmod(0o600)
         wallet_proc = subprocess.Popen(
             [
-                str(Path(monero_bin) / "monero-wallet-rpc"), "--rpc-bind-ip", "127.0.0.1",
+                str(Path(monero_bin) / "monero-wallet-rpc"), "--stagenet", "--rpc-bind-ip", "127.0.0.1",
                 "--rpc-bind-port", str(wallet_port),
                 "--daemon-address", f"127.0.0.1:{daemon_port}", "--wallet-dir", str(workdir / "wallets"),
-                "--disable-rpc-login", "--trusted-daemon", "--allow-mismatched-daemon-version",
+                "--disable-rpc-login", "--trusted-daemon",
                 "--non-interactive", "--log-level", "1",
             ],
             stdout=open(workdir / "wallet-rpc.log", "wb"),
@@ -186,7 +186,26 @@ def run(monero_bin: str, workdir: Path) -> dict:
             )
             return report
 
-        rpc(daemon_port, "generateblocks", {"amount_of_blocks": BLOCKS, "wallet_address": address, "starting_nonce": 0})
+        rpc(daemon_port, "start_mining", {
+            "miner_address": address,
+            "threads_count": 1,
+            "do_background_mining": False,
+            "ignore_battery": True,
+        })
+        deadline = time.time() + 300
+        mined = 0
+        while time.time() < deadline:
+            mined = int(rpc(daemon_port, "get_info").get("height", 0))
+            if mined >= BLOCKS:
+                break
+            time.sleep(2)
+        rpc(daemon_port, "stop_mining", {})
+        if mined < BLOCKS:
+            report["status"] = "fail"
+            report["stop"] = (
+                f"the daemon mined {mined} blocks in 300s at fixed difficulty 1, short of the {BLOCKS} this cell needs"
+            )
+            return report
         time.sleep(2)
         original.refresh()
         original_balance = original.balance()
