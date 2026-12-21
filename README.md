@@ -126,7 +126,7 @@ same two-line header.
 | signing, broadcasting | working: `xzprv send` builds, signs and relays inside the engine, on stagenet by default |
 | sending, proven | **stagenet only**: a real payment in and a real payment out on a throwaway local stagenet chain, 22 named checks in `evidence/stagenet-send.json` |
 | sealed backup | experimental, not audited: `python3 -m xzprv backup` seals a file to X25519 and ML-KEM-768 at once, so it opens only if both halves are broken. It needs the optional `backup` extra, and it seals files, not the wallet |
-| seed formats | reads a legacy 25-word phrase, a 16-word polyseed and a passphrase-encrypted seed; restoring a polyseed is not possible, because no released engine reads a 16-word phrase |
+| seed formats | reads a legacy 25-word phrase, a 16-word polyseed and a passphrase-encrypted seed; restoring a polyseed is not possible with any released engine, because none reads a 16-word phrase. A build of monero master restores one on a private chain, in [docs/restore-matrix.md](docs/restore-matrix.md) |
 | restore matrix | working: four kinds of seed restored and checked against the chain, in [docs/restore-matrix.md](docs/restore-matrix.md) |
 | mainnet | reachable only with `--accept-mainnet-risk` and its warning; sending on it is untested |
 
