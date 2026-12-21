@@ -4,13 +4,18 @@
 # The polyseed cell, aimed at the latest published Monero release instead of
 # master.
 #
-# It downloads whatever release GitHub reports as latest, probes that engine with
-# a published 16-word phrase, and then:
+# It downloads the current CLI release from getmonero.org, checks its SHA256
+# against the signed hash list there, probes that engine with a published
+# 16-word phrase, and then:
 #   - if the release cannot read a polyseed, records a skipped cell with the
 #     engine's exact refusal. That is the expected result for every release so
 #     far, and the job stays green: nothing was proven and nothing was broken.
 #   - if the release does read it, runs the full cell and fails the job unless
 #     every chain comparison matches.
+#
+# The hash is compared against getmonero.org/downloads/hashes.txt. That file is
+# PGP-signed and this job does not verify the signature; it compares the bytes
+# only, which catches a truncated or swapped download, not a forged hash list.
 #
 # Nothing here writes the matrix. The matrix's polyseed row changes when a
 # release run is green, and not before.
@@ -37,29 +42,26 @@ jobs:
             liblzma-dev libreadline-dev libexpat1-dev libpgm-dev libhidapi-dev \
             libusb-1.0-0-dev libudev-dev libboost-all-dev
 
-      - name: find the latest published release
-        id: release
+      - name: download the current CLI release and check its hash
+        id: fetch
         run: |
-          curl -fsSL https://api.github.com/repos/monero-project/monero/releases/latest -o release.json
-          python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import json
-          release = json.load(open("release.json"))
-          url = ""
-          for asset in release.get("assets", []):
-              name = asset.get("name", "")
-              if "linux-x64" in name and name.endswith(".tar.bz2"):
-                  url = asset["browser_download_url"]
-                  break
-          print(f"tag={release.get('tag_name', '')}")
-          print(f"url={url}")
-          print(f"published={release.get('published_at', '')}")
-          PY
-
-      - name: download and unpack it
-        run: |
-          test -n "${{ steps.release.outputs.url }}"
-          curl -fsSL -o monero-release.tar.bz2 "${{ steps.release.outputs.url }}"
+          url=$(curl -fsSL -o monero-release.tar.bz2 -w '%{url_effective}' https://downloads.getmonero.org/linux64)
+          echo "$url" | tee release-url.txt
+          name=$(basename "$url")
           sha256sum monero-release.tar.bz2 | tee release-sha256.txt
+          curl -fsSL -o hashes.txt https://www.getmonero.org/downloads/hashes.txt
+          expected=$(grep -F " $name" hashes.txt | awk '{print $1}' | head -1)
+          actual=$(cut -d' ' -f1 release-sha256.txt)
+          echo "file=$name"
+          echo "expected=$expected"
+          echo "actual=$actual"
+          test -n "$expected"
+          test "$expected" = "$actual"
+          release=$(echo "$name" | sed -E 's/^monero-linux-x64-(.*)\.tar\.bz2$/\1/')
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+
+      - name: unpack it
+        run: |
           tar -xjf monero-release.tar.bz2
           ls -d monero-*/ > release-dir.txt
           cat release-dir.txt
@@ -68,7 +70,7 @@ jobs:
         run: |
           BIN=$(head -1 release-dir.txt)
           XZPRV_MONERO_BIN="$BIN" python3 scripts/polyseed_release_cell.py \
-            --release "${{ steps.release.outputs.tag }}" --json-out polyseed-release.json
+            --release "${{ steps.fetch.outputs.release }}" --json-out polyseed-release.json
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -79,3 +81,4 @@ jobs:
             polyseed-engine-release.json
             polyseed-release-cell.json
             release-sha256.txt
+            release-url.txt
