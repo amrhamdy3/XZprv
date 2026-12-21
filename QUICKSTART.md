@@ -33,11 +33,11 @@ unsigned trial build.
 ```sh
 git clone https://github.com/amrhamdy3/XZprv
 cd XZprv
-git checkout v0.4.0
+git checkout v0.4.2
 ```
 
 `main` moves ahead of the last tag, so pin the release you are verifying: this
-guide is written for `v0.4.0`. `git log --oneline -1` shows
+guide is written for `v0.4.2`. `git log --oneline -1` shows
 the commit you are on.
 
 ## 2. Install it in a throwaway environment
