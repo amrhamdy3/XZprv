@@ -1,21 +1,19 @@
 # Copyright (c) 2026 Amr Hamdy
 # SPDX-License-Identifier: MIT
 #
-# NOT YET RUN. This workflow exists so that the polyseed half of the restore
-# matrix can be exercised by a build that reads 16 words, which no release does.
-# It has never executed: the branch it sits on is local, and this environment
-# cannot push to GitHub or build Monero master (no dev headers, 1 GB of RAM, one
-# core). Treat it as a proposal until a run of it is green.
+# Builds monero master on ubuntu-latest, asks the built wallet RPC to read a
+# published 16-word polyseed (scripts/polyseed_engine_probe.py), then runs the
+# restore-matrix cell (scripts/polyseed_matrix_stagenet.py), which builds a
+# throwaway chain, mines to a polyseed wallet, restores the same 16 words into a
+# fresh wallet and compares address, balance and history against values read
+# from the chain.
 #
-# What it does: builds monero master once on ubuntu-latest, then runs the probe
-# in scripts/polyseed_engine_probe.py, which asks the built wallet RPC to read a
-# published 16-word polyseed vector and fails if the engine still answers
-# "Electrum-style word list failed verification".
+# It runs. The engine probe has been green since run 50766340976 (monero master
+# ac5ef17c, reads_polyseed true). The matrix cell has not been green yet, so the
+# matrix's polyseed row stays unproven: a cell is not evidence until its run is.
 #
-# It deliberately does not run the restore matrix. The matrix's polyseed cell
-# expects a refusal from the pinned release; a polyseed-capable engine needs a
-# different cell, one that restores a wallet the chain actually paid, and that
-# cell does not exist yet. Until it does, the polyseed row stays unproven.
+# The compiler cache is there so a failed cell can be fixed and retried in
+# minutes rather than paying nine minutes of rebuild each time.
 
 name: polyseed engine (monero master)
 
@@ -38,18 +36,31 @@ jobs:
             build-essential cmake pkg-config libssl-dev libzmq3-dev libunbound-dev \
             libsodium-dev libunwind-dev liblzma-dev libreadline-dev libexpat1-dev \
             libpgm-dev libhidapi-dev libusb-1.0-0-dev libprotobuf-dev protobuf-compiler \
-            libudev-dev libboost-all-dev libspdlog-dev
+            libudev-dev libboost-all-dev libspdlog-dev ccache
 
       - name: fetch monero master
         run: git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/monero-project/monero.git monero-master
+
+      - name: cache the compiler
+        uses: actions/cache@v4
+        with:
+          path: ~/.ccache
+          key: ccache-monero-${{ hashFiles('monero-master/CMakeLists.txt') }}
+          restore-keys: |
+            ccache-monero-
 
       - name: record the commit being tested
         run: git -C monero-master log -1 --format='%H %ad %s' --date=iso
 
       - name: build daemon and wallet
+        env:
+          CCACHE_DIR: /home/runner/.ccache
+          CCACHE_MAXSIZE: 2G
         run: |
+          ccache --version
           cmake -S monero-master -B monero-master/build \
-            -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF -DUSE_DEVICE_TREZOR=OFF
+            -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF -DUSE_DEVICE_TREZOR=OFF \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build monero-master/build -j"$(nproc)" \
             --target daemon wallet_rpc_server simplewallet
 
