@@ -41,7 +41,7 @@ jobs:
             libudev-dev libboost-all-dev libspdlog-dev
 
       - name: fetch monero master
-        run: git clone --depth 1 https://github.com/monero-project/monero.git monero-master
+        run: git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/monero-project/monero.git monero-master
 
       - name: record the commit being tested
         run: git -C monero-master log -1 --format='%H %ad %s' --date=iso
