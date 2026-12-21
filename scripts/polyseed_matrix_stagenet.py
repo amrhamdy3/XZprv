@@ -150,7 +150,7 @@ def run(monero_bin: str, workdir: Path) -> dict:
                 str(Path(monero_bin) / "monero-wallet-rpc"), "--rpc-bind-ip", "127.0.0.1",
                 "--rpc-bind-port", str(wallet_port),
                 "--daemon-address", f"127.0.0.1:{daemon_port}", "--wallet-dir", str(workdir / "wallets"),
-                "--disable-rpc-login", "--trusted-daemon",
+                "--disable-rpc-login", "--trusted-daemon", "--allow-mismatched-daemon-version",
                 "--non-interactive", "--log-level", "1",
             ],
             stdout=open(workdir / "wallet-rpc.log", "wb"),
