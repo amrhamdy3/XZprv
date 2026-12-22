@@ -72,17 +72,17 @@
       "provenance": "derived",
       "passphrase": "password",
       "nfkd_form": "password",
-      "mask_hex": "caa91f287167c98a9a032b0b923c3a3229fc156c2180f2e653fff53b61386735",
-      "cross_check": "openssl kdf -keylen 32 -kdfopt digest:SHA256 -kdfopt pass:password -kdfopt hexsalt:504f4c5953454544206d61736bffff -kdfopt iter:10000 PBKDF2",
-      "note": "salt is 'POLYSEED mask' followed by two 0xff bytes, from src/polyseed.c"
+      "mask_hex": "886777de23641e21a0fd252d37a9d06b2d87fd1f3c8c001624e909b31f2c9be5",
+      "cross_check": "openssl kdf -keylen 32 -kdfopt digest:SHA256 -kdfopt pass:password -kdfopt hexsalt:504f4c5953454544206d61736b00ffff -kdfopt iter:10000 PBKDF2",
+      "note": "salt is 'POLYSEED mask', the NUL that terminates it, then two 0xff bytes: 16 bytes, from src/polyseed.c polyseed_crypt"
     },
     {
       "id": "mask-cafe-composed",
       "provenance": "derived",
-      "passphrase": "café wallet",
-      "nfkd_form": "café wallet",
-      "mask_hex": "9c5fa567acdb4fd05eedfbc8452a0a2d382b33860183e1fddf9f189a8233f2f6",
-      "raw_bytes_mask_hex": "3cca2d876c2dd9d445e22109a2337b094b5b95fe970a00f8d04f92ad4971120b",
+      "passphrase": "caf\u00e9 wallet",
+      "nfkd_form": "cafe\u0301 wallet",
+      "mask_hex": "efc27642f780714760bcf652515b2aeb489b556ae4232bcd2fc3bde354e2c370",
+      "raw_bytes_mask_hex": "9c76dc008125af00d120a4a18acb20d2e4a725a63070f4ff40c3107436234e9b",
       "cross_check": "openssl kdf over the NFKD form gives the same mask_hex; openssl over the composed bytes as typed gives raw_bytes_mask_hex, which is what the defect double produces",
       "note": "the composed and decomposed forms of this passphrase are different bytes and give different masks unless the passphrase is normalised first, which is cake_wallet#3722"
     }
@@ -90,5 +90,6 @@
   "chain_vectors": {
     "note": "a legacy seed, a seed offset and a wallet password are vectors that need a node: the expected values are chain facts, so they are published in the evidence file from the run that produced them, with the seed and the offset given only as fingerprints",
     "evidence": "evidence/restore-matrix.json"
-  }
+  },
+  "passphrase_masks_generation": "Each mask_hex is PBKDF2-HMAC-SHA256 over the NFKD form of the passphrase, salt b'POLYSEED mask\\x00\\xff\\xff' (16 bytes: the string, its NUL, two 0xff), 10000 iterations, 32 bytes. raw_bytes_mask_hex is the same call over the bytes as typed, with no normalisation, which is the cake_wallet#3722 defect double. Reproduce with: hashlib.pbkdf2_hmac('sha256', unicodedata.normalize('NFKD', passphrase).encode(), b'POLYSEED mask\\x00\\xff\\xff', 10000, 32).hex(), or with the openssl command in each cross_check."
 }
