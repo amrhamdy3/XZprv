@@ -18,10 +18,14 @@ The run in `evidence/restore-matrix.json` took 48 seconds, mined 75 blocks on a
 peerless local stagenet node, made five throwaway wallets, paid two of them and
 restored six times. 14 checks, all passing, four cells proven by that run.
 
-The fifth cell is not covered by that command. A build of monero master proved
-it on a private regtest chain on 21 Dec 2026, run 50827793175, and the pinned
-release's refusal stands as before. One part of the passphrase cell is still
-unproven on the chain: the polyseed encryption passphrase, which is proven
+The fifth cell is not covered by that command. A build of monero master proves
+it on a private regtest chain, and the workflow that does it,
+`.github/workflows/polyseed-master.yml`, has run green on main: run 51113816599
+on 22 Dec 2026, monero master `83d90c7cc73856b56d61be755d81c9b3cc14a875`, nine
+checks true, printed on the run's summary page.
+<https://github.com/amrhamdy3/XZprv/actions/runs/51113816599>
+The pinned release's refusal stands as before. One part of the passphrase cell is
+still unproven on the chain: the polyseed encryption passphrase, which is proven
 offline only.
 
 ## The matrix
@@ -67,7 +71,7 @@ wallet.
 | seed offset | proven | `a_seed_offset_changes_the_wallet_it_derives`, `offset_restore_matches_the_chain`, `a_missing_offset_is_reported_as_a_different_wallet`, `a_wrong_offset_is_reported_as_a_different_wallet` |
 | passphrase (wallet password) | proven | `a_wallet_password_does_not_change_the_restored_wallet`, `a_wrong_wallet_password_is_refused_by_the_engine` |
 | passphrase (polyseed encryption) | **unproven on the chain**; proven offline | `tests/test_seedformats.py`: the right passphrase recovers the published secret, a wrong one produces a phrase that still validates with a different secret |
-| polyseed 16-word | **proven on a private chain** by a build of monero master; the pinned release's refusal is also proven | run 50827793175 of `scripts/polyseed_matrix_cell.py` on monero master `ac5ef17c`: `chain_is_regtest`, `engine_created_a_polyseed`, `address_survives_restore`, `balance_matches_chain`, `original_balance_matches_chain`, `history_matches_chain`, `history_sums_to_chain`, `history_matches_original`, `coinbase_mature_after_maturity`; offline, `the_pinned_engine_refuses_a_polyseed_and_says_why`, `a_refused_polyseed_leaves_no_wallet_behind` |
+| polyseed 16-word | **proven on a private chain** by a build of monero master; the pinned release's refusal is also proven | run 51113816599 of `scripts/polyseed_matrix_cell.py` on monero master `83d90c7` (<https://github.com/amrhamdy3/XZprv/actions/runs/51113816599>): `chain_is_regtest`, `engine_created_a_polyseed`, `address_survives_restore`, `balance_matches_chain`, `original_balance_matches_chain`, `history_matches_chain`, `history_sums_to_chain`, `history_matches_original`, `coinbase_mature_after_maturity`; offline, `the_pinned_engine_refuses_a_polyseed_and_says_why`, `a_refused_polyseed_leaves_no_wallet_behind` |
 
 Every check has a sentence saying what it proves, in `MATRIX_CHECKS` in
 `xzprv/live/xmr_matrix.py`. `tests/test_restore_matrix.py` fails if a check runs
@@ -83,13 +87,41 @@ Two facts the run established that are easy to get wrong:
 - **A seed offset is seed material.** The same seed with an offset derives a
   different address, and the offset never appears in the phrase.
 
+### What the workflow proves, and what it does not
+
+`polyseed-master.yml` runs on `workflow_dispatch` or a push to
+`polyseed-master`. It builds monero master from a shallow clone, asks the built
+wallet RPC to read a published 16-word polyseed
+(`scripts/polyseed_engine_probe.py`), then runs the cell
+(`scripts/polyseed_matrix_cell.py`) and prints the cell's report on the run's
+summary page.
+
+The green run is
+<https://github.com/amrhamdy3/XZprv/actions/runs/51113816599>: main at `7150abc`,
+monero master `83d90c7`, 13m 40s, both steps passing. Its summary carries the
+nine checks, all true, `"status": "pass"`, a `fakechain` at height 1 with 100
+blocks mined, and the same address, the same balance and the same 100 incoming
+rows on the original wallet and on the restored one.
+
+That proves one thing: a build of monero master creates a wallet whose seed is
+16 words, is mined to on a private regtest chain, and is restored from the same
+16 words into a fresh wallet that reports the address, the balance and all 100
+incoming outputs the chain paid.
+
+It proves nothing wider. Not mainnet, not stagenet, not any release, not a
+wallet app a person holds. It does not touch the wrong-passphrase case: the cell
+restores with the right phrase only, so that case stays unproven on a chain,
+where the section below leaves it. A green run means the nine checks in that
+report, and nothing beyond them.
+
 ## Why no release fills the polyseed cell
 
-This cell is filled now, and what filled it was not a release. Run 50827793175,
-on a build of monero master `ac5ef17c`, created a wallet whose seed was 16
-words, mined 100 blocks to it, restored the same 16 words into a fresh wallet
-and matched address, balance and all 100 incoming outputs against values read
-from the chain. That is the claim the row above now carries.
+This cell is filled now, and what filled it was not a release. Run 51113816599,
+on a build of monero master `83d90c7`, created a wallet whose seed was 16 words,
+mined 100 blocks to it, restored the same 16 words into a fresh wallet and
+matched address, balance and all 100 incoming outputs against values read from
+the chain. That is the claim the row above now carries.
+<https://github.com/amrhamdy3/XZprv/actions/runs/51113816599>
 
 The section below stays because it is why the pinned release cannot do the
 same, and why the refusal is still a proven behaviour of that release.

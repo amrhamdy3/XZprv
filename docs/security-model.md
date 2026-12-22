@@ -10,6 +10,11 @@ question honestly: **does a wallet restore return what the chain actually says
 it should?** Everything else, including the graphical console, is scaffolding
 around that question.
 
+Monero is the whole of its scope. Every chain this build can reach is a Monero
+network, and the seed formats it reads are Monero's: the legacy 25-word phrase
+and the 16-word polyseed. Nothing here reads another coin's seed or talks to
+another coin's chain.
+
 It is a wallet: it receives, and it sends through the engine on stagenet, and
 on mainnet only with an explicit opt-in. The engine does the signing inside its
 own process; the Python layer never signs. The chains this build talks to are a
