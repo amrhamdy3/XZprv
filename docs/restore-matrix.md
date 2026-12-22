@@ -3,9 +3,10 @@
 This document is the matrix itself: four kinds of seed down one side, and for
 each one what the person holds, what this build does with it, what the chain
 says the answer is, and what the check compares. It says which cells were
-exercised on a throwaway local chain and which are still unproven, and it names
-the one behaviour that matters more than coverage: a wrong passphrase or a
-wrong offset must fail loudly, not return an empty wallet.
+exercised on a throwaway local chain, which one was proven by a CI run against a
+build of monero master, and which parts are still unproven. It also names the
+one behaviour that matters more than coverage: a wrong passphrase or a wrong
+offset must fail loudly, not return an empty wallet.
 
 Run it with the official Monero binaries:
 
@@ -19,8 +20,9 @@ restored six times. 14 checks, all passing, four cells proven by that run.
 
 The fifth cell is not covered by that command. A build of monero master proved
 it on a private regtest chain on 21 Dec 2026, run 50827793175, and the pinned
-release's refusal stands as before. One part is still unproven on the chain: the
-polyseed encryption passphrase, which is proven offline only.
+release's refusal stands as before. One part of the passphrase cell is still
+unproven on the chain: the polyseed encryption passphrase, which is proven
+offline only.
 
 ## The matrix
 
@@ -81,7 +83,7 @@ Two facts the run established that are easy to get wrong:
 - **A seed offset is seed material.** The same seed with an offset derives a
   different address, and the offset never appears in the phrase.
 
-## Why no released engine could fill the polyseed cell
+## Why no release fills the polyseed cell
 
 This cell is filled now, and what filled it was not a release. Run 50827793175,
 on a build of monero master `ac5ef17c`, created a wallet whose seed was 16
