@@ -109,6 +109,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="refuse unless the container is sealed to this public key fingerprint",
     )
+    open_command.add_argument(
+        "--force",
+        action="store_true",
+        help="overwrite the output file if one is already there",
+    )
     open_command.add_argument("--json", action="store_true", help="emit JSON")
 
     describe = sub.add_parser("describe", help="read a container's header, without a key")
@@ -193,6 +198,15 @@ def _seal(args: argparse.Namespace) -> int:
 
 def _open(args: argparse.Namespace) -> int:
     secret_key = key_file.decode_secret_key(Path(args.key).read_bytes())
+    # Refuse on the size before reading the file, so a hostile container costs
+    # a stat rather than its own length in memory.
+    size = Path(args.source).stat().st_size
+    if size > container_module.MAX_CONTAINER_SIZE:
+        raise BackupError(
+            f"this build opens containers up to "
+            f"{container_module.MAX_PAYLOAD // (1024 * 1024)} MiB of payload; "
+            f"that file is {size} bytes"
+        )
     container = Path(args.source).read_bytes()
     described = container_format.describe(container)
     sealed_to = str(described.get("sealed_to", ""))
@@ -202,8 +216,12 @@ def _open(args: argparse.Namespace) -> int:
                 f"this container is sealed to {sealed_to or 'an unknown key'}, "
                 f"not {args.expect_fingerprint}; nothing was written"
             )
-    plaintext = container_module.open_container(container, secret_key, args.expect_kind)
     target = Path(args.out)
+    # A backup that is opened over the top of an older one loses the older one,
+    # and the whole point of the file is that it is the copy that survives.
+    if target.exists() and not args.force:
+        raise BackupError(f"{target} already exists; pass --force to overwrite it")
+    plaintext = container_module.open_container(container, secret_key, args.expect_kind)
     _write_owner_only(target, plaintext)
     result = {
         "container": args.source,
