@@ -41,6 +41,10 @@ from .format import (
 )
 
 MAX_PAYLOAD = 64 * 1024 * 1024
+# A container is a header, a ciphertext and a tag. Nothing this build opens can
+# be larger than that plus the largest payload it seals, and saying so before
+# parsing means a hostile file is refused by its size instead of by its content.
+MAX_CONTAINER_SIZE = MAX_PAYLOAD + container_format.HEADER_LENGTH + TAG_SIZE
 
 
 def aead_library():
@@ -104,6 +108,11 @@ def open_container(
 
     if not isinstance(recipient, hybrid.KemSecretKey):
         raise TypeError("the recipient is a hybrid KEM secret key")
+    if len(container) > MAX_CONTAINER_SIZE:
+        raise BackupError(
+            f"this build opens containers up to {MAX_PAYLOAD // (1024 * 1024)} MiB of payload; "
+            f"that container is {len(container)} bytes"
+        )
     AESGCM, _, _, InvalidTag = aead_library()
     parsed = parse_header(container)
     if expect_kind is not None and parsed["kind"] != expect_kind:
