@@ -74,11 +74,13 @@ four desktop archives, a Python wheel, a source distribution and
 `SHA256SUMS.txt`. Each desktop executable is run on its target OS by the release
 workflow before its archive is published.
 
-v0.4.2's own numbers, measured on that tree: 383 tests. With the backup extra
-installed and no Monero binaries, 31 skip: 29 need the official Monero binaries
-and 2 need GTK and a display. Without that extra as well, 90 skip, because 59
-more of them need it. A skip is a test this machine could not run, not a test
-that passed.
+v0.4.2's own numbers, measured at the tag `v0.4.2` (commit 8667060): 498 tests.
+With the backup extra installed and no Monero binaries, 47 skip: 45 need the
+official Monero binaries and 2 need GTK and a display. Without that extra as
+well, 106 skip, because 59 more of them need it. A skip is a test this machine
+could not run, not a test that passed. The tag is named because these numbers
+were once v0.4.0's, carried over by hand: 383 tests and 90 skips (31 with the
+extra) are what that earlier tree measures, not this one.
 
 The version in this tree is 0.4.3, and its release notes record what changed in
 it. From 0.3.0 on, each desktop archive carries the `xzprv` executable and a
@@ -127,7 +129,7 @@ same two-line header.
 | sending, proven | **stagenet only**: a real payment in and a real payment out on a throwaway local stagenet chain, 22 named checks in `evidence/stagenet-send.json` |
 | sealed backup | experimental, not audited: `python3 -m xzprv backup` seals a file to X25519 and ML-KEM-768 at once, so it opens only if both halves are broken. It needs the optional `backup` extra, and it seals files, not the wallet |
 | seed formats | reads a legacy 25-word phrase, a 16-word polyseed and a passphrase-encrypted seed; restoring a polyseed is not possible with any released engine, because none reads a 16-word phrase. A build of monero master restores one on a private chain, in [docs/restore-matrix.md](docs/restore-matrix.md) |
-| restore matrix | working: four kinds of seed restored and checked against the chain, in [docs/restore-matrix.md](docs/restore-matrix.md) |
+| restore matrix | working: four kinds of seed, three of them restored and checked against the chain, the fourth recorded as the pinned engine's refusal, in [docs/restore-matrix.md](docs/restore-matrix.md) |
 | mainnet | reachable only with `--accept-mainnet-risk` and its warning; sending on it is untested |
 
 ## Run it
