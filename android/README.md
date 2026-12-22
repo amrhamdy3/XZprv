@@ -42,7 +42,7 @@ AndroidX, no analytics, no advertising, no network permission.
 
 ```sh
 cd android
-./gradlew test                   # the JVM suite: 35 tests
+./gradlew test                   # the JVM suite: 36 tests
 ./gradlew testDebugUnitTest --tests '*ScreenshotTest*'   # renders the screens
 ```
 
@@ -97,7 +97,7 @@ container sealed to another key is refused, using the public key in
 - **The app has not been run on a phone or an emulator.** The machine that built
   it has no hardware acceleration for an emulator. What is verified is the APK
   itself (`aapt2 dump badging`, no permissions, a valid v2/v3 signature when
-  signed, zipaligned) and the code that does the work (34 JVM tests, including
+  signed, zipaligned) and the code that does the work (36 JVM tests, including
   both interop directions). The Activity, the file pickers and the keystore path
   have been compiled and reviewed, not exercised.
 - **The store screenshots are framework renders, not photographs.** There is no
