@@ -47,10 +47,15 @@ class NetworkProfile:
     where_funds_come_from: str
 
 
-# Every Monero address this build can be handed is 95 base58 characters. The
-# initial character is the network's own configuration: 4 and 8 on mainnet
-# (standard, then subaddress), 5 and 7 on stagenet, 9, A and B on testnet.
+# A Monero address this build can be handed is one of two lengths: 95 base58
+# characters for a standard address or a subaddress, and 106 for an integrated
+# address, which is the same keys plus an 8-byte payment id. The initial
+# character is the network's own configuration: 4 and 8 on mainnet (standard,
+# then subaddress), 5 and 7 on stagenet, 9, A and B on testnet. An integrated
+# address starts with the same initial as the standard address on its network.
 ADDRESS_LENGTH = 95
+ADDRESS_LENGTH_INTEGRATED = 106
+ADDRESS_LENGTHS = (ADDRESS_LENGTH, ADDRESS_LENGTH_INTEGRATED)
 
 PROFILES: dict[Network, NetworkProfile] = {
     Network.STAGENET: NetworkProfile(
@@ -145,7 +150,7 @@ def classify_address(address: str) -> Network | None:
     """
 
     text = (address or "").strip()
-    if len(text) != ADDRESS_LENGTH:
+    if len(text) not in ADDRESS_LENGTHS:
         return None
     initial = text[0]
     for prof in PROFILES.values():
@@ -158,4 +163,5 @@ def describe_address_network(address: str) -> str:
     network = classify_address(address)
     if network is None:
         return f"{len((address or '').strip())}-character string, not an address on a network this build knows"
-    return f"{profile(network).label} address"
+    kind = " address (integrated)" if len((address or "").strip()) == ADDRESS_LENGTH_INTEGRATED else " address"
+    return f"{profile(network).label}{kind}"
