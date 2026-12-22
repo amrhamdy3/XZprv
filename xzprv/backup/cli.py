@@ -104,6 +104,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="refuse unless the container holds this kind",
     )
+    open_command.add_argument(
+        "--expect-fingerprint",
+        default=None,
+        help="refuse unless the container is sealed to this public key fingerprint",
+    )
     open_command.add_argument("--json", action="store_true", help="emit JSON")
 
     describe = sub.add_parser("describe", help="read a container's header, without a key")
@@ -190,6 +195,13 @@ def _open(args: argparse.Namespace) -> int:
     secret_key = key_file.decode_secret_key(Path(args.key).read_bytes())
     container = Path(args.source).read_bytes()
     described = container_format.describe(container)
+    sealed_to = str(described.get("sealed_to", ""))
+    if args.expect_fingerprint:
+        if sealed_to.strip().lower() != args.expect_fingerprint.strip().lower():
+            raise BackupError(
+                f"this container is sealed to {sealed_to or 'an unknown key'}, "
+                f"not {args.expect_fingerprint}; nothing was written"
+            )
     plaintext = container_module.open_container(container, secret_key, args.expect_kind)
     target = Path(args.out)
     _write_owner_only(target, plaintext)
@@ -200,6 +212,7 @@ def _open(args: argparse.Namespace) -> int:
         "kind": described["kind"],
         "recovered_bytes": len(plaintext),
         "written": str(target),
+        "sealed_to": sealed_to,
     }
     if args.json:
         print(json.dumps(result, indent=2))
@@ -209,6 +222,7 @@ def _open(args: argparse.Namespace) -> int:
         f"kind {result['kind']}, {result['recovered_bytes']} bytes"
     )
     print(f"written to {result['written']}")
+    print(f"sealed to: {result['sealed_to']}")
     return 0
 
 
