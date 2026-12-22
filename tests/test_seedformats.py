@@ -156,18 +156,7 @@ class PassphraseTests(unittest.TestCase):
         self.assertTrue(info.passphrase_applied)
         self.assertTrue(info.needs_the_chain)
 
-    def test_a_wrong_passphrase_parses_passes_the_checksum_and_changes_the_secret(self):
-        """A wrong passphrase is invisible at the format layer.
-
-        The phrase from the published tevador-en1 vector, encrypted with
-        "password" and read with "Password", parses without raising, passes the
-        polyseed checksum, and yields a different secret fingerprint. The
-        encrypted bit is cleared either way and the reader reports that the
-        phrase needs the chain, so nothing here can tell the person the
-        passphrase was wrong. test_one_wrong_word_fails_the_checksum is the
-        contrast: the checksum is really checked, it just cannot check this.
-        """
-
+    def test_a_wrong_passphrase_produces_a_phrase_that_still_validates(self):
         phrase = self._encrypted_phrase()
         wrong = seedformats.read_polyseed(phrase, "Password")
         self.assertNotEqual(wrong.secret_fingerprint, vector("tevador-en1")["expect"]["secret_fingerprint"])
@@ -209,3 +198,31 @@ class ReadingTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MaskSaltTests(unittest.TestCase):
+    """The PBKDF2 salt polyseed encrypts its mask with is 16 bytes, not 15.
+
+    Upstream builds it as `uint8_t salt[16] = "POLYSEED mask"; salt[14] = 0xff;
+    salt[15] = 0xff;` (src/polyseed.c, polyseed_crypt), so byte 13 is the NUL
+    that terminates the string and it is part of what PBKDF2 is given. Dropping
+    it still produces a stable mask, so every mask this build derived and every
+    mask recorded in tests/data/restore-matrix-vectors.json agreed with each
+    other while agreeing with the wrong salt. This test is the one that fails
+    when it drifts again.
+    """
+
+    def test_the_salt_is_sixteen_bytes_with_the_nul_at_thirteen(self):
+        salt = seedformats._MASK_SALT
+        self.assertEqual(len(salt), 16, salt)
+        self.assertEqual(salt[:13], b"POLYSEED mask")
+        self.assertEqual(salt[13], 0x00)
+        self.assertEqual(salt[14:], b"\xff\xff")
+
+    def test_the_mask_matches_the_published_construction(self):
+        import hashlib
+
+        expected = hashlib.pbkdf2_hmac(
+            "sha256", b"password", b"POLYSEED mask\x00\xff\xff", 10000, 32
+        )
+        self.assertEqual(seedformats.passphrase_mask("password"), expected)
