@@ -65,8 +65,9 @@ if either stops matching what the tool prints.
 
 ## Releases
 
-**v0.4.3 is the current release**:
-<https://github.com/amrhamdy3/XZprv/releases/tag/v0.4.3>. v0.4.0 is the release that
+**v0.4.2 is the current release**:
+<https://github.com/amrhamdy3/XZprv/releases/tag/v0.4.2>. v0.4.3 is in preparation on
+`main` and has no tag yet. v0.4.0 is the release that
 makes the wallet receive and send, and it carries the seed path (`new`,
 `export-seed`, `restore`, `set-password`). The restore matrix and the
 wrong-offset demo are on `main` since that tag, not in it. The release includes
