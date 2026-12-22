@@ -76,6 +76,12 @@ jobs:
         run: |
           XZPRV_MONERO_BIN=monero-master/build/bin \
             python3 scripts/polyseed_matrix_cell.py --json-out polyseed-matrix.json
+          {
+            echo '### polyseed matrix cell'
+            echo '```json'
+            cat polyseed-matrix.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         if: always()
