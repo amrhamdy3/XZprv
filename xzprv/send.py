@@ -105,8 +105,9 @@ def preflight(engine, request: SendRequest) -> dict:
     destination_network = classify_address(destination)
     if destination_network is None:
         raise SendRefused(
-            f"{destination[:12]}... is not an address on a network this build knows "
-            f"(expected a {prof.label} address)"
+            f"{destination[:12]}... is not an address this build can place on a network: a Monero "
+            f"address is 95 characters (a standard address or a subaddress) or 106 (an integrated "
+            f"address), and this one is {len(destination)}. Nothing was built."
         )
     if destination_network is not request.network:
         raise SendRefused(
