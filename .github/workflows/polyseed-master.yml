@@ -8,12 +8,13 @@
 # fresh wallet and compares address, balance and history against values read
 # from the chain.
 #
-# It runs. The engine probe has been green since run 50766340976 (monero master
-# ac5ef17c, reads_polyseed true), and the matrix cell has been green since run
-# 50827793175 on 21 Dec 2026: nine checks true, and the wallet restored from the
-# same 16 words matching the address, balance and 100 incoming outputs the chain
-# paid. The row is proven on a private chain by this build, and says nothing
-# about mainnet, stagenet or any release.
+# It runs. The latest green run on main is 51113816599 on 22 Dec 2026, monero
+# master 83d90c7, 13m 40s:
+# https://github.com/amrhamdy3/XZprv/actions/runs/51113816599
+# Its summary carries the cell's nine checks, all true, and the wallet restored
+# from the same 16 words matching the address, balance and 100 incoming outputs
+# the chain paid. The row is proven on a private chain by this build, and says
+# nothing about mainnet, stagenet or any release.
 #
 # The compiler cache is there so a failed cell can be fixed and retried in
 # minutes rather than paying nine minutes of rebuild each time.
