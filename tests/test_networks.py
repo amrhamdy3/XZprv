@@ -3,15 +3,17 @@
 
 """Networks: which one is the default, and which one is not one flag away.
 
-The addresses here are shaped like addresses and are not addresses: each is one
+The shaped addresses here are shaped like addresses and are not addresses: one
 network's initial character followed by padding, which is enough for the guard
-these tests cover and useless as a destination.
+these tests cover and useless as a destination. The three integrated addresses
+below are well formed and still not for funds: see the comment above them.
 """
 
 import unittest
 
 from xzprv.networks import (
     ADDRESS_LENGTH,
+    ADDRESS_LENGTH_INTEGRATED,
     DEFAULT_NETWORK,
     MAINNET_WARNING,
     Network,
@@ -21,6 +23,23 @@ from xzprv.networks import (
     profile,
     require_allowed,
     warning_lines,
+)
+
+
+# Well-formed integrated addresses, built for this test and never for funds.
+# Each is the same 32-byte key twice (the ed25519 base point, which is a valid
+# public key) plus the 8-byte payment id 0102030405060708, the network's
+# integrated-address prefix and the four-byte keccak checksum Monero uses.
+# Decoding one gives 77 bytes: prefix, spend key, view key, payment id, checksum,
+# which is 106 base58 characters. The standard address for the same keys is 95.
+INTEGRATED_MAINNET = (
+    "4Eg5YUa1AeHJ8QgRfFWTzmJ8QgRfFWTzmJ8QgRfFWTzmJ7suhUXwdrDJ8QgRfFWTzmJ8QgRfFWTzmJ8QgRfFWTzmJ4ZpuK5r3vN1zwAybH"
+)
+INTEGRATED_STAGENET = (
+    "5Et7dKUxpFPJ8QgRfFWTzmJ8QgRfFWTzmJ8QgRfFWTzmJ7suhUXwdrDJ8QgRfFWTzmJ8QgRfFWTzmJ8QgRfFWTzmJ4ZpuK5r3vN1ueAXqH"
+)
+INTEGRATED_TESTNET = (
+    "A6Dd2jEGT1PJ8QgRfFWTzmJ8QgRfFWTzmJ8QgRfFWTzmJ7suhUXwdrDJ8QgRfFWTzmJ8QgRfFWTzmJ8QgRfFWTzmJ4ZpuK5r3vN1uRN81q"
 )
 
 
@@ -100,6 +119,23 @@ class AddressClassificationTests(unittest.TestCase):
         self.assertIsNone(classify_address(shaped("5") + "A"))
         self.assertIsNone(classify_address(""))
         self.assertIsNone(classify_address("SYNTH-XMR-PRIMARY"))
+
+    def test_an_integrated_address_is_an_address_on_its_network(self):
+        for address, network in (
+            (INTEGRATED_MAINNET, Network.MAINNET),
+            (INTEGRATED_STAGENET, Network.STAGENET),
+            (INTEGRATED_TESTNET, Network.TESTNET),
+        ):
+            with self.subTest(address=address[:4]):
+                self.assertEqual(len(address), ADDRESS_LENGTH_INTEGRATED)
+                self.assertIs(classify_address(address), network)
+
+    def test_an_integrated_address_is_named_as_one(self):
+        self.assertEqual(describe_address_network(INTEGRATED_STAGENET), "stagenet address (integrated)")
+        self.assertEqual(describe_address_network(shaped("5")), "stagenet address")
+
+    def test_a_long_string_with_no_network_initial_is_unknown(self):
+        self.assertIsNone(classify_address("Z" + "A" * (ADDRESS_LENGTH_INTEGRATED - 1)))
 
     def test_an_initial_no_network_uses_is_unknown(self):
         self.assertIsNone(classify_address(shaped("Z")))
