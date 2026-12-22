@@ -1,5 +1,13 @@
 # XZprv
 
+> **Scope note, added 22 Dec 2026.** This branch is a snapshot from 15 Dec 2026,
+> taken before the project narrowed its scope. The Zcash material below,
+> including the "native ZEC recovery" row, is real history and stays as such.
+> On 16 Dec 2026 the project set its scope to Monero only, so Zcash is out of
+> scope now and nothing in this Android build is maintained against it. The
+> scope the project keeps today is stated at the top of the main README:
+> <https://github.com/amrhamdy3/XZprv/blob/main/README.md#L10-L11>
+
 XZprv is a self-custody wallet project for Monero (XMR) and Zcash (ZEC): a
 Python application layer with native wallet engines behind it.
 
