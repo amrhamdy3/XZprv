@@ -16,9 +16,11 @@ XZPRV_MONERO_BIN=/path/to/monero python3 -m xzprv restore-matrix --json-out evid
 
 The run in `evidence/restore-matrix.json` took 48 seconds, mined 75 blocks on a
 peerless local stagenet node, made five throwaway wallets, paid two of them and
-restored six times. 14 checks, all passing, four cells proven by that run.
+restored six times. 14 checks, all passing, three cells proven by that run, and
+the polyseed cell recording the pinned engine's refusal: a refusal is a proven
+behaviour, not a proven restore, and the run reports the two separately.
 
-The fifth cell is not covered by that command. A build of monero master proves
+The polyseed cell is not covered by that command. A build of monero master proves
 it on a private regtest chain, and the workflow that does it,
 `.github/workflows/polyseed-master.yml`, has run green on main: run 51113816599
 on 22 Dec 2026, monero master `83d90c7cc73856b56d61be755d81c9b3cc14a875`, nine
@@ -223,6 +225,29 @@ implementation) and `generated` (from a run on a throwaway chain, published as a
 fingerprint only). The chain vectors are not in that file, because their
 expected values are chain facts: they are in `evidence/restore-matrix.json`,
 where the seed and the offset appear only as SHA-256 fingerprints.
+
+## Recorded numbers that do not reconcile
+
+Two numbers in the records disagree with each other or with the code, and
+neither has been explained. They are written down here instead of being rounded
+off or guessed at.
+
+- **The captured chain record.** `evidence/restore-matrix.json` records
+  `blocks_mined: 75` and `tip: 82`, and then a payment at height 83 and a second
+  at height 95. `tip` is read as the daemon's height minus one straight after
+  the mine, and `blocks_mined` is the number the run asked for, so the two
+  differ by seven blocks: either the chain already held seven blocks when the
+  mine started, or the two fields were captured from different states. A fresh
+  data directory holds only its genesis block. The payment heights fit a tip of
+  82, so the record is internally plausible and still not reproducible from the
+  code as it stands. The run has not been repeated to settle it, and the numbers
+  here are what that capture says, not a claim that this is what a run does now.
+- **The subaddress check count.** `docs/status.md` used to say the subaddress run
+  has "9 wallet checks". `evidence/subaddress-recovery.json` holds 12 named
+  checks, all true, plus the two negative controls, and the run reports no split
+  into categories. Which three of the twelve were meant to be excluded is not
+  recorded anywhere, so the count in `docs/status.md` is now the one the file
+  shows: 12.
 
 ## What this does not claim
 
