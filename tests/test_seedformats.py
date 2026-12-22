@@ -156,7 +156,18 @@ class PassphraseTests(unittest.TestCase):
         self.assertTrue(info.passphrase_applied)
         self.assertTrue(info.needs_the_chain)
 
-    def test_a_wrong_passphrase_produces_a_phrase_that_still_validates(self):
+    def test_a_wrong_passphrase_parses_passes_the_checksum_and_changes_the_secret(self):
+        """A wrong passphrase is invisible at the format layer.
+
+        The phrase from the published tevador-en1 vector, encrypted with
+        "password" and read with "Password", parses without raising, passes the
+        polyseed checksum, and yields a different secret fingerprint. The
+        encrypted bit is cleared either way and the reader reports that the
+        phrase needs the chain, so nothing here can tell the person the
+        passphrase was wrong. test_one_wrong_word_fails_the_checksum is the
+        contrast: the checksum is really checked, it just cannot check this.
+        """
+
         phrase = self._encrypted_phrase()
         wrong = seedformats.read_polyseed(phrase, "Password")
         self.assertNotEqual(wrong.secret_fingerprint, vector("tevador-en1")["expect"]["secret_fingerprint"])
