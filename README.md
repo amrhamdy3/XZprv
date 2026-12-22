@@ -65,8 +65,8 @@ if either stops matching what the tool prints.
 
 ## Releases
 
-**v0.4.2 is the current release**:
-<https://github.com/amrhamdy3/XZprv/releases/tag/v0.4.2>. v0.4.0 is the release that
+**v0.4.3 is the current release**:
+<https://github.com/amrhamdy3/XZprv/releases/tag/v0.4.3>. v0.4.0 is the release that
 makes the wallet receive and send, and it carries the seed path (`new`,
 `export-seed`, `restore`, `set-password`). The restore matrix and the
 wrong-offset demo are on `main` since that tag, not in it. The release includes
@@ -74,13 +74,13 @@ four desktop archives, a Python wheel, a source distribution and
 `SHA256SUMS.txt`. Each desktop executable is run on its target OS by the release
 workflow before its archive is published.
 
-The tag's own numbers, measured on that tree: 383 tests. With the backup extra
+v0.4.2's own numbers, measured on that tree: 383 tests. With the backup extra
 installed and no Monero binaries, 31 skip: 29 need the official Monero binaries
 and 2 need GTK and a display. Without that extra as well, 90 skip, because 59
 more of them need it. A skip is a test this machine could not run, not a test
 that passed.
 
-The version in this tree is 0.4.2, and its release notes record what changed in
+The version in this tree is 0.4.3, and its release notes record what changed in
 it. From 0.3.0 on, each desktop archive carries the `xzprv` executable and a
 short `README.txt`, and nothing else. Run the binary without arguments for its
 build version, engine availability and offline acceptance checks.
