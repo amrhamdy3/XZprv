@@ -127,6 +127,11 @@ published vectors in `tests/data/restore-matrix-vectors.json`:
   validates and a secret that is simply different. That is why the matrix
   compares against the chain and never against the phrase.
 
+A wrong passphrase is the shape of the problem this matrix exists for: it is
+invisible at the format layer, so only a comparison against the chain can catch
+it. The wrong-passphrase case has not been run against a chain; what is proven on
+a chain is the correct restore, in the polyseed cell above.
+
 ## The passphrase normalisation defect
 
 `cake_wallet#3722` is the open bug where a passphrase is not NFKD-normalised, so
