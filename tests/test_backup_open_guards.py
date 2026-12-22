@@ -3,10 +3,11 @@
 
 """What `backup open` refuses before it writes anything.
 
-Sealing printed the recipient fingerprint and opening took it on trust, so a
-container substituted for the expected one was opened and written out as if it
-were the backup you meant to restore. --expect-fingerprint pins the key the
-container is sealed to, before anything is written.
+Three guards, and each one is a way a backup file stops being the copy that
+survives: opening a container that was not the one you expected, opening over
+the top of an older recovery, and opening a file whose size says it is not one
+of ours. None of them changes what a container is or how it is decrypted; they
+decide only whether the command goes ahead.
 """
 
 import contextlib
@@ -124,6 +125,21 @@ class OpenGuardTests(unittest.TestCase):
                 "0" * 16,
             ]
         )
+        self.assertEqual(code, 1)
+        self.assertFalse(target.exists())
+
+    def test_an_existing_output_is_not_overwritten_without_force(self):
+        target = self.dir / "recovered.bin"
+        target.write_bytes(b"an older recovery")
+        self.assertEqual(self.open_to(target), 1)
+        self.assertEqual(target.read_bytes(), b"an older recovery")
+        self.assertEqual(self.open_to(target, "--force"), 0)
+        self.assertEqual(target.read_bytes(), WALLET_BYTES)
+
+    def test_a_container_over_the_size_bound_is_refused_before_it_is_read(self):
+        target = self.dir / "recovered.bin"
+        with mock.patch.object(backup.container, "MAX_CONTAINER_SIZE", 8):
+            code = self.open_to(target)
         self.assertEqual(code, 1)
         self.assertFalse(target.exists())
 
