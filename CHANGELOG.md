@@ -27,7 +27,7 @@ that run it, and the documentation that says what it does and does not prove.
 
 ### Changed
 
-- `docs/restore-matrix.md`: five cells with what each one proves, and the section
+- `docs/restore-matrix.md`: four cells with what each one proves, and the section
   that explains why no release fills the polyseed cell. Commits `f1f1d5c`,
   `2a77e93`, `c181ab7`, `1ab9b53`, `0c0e643`.
 - `docs/status.md`, `README.md`, `QUICKSTART.md`, `docs/security-model.md`: a
