@@ -26,7 +26,7 @@ from __future__ import annotations
 
 import hashlib
 
-MASK_SALT = b"POLYSEED mask\xff\xff"
+MASK_SALT = b"POLYSEED mask\x00\xff\xff"
 KDF_ITERATIONS = 10000
 
 

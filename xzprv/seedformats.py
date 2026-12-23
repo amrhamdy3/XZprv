@@ -70,7 +70,10 @@ _USER_FEATURE_MASK = 0b111
 _RESERVED_KDF_BIT = 1 << 3
 _MUL2_TABLE = (5, 7, 1, 3, 13, 15, 9, 11)
 _KDF_ITERATIONS = 10000
-_MASK_SALT = b"POLYSEED mask\xff\xff"
+# 16 bytes, not 15: upstream is uint8_t salt[16] = "POLYSEED mask" with
+# salt[14] = salt[15] = 0xff, so byte 13 is the string's NUL and it is
+# part of what PBKDF2 is given (src/polyseed.c, polyseed_crypt).
+_MASK_SALT = b"POLYSEED mask\x00\xff\xff"
 _BIRTHDAY_EPOCH = 1635768000  # 1 Nov 2021 12:00 UTC
 _BIRTHDAY_STEP = 2629746  # 1/12 of the mean Gregorian year, in seconds
 _PREFIX_CHARS = 4
