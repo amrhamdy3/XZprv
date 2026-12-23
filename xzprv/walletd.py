@@ -27,7 +27,7 @@ import subprocess
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
+from typing import IO, Callable
 
 from .engines.xmr_rpc import LOOPBACK_HOSTS, MoneroWalletRpcEngine
 from .errors import EngineError, XzprvError
@@ -36,6 +36,11 @@ from .networks import Network, NetworkProfile, profile, require_allowed
 BINARY_ENV = "XZPRV_MONERO_BIN"
 PASSWORD_ENV = "XZPRV_WALLET_PASSWORD"
 DEFAULT_WALLET_NAME = "xzprv"
+# The wallet directory holds wallet files and the engine's console log, and the
+# log records every request the engine served. Both are created readable by
+# their owner only. A umask can clear bits from these modes but never add any.
+OWNER_ONLY_DIR_MODE = 0o700
+OWNER_ONLY_FILE_MODE = 0o600
 # The RPC credential this process makes up for each run. The user name is fixed
 # so it is recognisable in a log; the password is fresh every time.
 RPC_USER = "xzprv"
@@ -196,6 +201,26 @@ class WalletSpec:
         return os.environ.get(PASSWORD_ENV, "")
 
 
+def _owner_only_dir(path: Path) -> None:
+    """Create a directory only its owner can enter, and leave an existing one alone."""
+
+    if path.exists():
+        return
+    path.mkdir(parents=True, exist_ok=True, mode=OWNER_ONLY_DIR_MODE)
+    # mkdir's mode is masked by the umask; this makes it exactly owner-only.
+    os.chmod(path, OWNER_ONLY_DIR_MODE)
+
+
+def _owner_only_log(path: Path) -> IO[bytes]:
+    """Open the engine's console log readable by its owner only."""
+
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, OWNER_ONLY_FILE_MODE)
+    # os.open's mode applies only to a file it creates, so a log left by an
+    # earlier run keeps its old mode until it is set here.
+    os.chmod(path, OWNER_ONLY_FILE_MODE)
+    return os.fdopen(descriptor, "wb")
+
+
 def build_command(spec: WalletSpec, port: int, login_config: Path) -> list[str]:
     """The exact argv the engine is started with, reviewable in one place.
 
@@ -251,16 +276,16 @@ class WalletDaemon:
         self.stop()
 
     def start(self) -> MoneroWalletRpcEngine:
-        self.spec.wallet_dir.mkdir(parents=True, exist_ok=True)
+        _owner_only_dir(self.spec.wallet_dir)
         log_dir = Path(self.spec.log_dir) if self.spec.log_dir else self.spec.wallet_dir
-        log_dir.mkdir(parents=True, exist_ok=True)
+        _owner_only_dir(log_dir)
         self.login_config = self._write_login_config(log_dir)
         command = build_command(self.spec, self.port, self.login_config)
         self.console_log = log_dir / "monero-wallet-rpc.console.log"
         self.process = subprocess.Popen(
             command,
             stdin=subprocess.DEVNULL,
-            stdout=open(self.console_log, "wb"),
+            stdout=_owner_only_log(self.console_log),
             stderr=subprocess.STDOUT,
             preexec_fn=die_with_parent,
         )
