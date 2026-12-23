@@ -214,6 +214,12 @@ class Cell:
     tool_does: str
     chain_says: str
     check_compares: str
+    # True when this cell's checks are a restore compared against the chain, so
+    # passing them proves the restore. The polyseed cell is False: its checks
+    # prove that the pinned engine refuses a 16-word phrase, and a refusal is a
+    # proven behaviour, not a proven restore. Without this the cell was labelled
+    # "proven" while its own chain_says line said it was unproven.
+    proves_a_restore: bool = True
 
 
 CELLS: tuple[Cell, ...] = (
@@ -248,6 +254,7 @@ CELLS: tuple[Cell, ...] = (
         tool_does="reads the birthday out of the phrase and would restore from that height",
         chain_says="nothing: no released engine can restore a polyseed, so this cell is unproven",
         check_compares="only the refusal: the pinned engine must reject it loudly",
+        proves_a_restore=False,
     ),
 )
 
@@ -666,6 +673,12 @@ def run(
 
 
 def _cell_report(cell: Cell, checks: Checks, detail: dict) -> dict:
+    if not checks.rows or checks.failed:
+        status = "failed"
+    elif cell.proves_a_restore:
+        status = "proven"
+    else:
+        status = "refusal recorded"
     return {
         "id": cell.id,
         "kind": cell.kind,
@@ -673,7 +686,7 @@ def _cell_report(cell: Cell, checks: Checks, detail: dict) -> dict:
         "tool_does": cell.tool_does,
         "chain_says": cell.chain_says,
         "check_compares": cell.check_compares,
-        "status": "proven" if checks.rows and not checks.failed else "failed",
+        "status": status,
         "checks": checks.as_list(),
         "detail": detail,
     }

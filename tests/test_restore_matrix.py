@@ -78,6 +78,38 @@ class CellTests(unittest.TestCase):
         self.assertIn("polyseed", parts)
 
 
+class ProvenLabelTests(unittest.TestCase):
+    """A cell is called proven only when passing it proved a restore."""
+
+    def cell(self, cell_id):
+        return next(cell for cell in xmr_matrix.CELLS if cell.id == cell_id)
+
+    def test_a_restore_cell_with_passing_checks_is_proven(self):
+        checks = xmr_matrix.Checks()
+        checks.record("legacy_seed_restores_the_address_the_chain_paid", True, "matches")
+        report = xmr_matrix._cell_report(self.cell("legacy-25"), checks, {})
+        self.assertEqual(report["status"], "proven")
+
+    def test_the_polyseed_cell_records_a_refusal_and_is_not_proven(self):
+        checks = xmr_matrix.Checks()
+        checks.record("the_pinned_engine_refuses_a_polyseed_and_says_why", True, "refused")
+        report = xmr_matrix._cell_report(self.cell("polyseed-16"), checks, {})
+        self.assertEqual(report["status"], "refusal recorded")
+        self.assertNotEqual(report["status"], "proven")
+
+    def test_a_failing_check_is_failed_whatever_the_cell(self):
+        checks = xmr_matrix.Checks()
+        checks.record("the_pinned_engine_refuses_a_polyseed_and_says_why", False, "accepted")
+        report = xmr_matrix._cell_report(self.cell("polyseed-16"), checks, {})
+        self.assertEqual(report["status"], "failed")
+
+    def test_only_the_polyseed_cell_is_not_a_restore(self):
+        self.assertEqual(
+            [cell.id for cell in xmr_matrix.CELLS if not cell.proves_a_restore],
+            ["polyseed-16"],
+        )
+
+
 class ComparisonTests(unittest.TestCase):
     expected = {
         "address": "5paidaddress",

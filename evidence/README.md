@@ -7,15 +7,23 @@ Two things a reader should know before reading them:
 
 - **The addresses in these files are throwaway.** They come from wallets on a
   local chain whose data directories and wallet files were deleted at the end of
-  the run. The keys that could spend to them no longer exist anywhere. They are
-  formatted like mainnet addresses because a fakechain uses the mainnet address
-  configuration, but **never send funds to any address in this directory**: they
-  are unspendable by design and the money would be lost.
+  the run. The keys that could spend to them no longer exist anywhere. Each one
+  is formatted for the network its own run used: the stagenet runs
+  (`restore-matrix`, `stagenet-send`, `seed-export-restore`,
+  `wrong-offset-demo`) produce stagenet addresses, which start with 5, and the
+  regtest/fakechain runs (`ringct-hidden-spend`, `subaddress-recovery`,
+  `two-wallet-legacy`) use the mainnet address configuration, which starts with
+  4, or 8 for a subaddress. Whichever network an address names, **never send
+  funds to any address in this directory**: they are unspendable by design and
+  the money would be lost.
 - **They contain no secrets.** No seed, no spend key, no view key, no wallet
   password, no token. What they carry is public chain material from a test
   chain: transaction ids, block heights, amounts, addresses, fees and timings.
-  `tests/test_no_network_or_secrets.py` and the history scan described in
-  `docs/threat-model.md` are what keep that true.
+  `tests/test_no_network_or_secrets.py` reads every file in this directory and
+  fails on a value under a secret-shaped key that is not a fingerprint, a count,
+  a flag or a public address, and on any value or line that is a polyseed
+  phrase; the history scan described in `docs/threat-model.md` is the second
+  guard.
 
 Every run also deletes its throwaway data directory, so a report is a record of
 a run that no longer exists on disk.

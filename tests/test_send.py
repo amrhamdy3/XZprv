@@ -20,6 +20,14 @@ STAGENET_ADDRESS = "5" + "A" * 94
 OTHER_STAGENET_ADDRESS = "5" + "C" * 94
 MAINNET_ADDRESS = "4" + "B" * 94
 TESTNET_ADDRESS = "9" + "D" * 94
+# Well-formed integrated addresses, the same ones tests/test_networks.py builds
+# and explains: 106 characters, a valid checksum, and never for funds.
+STAGENET_INTEGRATED = (
+    "5Et7dKUxpFPJ8QgRfFWTzmJ8QgRfFWTzmJ8QgRfFWTzmJ7suhUXwdrDJ8QgRfFWTzmJ8QgRfFWTzmJ8QgRfFWTzmJ4ZpuK5r3vN1ueAXqH"
+)
+MAINNET_INTEGRATED = (
+    "4Eg5YUa1AeHJ8QgRfFWTzmJ8QgRfFWTzmJ8QgRfFWTzmJ7suhUXwdrDJ8QgRfFWTzmJ8QgRfFWTzmJ8QgRfFWTzmJ4ZpuK5r3vN1zwAybH"
+)
 TXID = "ab" * 32
 
 
@@ -204,6 +212,30 @@ class PreflightTests(unittest.TestCase):
         engine = FakeEngine(total=10**12, spendable=10**12)
         summary = send.preflight(engine, request(amount=10**12))
         self.assertTrue(any("whole spendable balance" in note for note in summary["notes"]))
+
+    def test_an_integrated_destination_is_accepted_and_named(self):
+        summary = send.preflight(FakeEngine(), request(destination=STAGENET_INTEGRATED))
+        self.assertEqual(summary["destination_network"], "stagenet")
+
+    def test_a_send_to_an_integrated_address_relays_it(self):
+        engine = FakeEngine()
+        result = send.send(engine, request(destination=STAGENET_INTEGRATED))
+        self.assertTrue(result.relayed)
+        self.assertEqual(engine.signed[0][0], STAGENET_INTEGRATED)
+
+    def test_a_mainnet_integrated_destination_is_a_network_mismatch_not_a_bad_address(self):
+        with self.assertRaises(send.SendRefused) as caught:
+            send.preflight(FakeEngine(), request(destination=MAINNET_INTEGRATED))
+        self.assertIn("mainnet address", str(caught.exception))
+        self.assertNotIn("not an address", str(caught.exception))
+
+    def test_a_destination_of_neither_length_is_refused_with_both_lengths_named(self):
+        with self.assertRaises(send.SendRefused) as caught:
+            send.preflight(FakeEngine(), request(destination="5" + "A" * 99))
+        message = str(caught.exception)
+        self.assertIn("95", message)
+        self.assertIn("106", message)
+        self.assertIn("100", message)
 
 
 class ConfirmTests(unittest.TestCase):
