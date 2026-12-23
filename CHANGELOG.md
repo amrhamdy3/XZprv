@@ -5,9 +5,29 @@ prototype: a release records what the tree does, and carries no support promise.
 
 ## v0.4.3 - 22 December 2026
 
-No file under `xzprv/` changed between v0.4.2 and this release. The wallet is the
-v0.4.2 build. What this release adds is the polyseed evidence path, the workflows
-that run it, and the documentation that says what it does and does not prove.
+v0.4.3 fixes the polyseed mask salt and the three security findings the December
+review left open, and adds the polyseed evidence path, the workflows that run it,
+and the documentation that says what it does and does not prove.
+
+### Fixed
+
+- `xzprv/seedformats.py` derived the polyseed passphrase mask with a 15-byte
+  salt where upstream uses 16. A wrong salt still yields a stable mask, so
+  nothing failed: every polyseed this build encrypted or decrypted produced a
+  different secret from the reference implementation. An independent audit of
+  the evidence chain found it on 22 Dec 2026, and the fix carries a test that
+  holds the mask to the reference. Commit `ecb7d37`.
+- `backup open` now pins the container it opens: `--expect-fingerprint` refuses a
+  mismatch before anything is written, and the fingerprint of the container that
+  was opened is printed so the next open can pin it. Commit `ea2a546`.
+- `open` now refuses a container larger than this build could have produced, from
+  a `stat` before the file is read, and refuses to write over an existing
+  recovery without `--force`. Commits `6d23959`, `9e7dc52`.
+- The wallet directory and the engine console log are created owner-only, `0o700`
+  and `0o600`, and a console log left by an earlier run is tightened when it is
+  reopened. Commit `5380978`.
+- Findings 6 and 7 are recorded in `docs/security-findings.md` as not defects in
+  this layer, with their reasons. Commit `074d5f7`.
 
 ### Added
 
