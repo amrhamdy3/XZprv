@@ -72,8 +72,10 @@ peers and the wallet RPC only knows that daemon.
   compare is anything the engine does not report, and a created-but-unused
   subaddress does not survive a seed restore.
 - **Production readiness.** Not claimed, and nothing here should be read as it.
-  What exists is a tagged test release: v0.4.0, published 17 Dec 2026, with four
-  desktop archives (Linux x86_64, Windows x64, macOS arm64, macOS x86_64), a
+  What exists is a tagged test release: v0.4.3, published 23 Dec 2026, which
+  fixes the polyseed mask salt and closes the three findings the December review
+  left open, with four desktop archives (Linux x86_64, Windows x64, macOS arm64,
+  macOS x86_64), a
   Python wheel, a source archive and `SHA256SUMS.txt` over all of them, built by
   the release workflow, with each desktop binary run on its own runner. The
   binaries are unsigned, and there is no installer, no mobile bridge and no

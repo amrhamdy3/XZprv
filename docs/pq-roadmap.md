@@ -6,9 +6,25 @@ no dates and no milestones of its own: everything about Monero's plans below is
 attributed to the source it came from, and the source sets no date for any of
 the work it describes.
 
-Source read for this document: `monero-project/research-lab` issue 167, "Fully
-post-quantum Monero", opened by tevador on 5 December 2026, last updated 9
-December 2026, read on 16 December 2026.
+Sources read for this document on 24 December 2026:
+
+- `monero-project/research-lab` issue 167, "Fully post-quantum Monero", opened by
+  tevador on 5 December 2026, last updated 9 December 2026: the three-stage
+  roadmap, the protocol sketch and its stated costs.
+- `monero-project/research-lab` issue 171, "Key Exchange Mechanism for a
+  Post-Quantum Protocol" (kayabaNerve, 6 December 2026): an argument against the
+  isogeny key exchange and for a per-output key-encapsulation blob.
+- `monero-project/research-lab` issue 172, "Raccoon as Monero's Post-Quantum
+  Spend-Authorization Signature" (kayabaNerve, 8 December 2026): Raccoon in
+  place of ML-DSA or SPHINCS+.
+- Jamtis-383, tevador's gist `8fc1e47ef9bce264a614fad71e335801`, first version
+  15 December 2026, updated 22 December 2026: the addressing protocol, on
+  383-bit elliptic curves.
+
+None of these is a decision. Issues 167, 171 and 172 are proposals and arguments
+in an open research thread, and Jamtis-383 is a draft gist, not a specification
+the network has adopted. Where they disagree, this document says so rather than
+picking a winner.
 
 ## 1. What mainnet verifies today
 
@@ -55,13 +71,63 @@ are not possible, and addresses carry an encrypted payment ID instead;
 transaction sizes on the peer-to-peer layer are hundreds of KB; and wallet
 scanning costs about 5 ms per on-chain transaction.
 
+### 2a. Jamtis now has a draft, and it is classical
+
+After issue 167 was written, Jamtis acquired a draft: Jamtis-383, tevador's gist,
+first version 15 December 2026 and revised several times since. Two things about
+it matter for a roadmap that is supposed to be post-quantum.
+
+The first is that the keys are elliptic curves. As the draft tells it, an NSA
+advisory in December 2026 recommending an immediate move to post-quantum
+cryptography, and rumors of a possible new attack on elliptic curves, led Monero
+to plan a migration from its 255-bit curve to 383-bit ones: M-383 for
+Diffie-Hellman and Helios-383 for everything else, rolled out with FCMP++.
+Jamtis-383 is built on that change. It is an addressing protocol, not a
+post-quantum one.
+
+The second is what privacy it does claim. Its own text says FCMP++ hides sender,
+receiver and amount from an observer able to break elliptic curves "as long as
+the observer does not know receiver's addresses", and that internal transfers
+stay hidden even then. That is privacy against a quantum observer for some
+transactions, with classical keys underneath, which is not the same claim as
+post-quantum soundness, and the draft does not make that claim. It keeps one hook
+for later: a commitment opening reserved for a future post-quantum migration.
+
+Addresses change shape: 247 alphanumeric characters starting `xmr1`, against 95
+characters today, and old addresses stop being usable when the curve changes.
+
+### 2b. Two choices in the sketch are contested
+
+Issue 167's sketch picks an isogeny-based key exchange (X448 with MIKE) and
+SPHINCS+ for spend authorisation. Both picks have published objections in the
+same research thread, and neither has been settled.
+
+- **The key exchange (issue 171).** kayabaNerve argues against isogenies on
+  scrutiny grounds - lattices have had far more of it, and MIKE could break
+  within ten years - and proposes instead a 2 KiB blob per output,
+  indistinguishable from random noise, so that an address can choose its own
+  key-encapsulation mechanism. The candidates it names are Kopis (M-LWR) and
+  Kemeleon, an encoding of ML-KEM; it expects an NTRU variant might also qualify.
+  The costs it states are that addresses stop being human-communicable, the chain
+  grows 2 KiB per output, and scanning cost becomes a per-address choice. It also
+  notes MIKE's two exclusive properties: one key per transaction instead of one
+  per output, and human-communicable addresses.
+- **The signature (issue 172).** kayabaNerve proposes Raccoon instead of ML-DSA or
+  SPHINCS+: an abort-free signer, which matters for multi-party protocols, a
+  verification equation close to what exists today, and compatible threshold
+  schemes. Against SPHINCS+ it argues that hash-based signatures have no
+  public-key randomization, so a transaction's signer would have to be verified
+  recursively inside the STARK, two layers of recursion per transaction. The open
+  question it raises itself is which Raccoon parameters would survive
+  thresholdisation.
+
 ## 3. Stage by stage, what a wallet can do
 
 | stage | what has to change on the chain | what a wallet can do at that stage | what this build has today |
 | --- | --- | --- | --- |
 | today: Ed25519, classical | nothing; this is mainnet | everything it does now, all of it classical: keys, addresses, scanning, and a backup it can seal itself | a recovery harness, disclosure warnings, fresh-subaddress practice, a sealed hybrid backup, and a signature seam that refuses what mainnet does not verify |
 | 1. FCMP++ and Carrot | consensus and transaction format changes, described in the issue as fully classical | follow the upgrade; no post-quantum work is possible or needed at this stage, and nothing a wallet does makes the chain post-quantum | nothing to do, and this build does not model either protocol |
-| 2. Jamtis | a new addressing protocol compatible with FCMP++, with post-quantum privacy | derive, encode and display the new addresses, and scan for payments to them, once the address format and the scanning rules are published | out of reach: the format does not exist yet, and an address codec written against a guess would be worse than none |
+| 2. Jamtis | a new addressing protocol compatible with FCMP++, on the 383-bit curves, with privacy against a quantum observer for some transactions | derive, encode and display the new addresses, and scan for payments to them, once the address format and the scanning rules are fixed | out of reach: Jamtis-383 is a draft gist, not a specification, and an address codec written against a draft would be worse than none |
 | 3. fully post-quantum protocol | consensus rules for the new proofs and signatures, the new transaction format, and the turnstile that moves coins across | build transactions, sign them with the scheme the chain verifies, prove them, and migrate coins through the turnstile | out of reach: every one of those is a chain-side decision first |
 
 ## 4. What can be built now, without the chain
@@ -91,9 +157,10 @@ transactions the chain must verify:
 - **Post-quantum signatures on a transaction.** Mainnet verifies Ed25519. Until
   a consensus change says otherwise, a post-quantum signature is a rejected
   transaction, not a stronger one.
-- **A post-quantum address format.** An address has to be recognised by every
-  wallet and every node, which makes it a chain-level decision. Jamtis is that
-  decision, and it does not exist yet.
+- **An address format.** An address has to be recognised by every wallet and
+  every node, which makes it a chain-level decision. Jamtis-383 drafts that
+  decision for the classical 383-bit curves; the post-quantum protocol is a later
+  stage, and its addressing is not drafted at all.
 - **Key migration for coins already held.** The issue describes migration as a
   turnstile, which is a chain mechanism. A wallet can drive a migration once the
   mechanism exists; it cannot create one, and it cannot move a coin on its own.
@@ -120,9 +187,12 @@ transactions the chain must verify:
 - A consensus change on Monero that verifies a post-quantum signature, or an
   address format that carries post-quantum keys. Then stage 2 or 3 stops being
   research and the table above is rewritten against the published rules.
-- A published specification for Jamtis, or for the protocol sketched in issue
+- A published specification for Jamtis-383, or for the protocol sketched in issue
   167. Then a wallet can implement an address codec or a transaction builder
   against something real instead of a guess.
+- A decision between the key-exchange candidates in issue 171 and the signature
+  candidates in issue 172. Until one is chosen, the costs in the table below are
+  a range, not a number.
 - Anything from the research with a date attached. Until then this document
   carries none, on purpose.
 
@@ -130,6 +200,14 @@ transactions the chain must verify:
 
 - `monero-project/research-lab` issue 167, "Fully post-quantum Monero": the
   three-stage roadmap, the protocol sketch, and its stated costs.
+- `monero-project/research-lab` issue 171, "Key Exchange Mechanism for a
+  Post-Quantum Protocol": the case against isogenies, and the per-output
+  encapsulation blob with its candidates and costs.
+- `monero-project/research-lab` issue 172, "Raccoon as Monero's Post-Quantum
+  Spend-Authorization Signature": the case for Raccoon over ML-DSA and SPHINCS+.
+- Jamtis-383, tevador's gist `8fc1e47ef9bce264a614fad71e335801`, versions of
+  15 to 22 December 2026: the addressing draft, the 383-bit curves, the 247
+  character address, and what privacy it claims.
 - `monero-project/monero`, `src/crypto`: Ed25519 spend keys and the ring
   signatures built on that curve, which is what mainnet verifies today.
 - `xzprv-pq/docs/spec.md`: the hybrid key agreement, with the encodings and the
