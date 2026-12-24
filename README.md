@@ -98,17 +98,26 @@ release does not change that.
 
 ## Published separately
 
-A hybrid post-quantum prototype (X25519 with ML-KEM, Ed25519 with ML-DSA) and its
-benchmark live in their own public, MIT-licensed repository,
-<https://github.com/amrhamdy3/xzprv-pq>: v0.1.0-demo.3, with trial demo binaries
-for Linux, Windows and macOS. The sealed-container code this build ships is in
-this repository: `xzprv/backup` and `python3 -m xzprv backup`. Its key agreement
-follows the transcript in that repository's `docs/spec.md`, section 3; the
-container layout is section 3 of its `docs/vault.md`, on the `vault-ml-kem`
-branch, and `docs/backup-format.md` here describes the same format with the tests
-that hold it. The prototype and its benchmark stay in that repository, and the
-primitive libraries are third-party: `cryptography` and `pqcrypto`, installed by
-the optional `backup` extra. No claim on this page rests on that repository.
+The post-quantum work lives in its own public, MIT-licensed repository:
+<https://github.com/amrhamdy3/xzprv-pq>. It is an experimental prototype of a
+post-quantum layer for a wallet like this one: X25519 with ML-KEM-768 for key
+agreement and Ed25519 with ML-DSA-65 for signatures, with its specification, its
+benchmark and trial demo binaries for Linux, Windows and macOS (v0.1.0-demo.3).
+It is a research prototype: not a wallet, not a security claim, and not audited.
+
+**This wallet does not import it and does not depend on it.** Nothing in this
+repository needs it to build, install or run, and no claim on this page rests on
+it. It holds no wallet keys, reads no wallet file and cannot spend: it exists to
+show, with tests and numbers, what a post-quantum path would cost and where it
+would sit in a wallet that is not post-quantum today.
+
+What this build does ship is its own sealed-container code, `xzprv/backup`
+(`python3 -m xzprv backup`, behind the optional `backup` extra). Its key agreement
+follows the transcript in that repository's `docs/spec.md` section 3, and the
+container layout is section 3 of its `docs/vault.md` on the `vault-ml-kem`
+branch; `docs/backup-format.md` here describes the same format with the tests
+that hold it. The primitive libraries are third-party, `cryptography` and
+`pqcrypto`, installed by that same extra.
 
 ## Ownership and licence
 
