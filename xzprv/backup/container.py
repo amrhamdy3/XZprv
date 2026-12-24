@@ -47,6 +47,40 @@ MAX_PAYLOAD = 64 * 1024 * 1024
 MAX_CONTAINER_SIZE = MAX_PAYLOAD + container_format.HEADER_LENGTH + TAG_SIZE
 
 
+def _too_large(what: str, size: int) -> BackupError:
+    return BackupError(
+        f"this build opens containers up to {MAX_PAYLOAD // (1024 * 1024)} MiB of payload; "
+        f"{what} is {size} bytes"
+    )
+
+
+def _read_container_file(path: Path) -> bytes:
+    """Read a container from a path, refusing an oversized file before reading it.
+
+    ``read_bytes`` allocates the whole file and only then meets the size check in
+    ``open_container``, so a file of any size that reached this machine would be
+    read into memory before being refused. The directory entry gives the size for
+    the price of a stat, so a hostile file costs a stat rather than its own length
+    in memory. The bounded read after it is the second line of defence: it covers
+    a file that grows between the two calls, and a path that is not a regular file
+    and so has no size of its own.
+    """
+
+    # A missing file raises FileNotFoundError, as it did from read_bytes: that is
+    # the caller's path being wrong, not the container being refused.
+    size = path.stat().st_size
+    if size > MAX_CONTAINER_SIZE:
+        raise _too_large("that file", size)
+    with path.open("rb") as stream:
+        data = stream.read(MAX_CONTAINER_SIZE + 1)
+    if len(data) > MAX_CONTAINER_SIZE:
+        raise BackupError(
+            f"this file grew past the {MAX_CONTAINER_SIZE}-byte limit while it was "
+            "being read; nothing was opened"
+        )
+    return data
+
+
 def aead_library():
     """AES-256-GCM, HKDF and the tag exception, or a refusal that names them."""
 
@@ -92,7 +126,17 @@ def seal(
             f"that file is {len(plaintext)} bytes"
         )
     AESGCM, _, _, _ = aead_library()
-    ciphertext, secret = hybrid.kem_encapsulate(recipient)
+    try:
+        ciphertext, secret = hybrid.kem_encapsulate(recipient)
+    except ValueError as exc:
+        # An all-zero or low-order X25519 half is a well-formed key of the right
+        # length, so it reaches the key agreement and is refused there. That is a
+        # refusal of this public key, not a crash, and it belongs in the one error
+        # type this package documents.
+        raise BackupError(
+            "that public key cannot be used to seal: its X25519 half is not a point "
+            "this build accepts"
+        ) from exc
     nonce = os.urandom(NONCE_SIZE)
     header = build_header(kind, recipient, ciphertext, nonce)
     sealed = AESGCM(_derive_key(secret, kind)).encrypt(nonce, bytes(plaintext), header)
@@ -109,10 +153,7 @@ def open_container(
     if not isinstance(recipient, hybrid.KemSecretKey):
         raise TypeError("the recipient is a hybrid KEM secret key")
     if len(container) > MAX_CONTAINER_SIZE:
-        raise BackupError(
-            f"this build opens containers up to {MAX_PAYLOAD // (1024 * 1024)} MiB of payload; "
-            f"that container is {len(container)} bytes"
-        )
+        raise _too_large("that container", len(container))
     AESGCM, _, _, InvalidTag = aead_library()
     parsed = parse_header(container)
     if expect_kind is not None and parsed["kind"] != expect_kind:
@@ -122,12 +163,24 @@ def open_container(
         )
     if parsed["kem_public"].post_quantum != recipient.post_quantum_public:
         raise BackupError("this container is sealed to a different recipient key")
-    secret = hybrid.kem_decapsulate(recipient, parsed["kem_ciphertext"])
+    try:
+        secret = hybrid.kem_decapsulate(recipient, parsed["kem_ciphertext"])
+    except ValueError as exc:
+        # The X25519 half of a ciphertext is checked nowhere before this point: an
+        # all-zero or low-order point is a valid encoding of the right length. The
+        # key agreement refuses it with a ValueError, and a caller of this package
+        # is promised BackupError for every refusal on the path.
+        raise BackupError(
+            "the key agreement refused this container's key material: the container "
+            "was altered, or the key file is damaged"
+        ) from exc
     key = _derive_key(secret, parsed["kind"])
     try:
         return AESGCM(key).decrypt(
             parsed["nonce"],
-            bytes(container)[parsed["header_length"] :],
+            # A view, not a copy: slicing the bytes would duplicate a payload of up
+            # to 64 MiB before the tag that decides whether it is worth keeping.
+            memoryview(container)[parsed["header_length"] :],
             parsed["header"],
         )
     except InvalidTag as exc:
@@ -164,9 +217,13 @@ def open_file(
     recipient: hybrid.KemSecretKey,
     expect_kind: int | None = None,
 ) -> bytes:
-    """Read a sealed container from a path and recover the file inside."""
+    """Read a sealed container from a path and recover the file inside.
 
-    return open_container(Path(path).read_bytes(), recipient, expect_kind)
+    The file's size is checked before it is read, so a container a stranger sent
+    cannot cost this process more memory than the limit in ``MAX_CONTAINER_SIZE``.
+    """
+
+    return open_container(_read_container_file(Path(path)), recipient, expect_kind)
 
 
 __all__ = [

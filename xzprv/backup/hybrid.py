@@ -38,6 +38,10 @@ ML_KEM_768_PUBLIC_LENGTH = 1184
 ML_KEM_768_SECRET_LENGTH = 2400
 ML_KEM_768_CIPHERTEXT_LENGTH = 1088
 SHARED_SECRET_LENGTH = 32
+# FIPS 203 stores the public key inside a decapsulation key as
+# dkPKE || ek || H(ek) || z, so the copy a key file carries beside the secret can
+# be checked against the one inside it rather than trusted.
+ML_KEM_768_EK_OFFSET = ML_KEM_768_SECRET_LENGTH - ML_KEM_768_PUBLIC_LENGTH - 64
 
 INSTALL_HINT = "python3 -m pip install 'xzprv[backup]'"
 
@@ -97,6 +101,19 @@ class KemSecretKey:
             raise ValueError(
                 f"the ML-KEM-768 public key must be {ML_KEM_768_PUBLIC_LENGTH} bytes, "
                 f"got {len(self.post_quantum_public)}"
+            )
+        # The stored public half is what the transcript uses, so a copy that is
+        # not the one inside the secret key derives a secret that never matches
+        # the sealer's. Nothing raises at that point: the container simply does
+        # not open, and the reason given is the wrong key. Refusing the mismatch
+        # here is what turns that into a refusal of the key file.
+        stored = self.post_quantum[
+            ML_KEM_768_EK_OFFSET : ML_KEM_768_EK_OFFSET + ML_KEM_768_PUBLIC_LENGTH
+        ]
+        if stored != self.post_quantum_public:
+            raise ValueError(
+                "the ML-KEM public key stored beside this secret key is not the one "
+                "inside the ML-KEM secret key"
             )
 
 
@@ -178,7 +195,9 @@ def public_key_of(secret_key: KemSecretKey) -> KemPublicKey:
     """The public key that belongs to this secret key.
 
     The X25519 half is derived from the X25519 secret; the ML-KEM half is the
-    public key the secret key carries, which is why the key file stores it.
+    public key the secret key carries, which is why the key file stores it. The
+    constructor has already refused a stored copy that is not the one inside the
+    ML-KEM secret key, so what this returns is the key's own public key.
     """
 
     x25519, serialization, _ = libraries()
