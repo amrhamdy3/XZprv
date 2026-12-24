@@ -232,6 +232,26 @@ class RoundTripTests(unittest.TestCase):
             expected[index : index + 4] for index in range(0, len(expected), 4)
         ))
 
+    def test_the_payload_is_decrypted_through_a_view_and_not_a_copy(self) -> None:
+        # A container carries up to 64 MiB, and slicing it to strip the header
+        # copied the whole payload a second time before the tag was checked.
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+        seen: dict = {}
+        real = AESGCM.decrypt
+
+        def spy(self_, nonce, data, associated_data):
+            seen["data"] = data
+            return real(self_, nonce, data, associated_data)
+
+        container = backup.seal(BACKUP_BYTES, self.public_key, backup.KIND_BACKUP)
+        with mock.patch.object(AESGCM, "decrypt", spy):
+            self.assertEqual(
+                backup.open_container(container, self.secret_key, backup.KIND_BACKUP), BACKUP_BYTES
+            )
+        self.assertIsInstance(seen["data"], memoryview)
+        self.assertIs(seen["data"].obj, container)
+
     def test_a_file_larger_than_the_limit_is_refused(self) -> None:
         too_big = b"\x00" * (backup.MAX_PAYLOAD + 1)
         with self.assertRaises(backup.BackupError) as caught:
@@ -338,6 +358,43 @@ class RefusalTests(unittest.TestCase):
         with self.assertRaises(backup.BackupError):
             backup.open_container(bytes(data), self.secret_key)
 
+    def test_a_container_whose_x25519_half_is_not_a_point_is_a_refusal(self) -> None:
+        """An all-zero classical half is a well-formed encoding, so it gets through.
+
+        The header parses, because the field is 32 bytes and the encoding is
+        canonical; the key agreement is the first place that refuses it. That
+        refusal used to escape as a ValueError, which the command line does not
+        catch, so a file a stranger sent could end in a traceback rather than in
+        a refusal.
+        """
+
+        parsed = container_format.parse_header(self.container)
+        hostile = hybrid.KemCiphertext(
+            classical=b"\x00" * hybrid.X25519_PUBLIC_LENGTH,
+            post_quantum=parsed["kem_ciphertext"].post_quantum,
+        )
+        encoded = encoding.encode_kem_ciphertext(hostile)
+        rebuilt = (
+            self.container[: backup.HEADER_LENGTH - backup.NONCE_SIZE - len(encoded)]
+            + encoded
+            + self.container[backup.HEADER_LENGTH - backup.NONCE_SIZE :]
+        )
+        self.assertEqual(len(rebuilt), len(self.container))
+        with self.assertRaises(backup.BackupError) as caught:
+            backup.open_container(rebuilt, self.secret_key)
+        self.assertIn("key agreement", str(caught.exception))
+
+    def test_a_public_key_whose_x25519_half_is_not_a_point_is_a_refusal(self) -> None:
+        # The same refusal on the sealing side, where the key came from a file
+        # somebody sent: `seal` must say so rather than raise ValueError.
+        hostile = hybrid.KemPublicKey(
+            classical=b"\x00" * hybrid.X25519_PUBLIC_LENGTH,
+            post_quantum=self.public_key.post_quantum,
+        )
+        with self.assertRaises(backup.BackupError) as caught:
+            backup.seal(BACKUP_BYTES, hostile, backup.KIND_BACKUP)
+        self.assertIn("X25519", str(caught.exception))
+
     def test_a_rewritten_classical_half_does_not_open(self) -> None:
         """The harvest-now-decrypt-later case, driven as an attacker would.
 
@@ -394,6 +451,37 @@ class RefusalTests(unittest.TestCase):
 class KeyFileTests(unittest.TestCase):
     def setUp(self) -> None:
         self.public_key, self.secret_key = hybrid.kem_generate()
+
+    def test_a_key_file_whose_public_half_is_not_its_own_is_refused_as_damaged(self) -> None:
+        # Before this check the file was accepted, and the failure surfaced later
+        # as "this container is sealed to a different recipient key" on a backup
+        # that was sealed to exactly that key. The wrong diagnosis is the harm:
+        # it sends the owner looking for another copy of a file that is fine.
+        blob = bytearray(keys.encode_secret_key(self.secret_key))
+        blob[-1] ^= 0x01
+        with self.assertRaises(backup.BackupError) as caught:
+            keys.decode_secret_key(bytes(blob))
+        self.assertIn("damaged", str(caught.exception))
+
+    def test_a_secret_key_whose_public_half_is_not_its_own_is_refused(self) -> None:
+        other_public, _other_secret = hybrid.kem_generate()
+        with self.assertRaises(ValueError):
+            hybrid.KemSecretKey(
+                classical=self.secret_key.classical,
+                post_quantum=self.secret_key.post_quantum,
+                post_quantum_public=other_public.post_quantum,
+            )
+
+    def test_the_public_key_a_key_file_yields_is_the_one_inside_its_secret(self) -> None:
+        exported = hybrid.public_key_of(self.secret_key)
+        self.assertEqual(exported.post_quantum, self.secret_key.post_quantum_public)
+        self.assertEqual(
+            exported.post_quantum,
+            self.secret_key.post_quantum[
+                hybrid.ML_KEM_768_EK_OFFSET : hybrid.ML_KEM_768_EK_OFFSET
+                + hybrid.ML_KEM_768_PUBLIC_LENGTH
+            ],
+        )
 
     def test_a_key_file_round_trips(self) -> None:
         blob = keys.encode_secret_key(self.secret_key)
@@ -573,13 +661,22 @@ class WithoutTheExtraTests(unittest.TestCase):
         self.assertEqual(described["payload_bytes"], len(bytes.fromhex(legacy_fixture()["plaintext_hex"])))
 
     def test_a_key_file_is_readable_with_no_key_material(self) -> None:
+        # The stored public half has to be the one inside the ML-KEM secret key,
+        # so this synthetic file carries it where FIPS 203 puts it rather than
+        # three unrelated runs of bytes.
+        public = b"\x03" * hybrid.ML_KEM_768_PUBLIC_LENGTH
+        secret = (
+            b"\x02" * hybrid.ML_KEM_768_EK_OFFSET
+            + public
+            + b"\x02" * (hybrid.ML_KEM_768_SECRET_LENGTH - hybrid.ML_KEM_768_EK_OFFSET - hybrid.ML_KEM_768_PUBLIC_LENGTH)
+        )
         blob = b"".join(
             (
                 keys.MAGIC,
                 bytes([keys.VERSION]),
                 b"\x01" * 32,
-                b"\x02" * 2400,
-                b"\x03" * 1184,
+                secret,
+                public,
             )
         )
         secret_key = keys.decode_secret_key(blob)
