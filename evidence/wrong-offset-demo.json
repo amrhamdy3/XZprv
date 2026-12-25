@@ -1,6 +1,6 @@
 {
   "run": "wrong offset demo",
-  "when": "2026-12-18T13:40:37+0200",
+  "when": "2026-12-25T13:18:56+0200",
   "network": "stagenet",
   "offline": true,
   "peerless": true,
@@ -12,8 +12,8 @@
     {
       "step": 1,
       "does": "create a wallet with a seed offset",
-      "address_without_offset": "543SEYbGTWVKiwAXARboQkXREwi1RRtndLj1ybqdy7Kbbw4JCuVAzKZWCMfqN2CRuGiyhf682Tngogzh7qE2CSe79K9tV5R",
-      "address_with_offset": "52w3p2N939tVNMUVWkM5dkGXDhbZ2PTQt9vWTHyBzP9B2ZCzpcvynA3aekpogHhyz5guWM8R5N9TFAqPfWU7KTAzGKtXM5m",
+      "address_without_offset": "53SfimrXbhNXSN3VdR1D4cWouQEkmxWJAhCYhtHvtwrK591sxVErd1cWDvwQGevT8JbSGvsvPVHaGgK3oU3w36Us6JRD6ha",
+      "address_with_offset": "59SqCRSjaF8Y5maCCd71uri3PTBN5hnEYNvSdmnpLED587Q3FCFvHoS1ituHmbCKDnPhRpgY2QCBzRsEDEV6zXXCE8mwfZX",
       "addresses_differ": true
     },
     {
@@ -21,7 +21,7 @@
       "does": "fund the wallet the chain will pay",
       "blocks_mined_before_payment": 75,
       "blocks_mined_after_payment": 10,
-      "txid": "fbabbb953b50b2b8ed82bedc614f1b1a55632d4aefa56dcfee1005f74dff38a3",
+      "txid": "69a767d8fdee0ae319d53fbe71d9c09dc100de02ef8177e0a43c08d472741f49",
       "amount_piconero": 3000000000000,
       "balance_piconero": 3000000000000,
       "spendable_piconero": 3000000000000
@@ -30,61 +30,61 @@
       "step": 3,
       "does": "restore the same seed without the offset",
       "offset_given": false,
-      "command": "python3 -m xzprv restore --network stagenet --monero-bin <monero-bin> --daemon-address 127.0.0.1:<port> --wallet-dir <workdir>/wallet --wallet demo-wrong --height 0 --no-password --seed-file <workdir>/demo-seed.txt --expect-address 52w3p2N939tVNMUVWkM5dkGXDhbZ2PTQt9vWTHyBzP9B2ZCzpcvynA3aekpogHhyz5guWM8R5N9TFAqPfWU7KTAzGKtXM5m"
+      "command": "python3 -m xzprv restore --network stagenet --monero-bin <monero-bin> --daemon-address 127.0.0.1:<port> --wallet-dir <workdir>/wallet --wallet demo-wrong --height 0 --no-password --seed-file <workdir>/demo-seed.txt --expect-address 59SqCRSjaF8Y5maCCd71uri3PTBN5hnEYNvSdmnpLED587Q3FCFvHoS1ituHmbCKDnPhRpgY2QCBzRsEDEV6zXXCE8mwfZX"
     },
     {
       "step": 4,
       "does": "the tool refuses to call it a success",
       "exit_code": 1,
       "lines": [
-        "the restored wallet derives 543SEYbGTWVKiwAXARboQkXREwi1RRtndLj1ybqdy7Kbbw4JCuVAzKZWCMfqN2CRuGiyhf682Tngogzh7qE2CSe79K9tV5R",
-        "the address you expected is 52w3p2N939tVNMUVWkM5dkGXDhbZ2PTQt9vWTHyBzP9B2ZCzpcvynA3aekpogHhyz5guWM8R5N9TFAqPfWU7KTAzGKtXM5m",
+        "the restored wallet derives 53SfimrXbhNXSN3VdR1D4cWouQEkmxWJAhCYhtHvtwrK591sxVErd1cWDvwQGevT8JbSGvsvPVHaGgK3oU3w36Us6JRD6ha",
+        "the address you expected is 59SqCRSjaF8Y5maCCd71uri3PTBN5hnEYNvSdmnpLED587Q3FCFvHoS1ituHmbCKDnPhRpgY2QCBzRsEDEV6zXXCE8mwfZX",
         "those are two different wallets: this one holds 0 piconero and will never receive the payment",
         "restore again with --seed-offset and the passphrase this wallet was made with"
       ],
-      "stdout": "the restored wallet derives 543SEYbGTWVKiwAXARboQkXREwi1RRtndLj1ybqdy7Kbbw4JCuVAzKZWCMfqN2CRuGiyhf682Tngogzh7qE2CSe79K9tV5R\nthe address you expected is 52w3p2N939tVNMUVWkM5dkGXDhbZ2PTQt9vWTHyBzP9B2ZCzpcvynA3aekpogHhyz5guWM8R5N9TFAqPfWU7KTAzGKtXM5m\nthose are two different wallets: this one holds 0 piconero and will never receive the payment\nrestore again with --seed-offset and the passphrase this wallet was made with\n",
+      "stdout": "the restored wallet derives 53SfimrXbhNXSN3VdR1D4cWouQEkmxWJAhCYhtHvtwrK591sxVErd1cWDvwQGevT8JbSGvsvPVHaGgK3oU3w36Us6JRD6ha\nthe address you expected is 59SqCRSjaF8Y5maCCd71uri3PTBN5hnEYNvSdmnpLED587Q3FCFvHoS1ituHmbCKDnPhRpgY2QCBzRsEDEV6zXXCE8mwfZX\nthose are two different wallets: this one holds 0 piconero and will never receive the payment\nrestore again with --seed-offset and the passphrase this wallet was made with\n",
       "stderr": "",
-      "derived_address": "543SEYbGTWVKiwAXARboQkXREwi1RRtndLj1ybqdy7Kbbw4JCuVAzKZWCMfqN2CRuGiyhf682Tngogzh7qE2CSe79K9tV5R"
+      "derived_address": "53SfimrXbhNXSN3VdR1D4cWouQEkmxWJAhCYhtHvtwrK591sxVErd1cWDvwQGevT8JbSGvsvPVHaGgK3oU3w36Us6JRD6ha"
     },
     {
       "step": 5,
       "does": "the same restore with the offset returns the wallet the chain paid",
       "exit_code": 0,
-      "command": "python3 -m xzprv restore --network stagenet --monero-bin <monero-bin> --daemon-address 127.0.0.1:<port> --wallet-dir <workdir>/wallet --wallet demo-right --height 0 --no-password --seed-file <workdir>/demo-seed.txt --expect-address 52w3p2N939tVNMUVWkM5dkGXDhbZ2PTQt9vWTHyBzP9B2ZCzpcvynA3aekpogHhyz5guWM8R5N9TFAqPfWU7KTAzGKtXM5m --seed-offset demo-offset-not-a-secret",
-      "address": "52w3p2N939tVNMUVWkM5dkGXDhbZ2PTQt9vWTHyBzP9B2ZCzpcvynA3aekpogHhyz5guWM8R5N9TFAqPfWU7KTAzGKtXM5m",
+      "command": "python3 -m xzprv restore --network stagenet --monero-bin <monero-bin> --daemon-address 127.0.0.1:<port> --wallet-dir <workdir>/wallet --wallet demo-right --height 0 --no-password --seed-file <workdir>/demo-seed.txt --expect-address 59SqCRSjaF8Y5maCCd71uri3PTBN5hnEYNvSdmnpLED587Q3FCFvHoS1ituHmbCKDnPhRpgY2QCBzRsEDEV6zXXCE8mwfZX --seed-offset demo-offset-not-a-secret",
+      "address": "59SqCRSjaF8Y5maCCd71uri3PTBN5hnEYNvSdmnpLED587Q3FCFvHoS1ituHmbCKDnPhRpgY2QCBzRsEDEV6zXXCE8mwfZX",
       "balance_piconero": 3000000000000,
       "spendable_piconero": 3000000000000,
       "txids": [
-        "fbabbb953b50b2b8ed82bedc614f1b1a55632d4aefa56dcfee1005f74dff38a3"
+        "69a767d8fdee0ae319d53fbe71d9c09dc100de02ef8177e0a43c08d472741f49"
       ],
-      "stdout": "restored demo-right on stagenet, from height 0\n  address 52w3p2N939tVNMUVWkM5dkGXDhbZ2PTQt9vWTHyBzP9B2ZCzpcvynA3aekpogHhyz5guWM8R5N9TFAqPfWU7KTAzGKtXM5m\n  balance 3000000000000 piconero (3 XMR), spendable 3000000000000 piconero\n  scanned to height 99\n  the seed was used and dropped; it is not in this output, and not in any log\n  a seed offset was applied: this is the wallet that offset derives, not the plain one\n"
+      "stdout": "restored demo-right on stagenet, from height 0\n  address 59SqCRSjaF8Y5maCCd71uri3PTBN5hnEYNvSdmnpLED587Q3FCFvHoS1ituHmbCKDnPhRpgY2QCBzRsEDEV6zXXCE8mwfZX\n  balance 3000000000000 piconero (3 XMR), spendable 3000000000000 piconero\n  scanned to height 94\n  the seed was used and dropped; it is not in this output, and not in any log\n  a seed offset was applied: this is the wallet that offset derives, not the plain one\n"
     }
   ],
   "status": "pass",
   "daemon": {
-    "version": "0.18.1.0-release",
+    "version": "0.18.5.5-release",
     "nettype": "stagenet",
     "peers": 0
   },
   "monero": {
-    "release": "monero-x86_64-linux-gnu-v0.18.1.0",
-    "monerod_version": "0.18.1.0-release",
-    "wallet_rpc_version": "0.18.1.0-release"
+    "release": "monero-x86_64-linux-gnu-v0.18.5.5",
+    "monerod_version": "0.18.5.5-release",
+    "wallet_rpc_version": "0.18.5.5-release"
   },
   "reproduce": "XZPRV_MONERO_BIN=<the release directory> python3 -m xzprv demo-wrong-offset --json-out evidence/wrong-offset-demo.json",
   "seed": {
     "words": 25,
-    "fingerprint": "9aea38a1a42aca05"
+    "fingerprint": "76bcd317c68986e2"
   },
   "chain": {
     "blocks_mined": 86,
-    "tip": 98,
+    "tip": 93,
     "peers": 0
   },
   "workdir_deleted": true,
   "wallet_files_left": [],
-  "elapsed_seconds": 26.2,
-  "transcript": "xzprv demo-wrong-offset\nnetwork stagenet, peerless: the daemon runs with --offline and --fixed-difficulty 1\nmonero monerod 0.18.1.0-release, monero-wallet-rpc 0.18.1.0-release\n\nstep 1  create a wallet with a seed offset\n  the same 25 words, no offset        <plain>\n  the same 25 words, with the offset  <paid>\n  one phrase, two different addresses: the offset is not in the 25 words\n\nstep 2  fund the wallet the chain will pay\n  the payer mined 75 blocks to itself\n  the payer paid 3 XMR to <paid> in <txid>\n  the payer mined 10 more blocks, so the payment is spendable\n  that wallet holds 3 XMR, spendable 3 XMR\n\nstep 3  restore the same 25 words without the offset: the mistake\n  the 25 words are the same; the offset was left out\n  python3 -m xzprv restore --network stagenet --monero-bin <monero-bin> --daemon-address 127.0.0.1:<port> --wallet-dir <workdir>/wallet --wallet demo-wrong --height 0 --no-password --seed-file <workdir>/demo-seed.txt --expect-address <paid>\n\nstep 4  the tool refuses to call it a success\n  the tool printed, and exited 1:\n\nthe restored wallet derives <plain>\nthe address you expected is <paid>\nthose are two different wallets: this one holds 0 piconero and will never receive the payment\nrestore again with --seed-offset and the passphrase this wallet was made with\n\n  exit code 1\n\nstep 5  the same restore with the offset returns the wallet the chain paid\n  python3 -m xzprv restore --network stagenet --monero-bin <monero-bin> --daemon-address 127.0.0.1:<port> --wallet-dir <workdir>/wallet --wallet demo-right --height 0 --no-password --seed-file <workdir>/demo-seed.txt --expect-address <paid> --seed-offset demo-offset-not-a-secret\n  address <paid>\n  balance 3000000000000 piconero (3 XMR), spendable 3000000000000 piconero\n  exit code 0\n  the same wallet file, opened in the engine and read back from the chain\n\nthe chain is gone: the data directory, every wallet file and the seed file were deleted",
+  "elapsed_seconds": 43.7,
+  "transcript": "xzprv demo-wrong-offset\nnetwork stagenet, peerless: the daemon runs with --offline and --fixed-difficulty 1\nmonero monerod 0.18.5.5-release, monero-wallet-rpc 0.18.5.5-release\n\nstep 1  create a wallet with a seed offset\n  the same 25 words, no offset        <plain>\n  the same 25 words, with the offset  <paid>\n  one phrase, two different addresses: the offset is not in the 25 words\n\nstep 2  fund the wallet the chain will pay\n  the payer mined 75 blocks to itself\n  the payer paid 3 XMR to <paid> in <txid>\n  the payer mined 10 more blocks, so the payment is spendable\n  that wallet holds 3 XMR, spendable 3 XMR\n\nstep 3  restore the same 25 words without the offset: the mistake\n  the 25 words are the same; the offset was left out\n  python3 -m xzprv restore --network stagenet --monero-bin <monero-bin> --daemon-address 127.0.0.1:<port> --wallet-dir <workdir>/wallet --wallet demo-wrong --height 0 --no-password --seed-file <workdir>/demo-seed.txt --expect-address <paid>\n\nstep 4  the tool refuses to call it a success\n  the tool printed, and exited 1:\n\nthe restored wallet derives <plain>\nthe address you expected is <paid>\nthose are two different wallets: this one holds 0 piconero and will never receive the payment\nrestore again with --seed-offset and the passphrase this wallet was made with\n\n  exit code 1\n\nstep 5  the same restore with the offset returns the wallet the chain paid\n  python3 -m xzprv restore --network stagenet --monero-bin <monero-bin> --daemon-address 127.0.0.1:<port> --wallet-dir <workdir>/wallet --wallet demo-right --height 0 --no-password --seed-file <workdir>/demo-seed.txt --expect-address <paid> --seed-offset demo-offset-not-a-secret\n  address <paid>\n  balance 3000000000000 piconero (3 XMR), spendable 3000000000000 piconero\n  exit code 0\n  the same wallet file, opened in the engine and read back from the chain\n\nthe chain is gone: the data directory, every wallet file and the seed file were deleted",
   "summary": {
     "steps": 5,
     "the_tool_caught_it": true,

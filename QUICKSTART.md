@@ -114,11 +114,11 @@ not the wallet, and the two libraries it needs are what the extra installs.
 
 ## Optional: the live Monero proof
 
-Download the official Monero binaries (v0.18.1.0) from
+Download the official Monero binaries (v0.18.5.5) from
 <https://www.getmonero.org/downloads/>, then:
 
 ```sh
-XZPRV_MONERO_BIN=/path/to/monero-x86_64-linux-gnu-v0.18.1.0 xzprv live-subaddress
+XZPRV_MONERO_BIN=/path/to/monero-x86_64-linux-gnu-v0.18.5.5 xzprv live-subaddress
 ```
 
 This starts a local `monerod --regtest --offline` chain on loopback, with no

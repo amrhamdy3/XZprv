@@ -133,7 +133,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help=(
             "directory holding monerod and monero-wallet-rpc (default: $XZPRV_MONERO_BIN); "
-            "the wallet must be v0.18.1.0, see docs/status.md"
+            "the wallet must be v0.18.5.5, see docs/status.md"
         ),
     )
     hidden.add_argument("--blocks", type=int, default=70, help="blocks to mine to the wallet under test")
@@ -150,7 +150,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help=(
             "directory holding monerod and monero-wallet-rpc (default: $XZPRV_MONERO_BIN); "
-            "the wallet must be v0.18.1.0, see docs/status.md"
+            "the wallet must be v0.18.5.5, see docs/status.md"
         ),
     )
     sub.add_argument("--blocks", type=int, default=70, help="blocks to mine to the wallet under test")

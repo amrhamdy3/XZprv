@@ -60,7 +60,7 @@ placeholders so the document is the same on every machine:
 ```text
 xzprv demo-wrong-offset
 network stagenet, peerless: the daemon runs with --offline and --fixed-difficulty 1
-monero monerod 0.18.1.0-release, monero-wallet-rpc 0.18.1.0-release
+monero monerod 0.18.5.5-release, monero-wallet-rpc 0.18.5.5-release
 
 step 1  create a wallet with a seed offset
   the same 25 words, no offset        <plain>
@@ -139,8 +139,8 @@ that works.
 This is what the tool printed at step 4, with the addresses of that run:
 
 ```text
-the restored wallet derives 543SEYbGTWVKiwAXARboQkXREwi1RRtndLj1ybqdy7Kbbw4JCuVAzKZWCMfqN2CRuGiyhf682Tngogzh7qE2CSe79K9tV5R
-the address you expected is 52w3p2N939tVNMUVWkM5dkGXDhbZ2PTQt9vWTHyBzP9B2ZCzpcvynA3aekpogHhyz5guWM8R5N9TFAqPfWU7KTAzGKtXM5m
+the restored wallet derives 53SfimrXbhNXSN3VdR1D4cWouQEkmxWJAhCYhtHvtwrK591sxVErd1cWDvwQGevT8JbSGvsvPVHaGgK3oU3w36Us6JRD6ha
+the address you expected is 59SqCRSjaF8Y5maCCd71uri3PTBN5hnEYNvSdmnpLED587Q3FCFvHoS1ituHmbCKDnPhRpgY2QCBzRsEDEV6zXXCE8mwfZX
 those are two different wallets: this one holds 0 piconero and will never receive the payment
 restore again with --seed-offset and the passphrase this wallet was made with
 ```

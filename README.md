@@ -38,7 +38,7 @@ The strongest claim here is native XMR recovery: a wallet mined, spent, and was
 restored from its seed, with the balance reproduced from chain arithmetic. That
 run needs the official Monero binaries, so CI does it on every push instead of
 asking you to trust a number in a document. The job
-`native XMR proofs (Monero binaries)` downloads Monero v0.18.1.0 from
+`native XMR proofs (Monero binaries)` downloads Monero v0.18.5.5 from
 downloads.getmonero.org, verifies binaryFate's signing key and the GPG signature
 on getmonero's signed hash list, cross-checks the current release binary against
 that list, then runs `live-xmr`, `live-ringct`, `live-subaddress` and `demo-wrong-offset`
@@ -151,9 +151,9 @@ python3 -m xzprv address                # the wallet commands: address, receive,
                                         # export-seed, restore, set-password (see QUICKSTART.md)
 python3 -m xzprv backup                 # seal and open a container to X25519 + ML-KEM-768
                                         # (needs the optional backup extra)
-XZPRV_MONERO_BIN=/path/to/monero-x86_64-linux-gnu-v0.18.1.0 python3 -m xzprv live-ringct
+XZPRV_MONERO_BIN=/path/to/monero-x86_64-linux-gnu-v0.18.5.5 python3 -m xzprv live-ringct
                                         # the same check with RingCT on: hidden amounts
-XZPRV_MONERO_BIN=/path/to/monero-x86_64-linux-gnu-v0.18.1.0 python3 -m xzprv live-subaddress
+XZPRV_MONERO_BIN=/path/to/monero-x86_64-linux-gnu-v0.18.5.5 python3 -m xzprv live-subaddress
                                         # subaddresses: receive to a derived address, restore, compare
 python3 -m xzprv exposure --receipt ADDR --view-key full
                                         # what an operation would disclose, before it happens
