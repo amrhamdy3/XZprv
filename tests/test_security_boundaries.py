@@ -8,9 +8,12 @@ whole point of this file: the threat model is a claim, and these are the checks
 behind the claim.
 """
 
+import ast
 import re
 import unittest
 from pathlib import Path
+
+from xzprv import seedformats
 
 from xzprv.engines.xmr_rpc import MoneroWalletRpcEngine
 from xzprv.errors import XzprvError
@@ -35,6 +38,45 @@ SCANNED_SUFFIXES = {".py", ".md", ".json", ".toml", ".sh", ".txt", ""}
 SKIPPED_DIRECTORIES = {".git", "__pycache__", ".venv", "build", "dist"}
 
 
+WORDS = frozenset(seedformats.WORDS)
+
+
+def seed_shaped_windows(text: str) -> bool:
+    """Whether any 25 consecutive words in this text are all from the wordlist.
+
+    The per-line pattern cannot see a seed written one word per line, wrapped in
+    a paragraph, or laid out in a markdown table. This can, and it does not fire
+    on prose: 25 consecutive words that all belong to the Monero wordlist is a
+    seed, not a sentence.
+    """
+
+    tokens = re.findall(r"[a-z]+", text.lower())
+    for start in range(len(tokens) - 24):
+        if all(token in WORDS for token in tokens[start : start + 25]):
+            return True
+    return False
+
+
+def modules_reading_the_seed(root: Path) -> list[str]:
+    """Every module outside xzprv/seed.py that reaches for reveal_seed.
+
+    Parsed, not grepped: `getattr(engine, "reveal_seed")`, a space before the
+    parenthesis, and a call split across lines all evade a substring search.
+    """
+
+    offenders: list[str] = []
+    for path in (root / "xzprv").rglob("*.py"):
+        if path.name == "seed.py":
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Attribute) and node.attr == "reveal_seed":
+                offenders.append(f"{path.relative_to(root)}:{node.lineno}")
+            elif isinstance(node, ast.Constant) and node.value == "reveal_seed":
+                offenders.append(f"{path.relative_to(root)}:{node.lineno}")
+    return offenders
+
+
 def repository_text_files():
     for path in ROOT.rglob("*"):
         if not path.is_file():
@@ -56,6 +98,33 @@ class SecretScanTests(unittest.TestCase):
                 if SEED_SHAPE.search(line):
                     offenders.append(f"{path.relative_to(ROOT)}:{number}")
         self.assertEqual(offenders, [], f"seed-shaped lines found: {offenders}")
+
+    def test_no_seed_hidden_across_lines(self) -> None:
+        # The wordlists in xzprv/data are made of wordlist words, so a window of
+        # them proves nothing; every other text file has to stay clean.
+        offenders = [
+            str(path.relative_to(ROOT))
+            for path in repository_text_files()
+            if "xzprv/data" not in path.as_posix()
+            and seed_shaped_windows(path.read_text(encoding="utf-8", errors="replace"))
+        ]
+        self.assertEqual(offenders, [], f"files that hide a seed across lines: {offenders}")
+
+    def test_the_cross_line_scan_sees_a_seed_written_one_word_per_line(self) -> None:
+        seed = "\n".join(["abandon"] * 25)
+        self.assertFalse(SEED_SHAPE.search(seed), "the single-line pattern caught it, so this proves nothing")
+        self.assertTrue(seed_shaped_windows(seed))
+
+    def test_the_cross_line_scan_sees_a_seed_in_a_markdown_table(self) -> None:
+        row = "| " + " | ".join(["abandon"] * 25) + " |"
+        self.assertTrue(seed_shaped_windows(row))
+
+    def test_the_cross_line_scan_does_not_fire_on_prose(self) -> None:
+        prose = (
+            "the wallet restores from the seed the user writes down and the chain says what it "
+            "held at that block so a restore is checked against the chain and not against itself"
+        )
+        self.assertFalse(seed_shaped_windows(prose))
 
     def test_no_private_key_block(self) -> None:
         offenders = [
@@ -105,13 +174,20 @@ class EngineBoundaryTests(unittest.TestCase):
     def test_key_material_is_read_in_one_module(self) -> None:
         # reveal_seed is the only way a seed comes back out of the engine, and
         # xzprv.seed is the only place that asks for it.
-        offenders = []
-        for path in (ROOT / "xzprv").rglob("*.py"):
-            if path.name == "seed.py":
-                continue
-            if ".reveal_seed(" in path.read_text(encoding="utf-8"):
-                offenders.append(str(path.relative_to(ROOT)))
+        offenders = modules_reading_the_seed(ROOT)
         self.assertEqual(offenders, [], f"modules that read a seed outside xzprv/seed.py: {offenders}")
+
+    def test_the_scan_sees_the_seed_read_through_getattr(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as directory:
+            package = Path(directory) / "xzprv"
+            package.mkdir()
+            (package / "seed.py").write_text("engine.reveal_seed()\n", encoding="utf-8")
+            (package / "sneaky.py").write_text(
+                'def read(engine):\n    return getattr(engine, "reveal_seed")()\n', encoding="utf-8"
+            )
+            self.assertEqual(modules_reading_the_seed(Path(directory)), ["xzprv/sneaky.py:2"])
 
     def test_snapshot_has_no_field_for_key_material(self) -> None:
         fields = set(WalletSnapshot.__dataclass_fields__)
