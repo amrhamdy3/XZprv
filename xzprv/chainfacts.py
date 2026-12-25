@@ -30,8 +30,9 @@ Four rules, each of them a refusal rather than a guess:
   ``ChainUnavailable`` for every other error, so "the node could not answer" can
   never read as "there is no such block".
 * **Nothing is cached across a question it could have changed the answer to.**
-  Hashes and transaction lists for a height are stable once a block is buried, so
-  they are cached; ``get_info`` is not, because the tip moves.
+  A hash and a transaction list for a height are stable once a block is buried, so
+  they are cached. Absence is not cached, and neither is ``get_info``: a height
+  past the tip becomes a block as the chain grows, and the tip moves.
 
 No wallet, no key and no secret is involved: this asks a node about blocks.
 """
@@ -177,7 +178,9 @@ class DaemonChain:
             "get_block_header_by_height", {"height": height}, absent_is_none=True
         )
         if payload is None:
-            self._hashes[height] = None
+            # Not cached on purpose: a height past the tip becomes a block as the
+            # chain grows, and a cached None would keep answering "no such block"
+            # for the rest of this object's life.
             return None
         header = payload.get("block_header")
         if not isinstance(header, dict):
@@ -205,7 +208,8 @@ class DaemonChain:
             return self._txids[height]
         payload = self._call("get_block", {"height": height}, absent_is_none=True)
         if payload is None:
-            self._txids[height] = ()
+            # Not cached, for the same reason as a missing header: absence here is
+            # a fact about the tip, and the tip moves.
             return ()
         raw = payload.get("json")
         if not isinstance(raw, str):
@@ -218,6 +222,14 @@ class DaemonChain:
             raise ChainUnavailable(
                 f"the node at {self.address} answered block {height} with a body that is not JSON: {exc}"
             ) from exc
+        # JSON that parses but is not an object - null, a list, a number - has no
+        # tx_hashes to read, and .get on it would raise AttributeError out of a
+        # refusal path that promises ChainUnavailable.
+        if not isinstance(parsed, dict):
+            raise ChainUnavailable(
+                f"the node at {self.address} answered block {height} with a "
+                f"{type(parsed).__name__}, not an object"
+            )
         hashes = parsed.get("tx_hashes")
         if not isinstance(hashes, list):
             raise ChainUnavailable(
