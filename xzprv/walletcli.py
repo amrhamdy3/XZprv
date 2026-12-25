@@ -73,7 +73,7 @@ def add_address_parser(subparsers):
     add_wallet_options(parser)
     parser.add_argument("--no-qr", action="store_true", help="print the address without the QR code")
     parser.add_argument("--png", default=None, help="also write the QR code to this PNG path")
-    parser.add_argument("--scale", type=int, default=6, help="pixels per module in the PNG")
+    parser.add_argument("--scale", type=qr.scale_type, default=6, help="pixels per module in the PNG")
     parser.set_defaults(wallet_command="address")
     return parser
 

@@ -56,8 +56,26 @@ def documented_four_lines() -> str:
     marker = "This is what the tool printed at step 4, with the addresses of that run:"
     if marker not in text:
         raise AssertionError("docs/demo-wrong-offset.md has no four-line block")
-    block = text.split(marker, 1)[1].split("```text", 1)[1].split("```", 1)[0]
+    rest = text.split(marker, 1)[1]
+    if "```text" not in rest:
+        raise AssertionError(
+            "docs/demo-wrong-offset.md has no ```text block after the four-line sentence"
+        )
+    block = rest.split("```text", 1)[1].split("```", 1)[0]
     return block.strip("\n")
+
+
+class SeedGuardTests(unittest.TestCase):
+    def test_a_seed_on_one_line_is_caught(self):
+        self.assertTrue(looks_like_a_seed(" ".join(["word"] * 25)))
+
+    def test_a_seed_written_one_word_per_line_is_caught(self):
+        self.assertTrue(looks_like_a_seed("\n".join(["word"] * 25)))
+
+    def test_a_sentence_is_not_a_seed(self):
+        self.assertFalse(looks_like_a_seed(" ".join(["word"] * 24)))
+        self.assertFalse(looks_like_a_seed(" ".join(["Word"] * 25)))
+        self.assertFalse(looks_like_a_seed(" ".join(["word"] * 24) + " 1234"))
 
 
 class CapturedRunTests(unittest.TestCase):
@@ -119,8 +137,8 @@ class CapturedRunTests(unittest.TestCase):
         self.assertEqual(self.report["wallet_files_left"], [])
         self.assertEqual(self.report["seed"]["words"], 25)
         for value in _strings(self.report):
-            self.assertIsNone(
-                re.fullmatch(r"([a-z]+ ){24}[a-z]+", value),
+            self.assertFalse(
+                looks_like_a_seed(value),
                 "the captured run appears to contain a 25-word seed",
             )
 
@@ -160,6 +178,19 @@ class LiveDemoTests(unittest.TestCase):
     def test_the_run_deleted_every_wallet_it_made(self):
         self.assertTrue(self.report["workdir_deleted"])
         self.assertEqual(self.report["wallet_files_left"], [])
+
+
+def looks_like_a_seed(value: str) -> bool:
+    """Whether a string reads as a 25-word seed, however it is laid out.
+
+    The words are counted after splitting on any whitespace, because a seed
+    written one word per line is still a seed: a pattern that only allowed
+    single spaces between words could not match it, and this guard is the only
+    thing between a demo run and a committed seed.
+    """
+
+    words = value.split()
+    return len(words) == 25 and all(re.fullmatch(r"[a-z]+", word) for word in words)
 
 
 def _strings(value):

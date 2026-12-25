@@ -281,6 +281,34 @@ def run_checks(fixture: Fixture, snapshot: WalletSnapshot) -> list[Check]:
     return checks
 
 
+RECOVERY_FIELDS = (
+    "asset",
+    "engine_id",
+    "engine_kind",
+    "primary_address",
+    "addresses",
+    "balance",
+    "history",
+    "restore_height",
+    "synthetic",
+    "address_balances",
+)
+
+
+def recovery_identity(snapshot: WalletSnapshot) -> tuple[object, ...]:
+    """The part of a snapshot that a second recovery is required to reproduce.
+
+    ``notes`` is deliberately not part of it. An adapter writes live facts into
+    its notes ("chain height after scan: 3312044"), so comparing whole snapshots
+    made ``recovery_is_repeatable`` fail whenever a block arrived between the two
+    recoveries, on a wallet that had recovered perfectly. A red check on a good
+    wallet is worse than no check: it teaches whoever reads the report to
+    discount the ones that are real.
+    """
+
+    return tuple(getattr(snapshot, name) for name in RECOVERY_FIELDS)
+
+
 def run_acceptance(engine: WalletEngine, fixture: Fixture) -> EngineReport:
     """Run the full acceptance suite for one engine against one fixture."""
 
@@ -318,7 +346,7 @@ def run_acceptance(engine: WalletEngine, fixture: Fixture) -> EngineReport:
         checks.append(
             Check(
                 "recovery_is_repeatable",
-                second == snapshot,
+                recovery_identity(second) == recovery_identity(snapshot),
                 "recovering the same wallet twice must give the same snapshot",
             )
         )

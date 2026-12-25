@@ -135,7 +135,7 @@ def preflight(engine, request: SendRequest) -> dict:
             f"address is 95 characters (a standard address or a subaddress) or 106 (an integrated "
             f"address), and this one is {len(destination)}. Nothing was built."
         )
-    if destination_network is not request.network:
+    if destination_network != request.network:
         raise SendRefused(
             f"the destination is a {profile(destination_network).label} address, but this send is "
             f"on {prof.label}; nothing was built"
@@ -143,7 +143,7 @@ def preflight(engine, request: SendRequest) -> dict:
 
     own_address = engine.address()
     own_network = classify_address(own_address)
-    if own_network is not request.network:
+    if own_network != request.network:
         raise SendRefused(
             "this wallet's own address is "
             + (profile(own_network).label if own_network else "not on a network this build knows")
@@ -162,7 +162,10 @@ def preflight(engine, request: SendRequest) -> dict:
     if destination == own_address:
         notes.append("the destination is this wallet's own address: the money comes back, minus the fee")
     if request.amount == balance.spendable:
-        notes.append("this spends the whole spendable balance, so the fee comes out of the change")
+        notes.append(
+            "this is the whole spendable balance, and the fee comes on top of it: the engine will "
+            "refuse the transfer unless the amount is reduced by the fee"
+        )
 
     return {
         "network": prof.label,

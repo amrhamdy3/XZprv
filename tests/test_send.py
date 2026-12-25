@@ -213,6 +213,19 @@ class PreflightTests(unittest.TestCase):
         engine = FakeEngine(total=10**12, spendable=10**12)
         summary = send.preflight(engine, request(amount=10**12))
         self.assertTrue(any("whole spendable balance" in note for note in summary["notes"]))
+        # The fee is on top of the amount, so spending the whole balance is
+        # refused by the engine rather than paid out of change. The note used to
+        # say the opposite.
+        note = next(item for item in summary["notes"] if "whole spendable balance" in item)
+        self.assertIn("reduced by the fee", note)
+        self.assertNotIn("out of the change", note)
+
+    def test_a_network_named_as_text_is_still_understood(self):
+        # require_allowed accepts a name, so the comparison below it has to as
+        # well: identity on an enum refused every send whose network came in as
+        # the string "stagenet".
+        summary = send.preflight(FakeEngine(), request(network="stagenet"))
+        self.assertEqual(summary["destination_network"], "stagenet")
 
     def test_an_integrated_destination_is_accepted_and_named(self):
         summary = send.preflight(FakeEngine(), request(destination=STAGENET_INTEGRATED))

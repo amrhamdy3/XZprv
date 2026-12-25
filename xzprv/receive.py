@@ -138,12 +138,23 @@ def parse_xmr(text: str) -> int:
         value = Decimal(raw)
     except InvalidOperation as exc:
         raise ReceiveError(f"{text!r} is not an amount") from exc
+    if not value.is_finite():
+        # Decimal accepts "Infinity", "-Infinity" and "NaN". None of them is an
+        # amount, and int() of an infinity raises OverflowError out of a command
+        # that promised a refusal.
+        raise ReceiveError(f"{text!r} is not an amount: it has no finite value")
     if value <= 0:
         raise ReceiveError("an amount must be greater than zero")
     scaled = value * Decimal(10**12)
     if scaled != scaled.to_integral_value():
         raise ReceiveError(f"{text!r} is more precise than a piconero; XMR has 12 decimal places")
     return int(scaled)
+
+
+def _is_count(value) -> bool:
+    """Whether a value is a non-negative whole number an engine could mean."""
+
+    return not isinstance(value, bool) and isinstance(value, int) and value >= 0
 
 
 def receipts_from_transfers(
@@ -167,18 +178,28 @@ def receipts_from_transfers(
         index = 0
         subaddr = row.get("subaddr_index")
         if isinstance(subaddr, Mapping):
-            index = int(subaddr.get("minor", 0) or 0)
-        paid_to = str(row.get("address") or address)
+            minor = subaddr.get("minor", 0)
+            if not _is_count(minor):
+                # A row whose subaddress index is not a number cannot be keyed,
+                # and this function's contract is to drop what it cannot use.
+                continue
+            index = minor
+        confirmations = row.get("confirmations", 0)
+        if not _is_count(confirmations):
+            continue
         height = row.get("height")
+        if height is not None and not _is_count(height):
+            continue
+        paid_to = str(row.get("address") or address)
         bucket = str(row.get("bucket") or "")
         receipts.append(
             Receipt(
                 address=paid_to,
                 network=classify_address(paid_to) or network,
                 txid=txid,
-                amount=int(amount),
-                confirmations=int(row.get("confirmations", 0) or 0),
-                height=int(height) if height else None,
+                amount=amount,
+                confirmations=confirmations,
+                height=height,
                 in_pool=bucket == "pool" or bool(row.get("in_pool", False)),
                 address_index=index,
             )
@@ -206,7 +227,7 @@ def address_card(
     return AddressCard(
         address=address,
         network=found,
-        matches_network=found is network,
+        matches_network=found == network,
         disclosures=disclosures,
     )
 

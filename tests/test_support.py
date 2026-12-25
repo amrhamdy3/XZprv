@@ -184,5 +184,18 @@ class ConsoleWiringTests(unittest.TestCase):
         self.assertIn("self.support_entry.set_editable(False)", self.source)
 
 
+class ScaleTests(unittest.TestCase):
+    """`--scale 0` used to reach png_bytes and raise ValueError out of the command."""
+
+    def test_a_scale_below_one_is_refused_by_the_parser(self) -> None:
+        for value in ("0", "-3"):
+            with self.subTest(value=value), self.assertRaises(SystemExit):
+                build_parser().parse_args(["support", "--scale", value])
+
+    def test_a_scale_that_is_not_a_number_is_refused_by_the_parser(self) -> None:
+        with self.assertRaises(SystemExit):
+            build_parser().parse_args(["support", "--scale", "big"])
+
+
 if __name__ == "__main__":
     unittest.main()

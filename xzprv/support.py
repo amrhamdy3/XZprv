@@ -123,7 +123,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     parser.add_argument("--no-qr", action="store_true", help="print the address without the QR code")
     parser.add_argument("--png", default=None, help="also write the QR code to this PNG path")
-    parser.add_argument("--scale", type=int, default=8, help="pixels per module in the PNG (default 8)")
+    parser.add_argument(
+        "--scale", type=qr.scale_type, default=8, help="pixels per module in the PNG (default 8)"
+    )
     parser.add_argument("--json", action="store_true", help="emit JSON")
     args = parser.parse_args(argv)
 

@@ -521,6 +521,14 @@ class KeyFileTests(unittest.TestCase):
         text = keys.export_public_key(self.public_key).splitlines()[1]
         self.assertEqual(keys.import_public_key(text), self.public_key)
 
+    def test_a_wrapped_base64_body_is_accepted(self) -> None:
+        # base64 from a mail client, `base64`, or any tool that wraps at 64 or 76
+        # columns is the same key; validate=True refused it as "not a public key".
+        text = keys.export_public_key(self.public_key).splitlines()[1]
+        wrapped = "\n".join(text[index : index + 64] for index in range(0, len(text), 64))
+        self.assertIn("\n", wrapped)
+        self.assertEqual(keys.import_public_key(wrapped), self.public_key)
+
     def test_the_raw_composite_encoding_is_accepted(self) -> None:
         raw = encoding.encode_kem_public(self.public_key)
         self.assertEqual(keys.import_public_key(raw), self.public_key)

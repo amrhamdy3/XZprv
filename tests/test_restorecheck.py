@@ -333,6 +333,86 @@ class RestoreCheckTests(unittest.TestCase):
         self.assertEqual(report.status, restorecheck.PASS)
 
 
+class RecordedChainRefusalTests(unittest.TestCase):
+    """A chain record is a file someone edits, so a bad one is refused, not a crash."""
+
+    def test_a_height_that_is_not_a_number_is_refused(self):
+        with self.assertRaises(backup.BackupError) as caught:
+            a_chain(blocks={"abc": {"hash": BLOCK60}})
+        self.assertIn("abc", str(caught.exception))
+
+    def test_a_block_that_is_not_an_object_is_refused(self):
+        with self.assertRaises(backup.BackupError) as caught:
+            a_chain(blocks={"60": "not a block"})
+        self.assertIn("60", str(caught.exception))
+
+    def test_a_negative_height_is_refused(self):
+        with self.assertRaises(backup.BackupError):
+            a_chain(blocks={"-1": {"hash": BLOCK60}})
+
+
+@unittest.skipUnless(HAVE_LIBRARIES, NEEDS_EXTRA)
+class ChainReadCountTests(unittest.TestCase):
+    """Each height is read once, however many receipts sit at it."""
+
+    class CountingChain:
+        network = "stagenet"
+
+        def __init__(self, blocks):
+            self.blocks = blocks
+            self.calls = []
+
+        def block_hash(self, height):
+            return self.blocks.get(height, {}).get("hash")
+
+        def block_txids(self, height):
+            self.calls.append(height)
+            return tuple(self.blocks.get(height, {}).get("txids", ()))
+
+    def test_receipts_at_the_same_height_cost_one_read(self):
+        chain = self.CountingChain(
+            {
+                60: {"hash": BLOCK60, "txids": [TX1, TX2, TX3]},
+                75: {"hash": ANCHOR_HASH, "txids": []},
+            }
+        )
+        claim = a_claim(
+            addresses=[
+                {
+                    "index": 0,
+                    "address": "A0",
+                    "outputs": [
+                        {"txid": TX1, "index": 0, "height": 60, "amount_piconero": 1},
+                        {"txid": TX2, "index": 0, "height": 60, "amount_piconero": 2},
+                        {"txid": TX3, "index": 0, "height": 60, "amount_piconero": 3},
+                    ],
+                }
+            ]
+        )
+        public_key, secret_key = hybrid.kem_generate()
+        sealed = container_module.seal(
+            claim_module.wrap(WALLET_BYTES, claim), public_key, container_module.KIND_BACKUP
+        )
+        restored = a_restored(
+            addresses=[
+                {
+                    "index": 0,
+                    "address": "A0",
+                    "balance_piconero": 6,
+                    "outputs": [
+                        {"txid": TX1, "index": 0, "height": 60, "amount_piconero": 1},
+                        {"txid": TX2, "index": 0, "height": 60, "amount_piconero": 2},
+                        {"txid": TX3, "index": 0, "height": 60, "amount_piconero": 3},
+                    ],
+                }
+            ]
+        )
+        report = restorecheck.check_container(sealed, secret_key, restored, chain)
+        self.assertEqual(chain.calls, [60])
+        checks = {check.name: check for check in report.checks}
+        self.assertTrue(checks["receipts_are_anchored"].ok, checks["receipts_are_anchored"].detail)
+
+
 class RecordedChainTests(unittest.TestCase):
     def test_a_height_the_record_does_not_hold_reads_as_no_block(self):
         chain = a_chain()

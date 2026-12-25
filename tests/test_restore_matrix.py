@@ -20,6 +20,16 @@ from xzprv.live import xmr_matrix
 ROOT = Path(__file__).resolve().parent.parent
 
 
+def recorded_checks(source: str) -> set[str]:
+    """The check names a module actually records, read from its source.
+
+    One pattern, on `record(` calls only. Reading more loosely - any lower-case
+    string alone on a line - made this count RPC method names as checks.
+    """
+
+    return set(re.findall(r'record\(\s*"([a-z0-9_]+)"', source))
+
+
 class CatalogueTests(unittest.TestCase):
     def test_every_check_has_a_description(self):
         for name in xmr_matrix.MATRIX_CHECKS:
@@ -33,11 +43,27 @@ class CatalogueTests(unittest.TestCase):
 
     def test_no_description_outlives_its_check(self):
         source = (ROOT / "xzprv" / "live" / "xmr_matrix.py").read_text(encoding="utf-8")
-        recorded = set(re.findall(r'record\(\s*"([a-z0-9_]+)"', source))
-        recorded |= set(re.findall(r'\n\s+"([a-z0-9_]+)",\n\s+row\["check"\]', source))
-        recorded |= set(re.findall(r'^\s+"([a-z0-9_]+)",\s*$', source, re.M))
-        dead = set(xmr_matrix.MATRIX_CHECKS) - recorded
+        dead = set(xmr_matrix.MATRIX_CHECKS) - recorded_checks(source)
         self.assertEqual(dead, set(), f"descriptions nobody runs: {sorted(dead)}")
+
+    def test_a_name_that_only_appears_as_a_bare_string_is_not_recorded(self):
+        """The scan counts `record("...")` calls, nothing else.
+
+        It used to also accept any lower-case string on a line of its own, which
+        in this file matches two RPC method names (`get_transactions`,
+        `restore_deterministic_wallet`). A description whose `record()` call was
+        deleted would then still look recorded, and the test that exists to
+        notice exactly that would stay green.
+        """
+
+        source = '\n'.join(
+            [
+                '        "a_check_nobody_runs",',
+                '        "get_transactions",',
+                '    checks.record("a_check_that_is_run", True, "detail")',
+            ]
+        )
+        self.assertEqual(recorded_checks(source), {"a_check_that_is_run"})
 
     def test_recording_an_undescribed_check_is_refused(self):
         checks = xmr_matrix.Checks()

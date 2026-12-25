@@ -196,8 +196,6 @@ class ReadingTests(unittest.TestCase):
         return PassphraseTests._encrypted_phrase(self)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class MaskSaltTests(unittest.TestCase):
@@ -226,3 +224,7 @@ class MaskSaltTests(unittest.TestCase):
             "sha256", b"password", b"POLYSEED mask\x00\xff\xff", 10000, 32
         )
         self.assertEqual(seedformats.passphrase_mask("password"), expected)
+
+
+if __name__ == "__main__":
+    unittest.main()

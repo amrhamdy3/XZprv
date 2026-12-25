@@ -52,6 +52,28 @@ class ClaimParsingTests(unittest.TestCase):
         self.assertEqual(claim.addresses[0].total_piconero, 500)
         self.assertEqual(claim.address_set(), ("A0", "A1"))
 
+    def test_a_stated_total_that_disagrees_with_the_receipts_is_refused(self):
+        """A claim that contradicts itself is a claim with a typo in it.
+
+        `as_dict()` writes `total_piconero`, so a hand-written or generated
+        claim file carries one; it used to be ignored on the way back in, and a
+        document stating 999999999999 piconero over 800 piconero of receipts was
+        accepted with the total quietly recomputed.
+        """
+
+        with self.assertRaises(BackupError) as caught:
+            claim_module.Claim.from_dict(a_claim(total_piconero=999999999999))
+        self.assertIn("add up to 800", str(caught.exception))
+
+    def test_a_stated_total_that_agrees_is_accepted(self):
+        claim = claim_module.Claim.from_dict(a_claim(total_piconero=800))
+        self.assertEqual(claim.total_piconero, 800)
+
+    def test_a_stated_total_that_is_not_a_whole_number_is_refused(self):
+        for value in ("800", 800.0, True, -1):
+            with self.subTest(value=value), self.assertRaises(BackupError):
+                claim_module.Claim.from_dict(a_claim(total_piconero=value))
+
     def test_the_encoding_is_canonical_and_stable(self):
         claim = claim_module.Claim.from_dict(a_claim())
         first = claim_module.encode_claim(claim)

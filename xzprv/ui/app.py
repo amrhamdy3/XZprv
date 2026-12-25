@@ -17,9 +17,7 @@ shows is the harness's own verdict, not a friendlier restatement of it.
 from __future__ import annotations
 
 import os
-import sys
 import threading
-from pathlib import Path
 
 import gi
 
@@ -31,17 +29,18 @@ from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 
 from ..acceptance import format_report, run_acceptance  # noqa: E402
 from .. import support  # noqa: E402
-from ..exposure import console_lines
+from ..exposure import console_lines  # noqa: E402
 from ..engines.mock import MockRecoveryEngine  # noqa: E402
 from ..engines.registry import all_engines  # noqa: E402
 from ..engines.xmr_rpc import MoneroWalletRpcEngine  # noqa: E402
-from ..fixtures import load_fixture  # noqa: E402
+from ..fixtures import load_fixture, shipped_fixtures_dir  # noqa: E402
 from ..models import Asset  # noqa: E402
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-FIXTURE_DIR = REPO_ROOT / "tests" / "fixtures"
+# The fixtures come from the package, not from the source tree: an installed
+# wheel has no tests/ directory, and a console that looked there reported every
+# engine as missing its fixture.
 FIXTURES = {
-    Asset.XMR: FIXTURE_DIR / "xmr-synthetic-0001.json",
+    Asset.XMR: "xmr-synthetic-0001.json",
 }
 
 WARNING = (
@@ -239,7 +238,7 @@ class TestConsole(Gtk.Window):
             )
 
     def _collect(self, asset: Asset, live: bool) -> str:
-        fixture = load_fixture(FIXTURES[asset])
+        fixture = load_fixture(shipped_fixtures_dir() / FIXTURES[asset])
         chunks: list[str] = []
 
         native = MoneroWalletRpcEngine(timeout=5.0)

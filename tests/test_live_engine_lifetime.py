@@ -31,12 +31,36 @@ from xzprv.walletd import WalletDaemon, WalletSpec, free_port
 MONERO_BIN = os.environ.get("XZPRV_MONERO_BIN", "")
 
 
+def _pythonpath() -> str:
+    """The checkout first, then whatever the runner already had.
+
+    Assigning outright dropped the runner's own PYTHONPATH, so a CI that puts a
+    dependency there broke these two tests and nothing else.
+    """
+
+    checkout = str(Path(__file__).resolve().parents[1])
+    existing = os.environ.get("PYTHONPATH", "")
+    return checkout + (os.pathsep + existing if existing else "")
+
+
 def connectable(port: int) -> bool:
     try:
         with socket.create_connection(("127.0.0.1", port), timeout=1.0):
             return True
     except OSError:
         return False
+
+
+def _alive(pid: int) -> bool:
+    """Whether a process still exists, without signalling it."""
+
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
 
 
 def unauthenticated_status(port: int) -> int:
@@ -83,7 +107,13 @@ class EngineLifetimeTests(unittest.TestCase):
             cls.state["reason"] = reason
             cls.state["login_mode"] = daemon.login_mode
             cls.state["login_gone_during"] = not (workdir / "rpc-login.conf").exists()
-            cls.state["password_in_argv"] = daemon.rpc_password in " ".join(daemon.process.args)
+            cls.state["password_present"] = bool(daemon.rpc_password)
+            # Compared against each argument, not searched for inside the joined
+            # command line: "" is a substring of everything, and a password that
+            # happens to sit inside a path would have passed either way.
+            cls.state["password_in_argv"] = any(
+                arg == daemon.rpc_password for arg in daemon.process.args
+            )
         finally:
             daemon.stop()
         cls.state["after"] = connectable(port)
@@ -103,6 +133,7 @@ class EngineLifetimeTests(unittest.TestCase):
         self.assertTrue(self.state["authenticated"], self.state.get("reason"))
 
     def test_the_credential_is_not_in_argv(self):
+        self.assertTrue(self.state["password_present"], "the engine started with no password at all")
         self.assertFalse(self.state["password_in_argv"])
 
     def test_the_credential_file_is_private_and_removed_afterwards(self):
@@ -119,7 +150,7 @@ class EngineLifetimeTests(unittest.TestCase):
         """
 
         workdir = Path(self._tmp.name) / "sigkill"
-        workdir.mkdir()
+        workdir.mkdir(exist_ok=True)
         marker = workdir / "started.json"
         script = (
             "import json, os, sys, time\n"
@@ -133,11 +164,11 @@ class EngineLifetimeTests(unittest.TestCase):
             "                  rpc_port=free_port(), log_dir=workdir)\n"
             "daemon = WalletDaemon(spec, timeout=60)\n"
             "daemon.start()\n"
-            "Path(sys.argv[2]).write_text(json.dumps({'port': daemon.port}))\n"
+            "Path(sys.argv[2]).write_text(json.dumps({'port': daemon.port, 'pid': daemon.process.pid}))\n"
             "time.sleep(300)\n"
         )
         env = dict(os.environ)
-        env["PYTHONPATH"] = str(Path(__file__).resolve().parents[1])
+        env["PYTHONPATH"] = _pythonpath()
         child = subprocess.Popen(
             [sys.executable, "-c", script, str(workdir), str(marker)],
             env=env,
@@ -151,7 +182,9 @@ class EngineLifetimeTests(unittest.TestCase):
                     self.fail(f"the child starting the engine exited with {child.returncode}")
                 time.sleep(0.2)
             self.assertTrue(marker.exists(), "the engine never started")
-            port = json.loads(marker.read_text())["port"]
+            started = json.loads(marker.read_text())
+            port = started["port"]
+            engine_pid = started["pid"]
             self.assertTrue(connectable(port), "the engine was not up before the kill")
             child.kill()  # SIGKILL: no atexit, no signal handler, nothing tidy
             child.wait(timeout=30)
@@ -159,6 +192,13 @@ class EngineLifetimeTests(unittest.TestCase):
             while time.monotonic() < deadline and connectable(port):
                 time.sleep(0.2)
             self.assertFalse(connectable(port), "the engine outlived the process that started it")
+            # The port going quiet is not the same as the process being gone: an
+            # engine whose listener died still holds its wallet files and is the
+            # leak that makes a green run exit non-zero. Ask the kernel.
+            deadline = time.monotonic() + 30
+            while time.monotonic() < deadline and _alive(engine_pid):
+                time.sleep(0.2)
+            self.assertFalse(_alive(engine_pid), f"engine process {engine_pid} survived the SIGKILL")
             self.assertFalse(
                 (workdir / "rpc-login.conf").exists(),
                 "a credential file was left behind",
@@ -196,7 +236,7 @@ class SetPasswordTests(unittest.TestCase):
 
     def _cli(self, *argv, env_password=None, stdin=""):
         env = dict(os.environ)
-        env["PYTHONPATH"] = str(Path(__file__).resolve().parents[1])
+        env["PYTHONPATH"] = _pythonpath()
         env.pop("XZPRV_WALLET_PASSWORD", None)
         if env_password is not None:
             env["XZPRV_WALLET_PASSWORD"] = env_password

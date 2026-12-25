@@ -114,9 +114,9 @@ def export_public_key(public_key: KemPublicKey) -> str:
 def import_public_key(data: bytes | str) -> KemPublicKey:
     """Read a public key from what someone sent.
 
-    Accepted: the text form above, a bare base64 body, or the raw 1,230-byte
-    composite encoding. Anything else is a refusal, and the message says which
-    of the three it was not.
+    Accepted: the text form above, a bare base64 body (wrapped or not), or the
+    raw 1,230-byte composite encoding. Anything else is a refusal, and the
+    message says which of the three it was not.
     """
 
     if isinstance(data, str):
@@ -137,6 +137,10 @@ def import_public_key(data: bytes | str) -> KemPublicKey:
 
     if text.startswith(PUBLIC_KEY_HEADER):
         text = text[len(PUBLIC_KEY_HEADER) :].strip()
+    # A base64 body arrives wrapped at 64 or 76 columns from most tools that
+    # produce one, and `validate=True` refuses the newlines. Whitespace carries
+    # no information in base64, so it is dropped before the strict decode.
+    text = "".join(text.split())
     try:
         decoded = base64.b64decode(text, validate=True)
     except (binascii.Error, ValueError) as exc:

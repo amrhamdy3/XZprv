@@ -103,6 +103,28 @@ class ProbeTests(unittest.TestCase):
                 chainstate.probe_chain(node.address, Network.MAINNET)
 
 
+class HostileNodeTests(unittest.TestCase):
+    """A node is not trusted to answer with the shape a node answers with."""
+
+    def test_a_node_whose_result_is_not_an_object_is_a_refusal(self):
+        # A list or a bare string where the result belongs raised AttributeError
+        # out of probe_chain, which no caller catches: a traceback instead of a
+        # refusal, on the one path that decides a birth height.
+        for payload in ([1, 2, 3], "not an object", None):
+            with self.subTest(payload=payload), FakeNode(payload) as node:
+                with self.assertRaises(chainstate.NoReachableNode) as caught:
+                    chainstate.probe_chain(node.address, Network.MAINNET)
+                self.assertIn("result object", str(caught.exception))
+
+    def test_a_node_that_does_not_say_which_network_it_is_on_is_refused(self):
+        # Without a nettype the height was accepted for whatever network the
+        # wallet asked about, which is the confusion this module exists to stop.
+        with FakeNode({"height": 42}) as node:
+            with self.assertRaises(chainstate.NoReachableNode) as caught:
+                chainstate.probe_chain(node.address, Network.MAINNET)
+        self.assertIn("did not say which network", str(caught.exception))
+
+
 class CreationTests(unittest.TestCase):
     def run_new(self, **kwargs):
         buffer = io.StringIO()

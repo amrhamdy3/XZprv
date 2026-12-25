@@ -110,6 +110,10 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(parser.parse_args(["address"]).network, "stagenet")
         self.assertEqual(parser.parse_args(["send", "--to", STAGENET_ADDRESS, "--amount", "1"]).network, "stagenet")
 
+    def test_a_scale_below_one_is_refused_by_the_parser(self):
+        with self.assertRaises(SystemExit):
+            cli.build_parser().parse_args(["address", "--scale", "0"])
+
     def test_relaying_is_opt_in(self):
         parser = cli.build_parser()
         args = parser.parse_args(["send", "--to", STAGENET_ADDRESS, "--amount", "1"])
