@@ -20,6 +20,7 @@ from contextlib import redirect_stdout
 from tests.test_seed import FakeSeedEngine
 from xzprv import cli, seed
 from xzprv.engines.xmr_rpc import MoneroWalletRpcEngine
+from xzprv.errors import EngineError
 from xzprv.networks import Network
 
 SEED_TEXT = " ".join(["word"] * 25)
@@ -53,8 +54,11 @@ class AdapterTests(unittest.TestCase):
 
     def test_an_offset_that_is_not_text_is_refused(self):
         engine, captured = self.engine()
-        with self.assertRaises(Exception):
+        # EngineError, not Exception: a typo that made restore_wallet raise
+        # AttributeError used to satisfy this test just as well as a refusal.
+        with self.assertRaises(EngineError) as caught:
             engine.restore_wallet("w", SEED_TEXT, 0, "", seed_offset=123)
+        self.assertIn("a seed offset must be text", str(caught.exception))
         self.assertEqual(captured, {})
 
 
