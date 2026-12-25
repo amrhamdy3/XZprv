@@ -252,6 +252,7 @@ def _keygen(args: argparse.Namespace) -> int:
         print(json.dumps(result, indent=2))
         return 0
     print(f"secret key file: {result['key_file']} ({result['key_file_bytes']} bytes, keep it offline)")
+    print("This command never replaces an existing key file: move the old one aside first.")
     if args.public_out:
         print(f"public key file: {result['public_key_file']}")
     print(f"public key fingerprint: {result['fingerprint']}")
@@ -518,7 +519,14 @@ def _attest(args: argparse.Namespace) -> int:
 def _verify_attestation(args: argparse.Namespace) -> int:
     from .. import attestation, restorecheck
 
-    document = json.loads(Path(args.attestation).read_text(encoding="utf-8"))
+    try:
+        document = json.loads(Path(args.attestation).read_text(encoding="utf-8"))
+    except OSError as exc:
+        raise BackupError(f"could not read the attestation at {args.attestation}: {exc}") from exc
+    except json.JSONDecodeError as exc:
+        raise BackupError(
+            f"{args.attestation} is not JSON, so it is not an attestation: {exc}"
+        ) from exc
     expect = None
     if args.public_key:
         expect = attestation.decode_key(Path(args.public_key).read_bytes(), public=True)
@@ -536,7 +544,14 @@ def _verify_attestation(args: argparse.Namespace) -> int:
 
         chain = DaemonChain(args.chain_daemon, allow_remote=args.allow_remote_daemon)
     elif args.chain:
-        chain = restorecheck.RecordedChain.from_dict(json.loads(Path(args.chain).read_text(encoding="utf-8")))
+        try:
+            chain = restorecheck.RecordedChain.from_dict(
+                json.loads(Path(args.chain).read_text(encoding="utf-8"))
+            )
+        except OSError as exc:
+            raise BackupError(f"could not read the chain record at {args.chain}: {exc}") from exc
+        except json.JSONDecodeError as exc:
+            raise BackupError(f"{args.chain} is not JSON, so it is not a chain record: {exc}") from exc
     report = attestation.verify(document, expect_public_key=expect, claim=claim, chain=chain)
     if args.json:
         print(json.dumps(report.as_dict(), indent=2))
