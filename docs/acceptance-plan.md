@@ -9,7 +9,9 @@ A restore passes when the recovered wallet matches the fixture on all of:
 3. every history row: txid, direction, amount, confirmations, height, change flag;
 4. change outputs from earlier spends: present, and the same rows;
 5. balance-from-history reconciliation, when the fixture declares the rule;
-6. repeatability: recovering the same wallet twice gives the same snapshot.
+6. repeatability: recovering the same wallet twice gives the same snapshot,
+   apart from the adapter's notes, which record live facts such as the chain
+   height after the scan and change between two recoveries.
 
 A restore that produces the right address with the wrong history is a failure,
 not a partial pass.
