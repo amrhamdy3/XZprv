@@ -246,5 +246,42 @@ class NonIdempotentRetryTests(unittest.TestCase):
         self.assertEqual(methods, ["get_height", "get_height"])
 
 
+
+
+class LiveHarnessRetryTests(unittest.TestCase):
+    """The throwaway-chain harness retries reads, and never a transfer.
+
+    Same rule as the real client: a call whose answer was lost may already have
+    happened, and repeating a transfer is a second payment.
+    """
+
+    class Boom(Exception):
+        pass
+
+    def _calls(self, method):
+        from xzprv.live import xmr_ringct
+
+        attempts = []
+
+        def fake_urlopen(request, timeout=None):
+            attempts.append(1)
+            raise ConnectionResetError("the connection died")
+
+        with mock.patch.object(xmr_ringct.urllib.request, "urlopen", fake_urlopen), \
+                mock.patch.object(xmr_ringct.time, "sleep", lambda _seconds: None):
+            with self.assertRaises(xmr_ringct.RingCtHarnessError):
+                xmr_ringct._rpc(1, method, {})
+        return len(attempts)
+
+    def test_a_read_only_call_is_retried(self):
+        self.assertEqual(self._calls("get_height"), 3)
+
+    def test_a_transfer_is_sent_once_and_reported_as_unknown(self):
+        self.assertEqual(self._calls("transfer"), 1)
+
+    def test_sweep_all_is_sent_once(self):
+        self.assertEqual(self._calls("sweep_all"), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
