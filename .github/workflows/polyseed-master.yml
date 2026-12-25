@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: build dependencies
         run: |
@@ -46,7 +46,7 @@ jobs:
         run: git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/monero-project/monero.git monero-master
 
       - name: cache the compiler
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.ccache
           key: ccache-monero-${{ hashFiles('monero-master/CMakeLists.txt') }}
@@ -85,7 +85,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           exit ${status:-0}
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: polyseed-engine
