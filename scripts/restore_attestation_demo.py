@@ -118,12 +118,15 @@ def main(argv: list[str] | None = None) -> int:
             claim_module.wrap(WALLET_BYTES, claim), public_key, container_module.KIND_BACKUP
         )
         (work / "wallet.xzprv").write_bytes(container)
+        # The claim the attestation is about is read back out of the sealed container,
+        # so the path a real user takes is the path this demo takes.
+        sealed_claim = attestation.claim_from_container(container, secret_key)
 
         signing_secret = os.urandom(attestation.KEY_LENGTH)
         signing_public = attestation.public_key_of(signing_secret)
         other_public = attestation.public_key_of(os.urandom(attestation.KEY_LENGTH))
         document = attestation.attest(
-            claim,
+            sealed_claim,
             signing_secret,
             software=f"xzprv {__import__('xzprv').__version__} (synthetic demo)",
             created_at="2026-12-25T22:05:00Z",
@@ -134,6 +137,13 @@ def main(argv: list[str] | None = None) -> int:
         cases.append(
             case(
                 "everything_supplied",
+                attestation.verify(document, expect_public_key=signing_public, claim=sealed_claim, chain=chain),
+                attestation.PASS,
+            )
+        )
+        cases.append(
+            case(
+                "the_container_holds_the_attested_claim",
                 attestation.verify(document, expect_public_key=signing_public, claim=claim, chain=chain),
                 attestation.PASS,
             )
@@ -227,14 +237,15 @@ def main(argv: list[str] | None = None) -> int:
             "canonical_bytes_signed": len(attestation.canonical_bytes(document)),
             "claim_digest_fingerprint": document["claim_digest"][:16],
             "public_key_fingerprint": signing_public.hex()[:16],
-            "attestation_bytes": len(json.dumps(document, sort_keys=True, separators=(",", ":"))),
+            "claim_read_from_container": True,
+            "attestation_bytes": len((work / "attestation.json").read_bytes()),
             "cases": cases,
             "cases_as_expected": all(item["as_expected"] for item in cases),
             "seconds": round(time.time() - started, 2),
             "claims": {
                 "what_it_proves": [
                     "the key that signed the document signed exactly these bytes: digest, anchor, addresses and receipts",
-                    "the claim inside the container is the claim the attestation names, when both are supplied",
+                    "the claim the attestation is about was read back out of the sealed container, and the claim the verifier is handed is the one the attestation names",
                     "each attested receipt's transaction is in the block the chain shows at its height",
                     "a third party with the attestation, the public key and a chain can check all of that without the container or the wallet",
                 ],
