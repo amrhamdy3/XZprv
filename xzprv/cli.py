@@ -283,6 +283,44 @@ def report() -> int:
     return acceptance.main([])
 
 
+def _forward_live_args(args: argparse.Namespace) -> list[str]:
+    """Build the arguments for a live harness in its existing option order."""
+
+    order = {
+        "restore-matrix": ("monero_bin", "workdir", "blocks", "json_out"),
+        "demo-wrong-offset": ("monero_bin", "workdir", "json_out"),
+        "live-stagenet": ("monero_bin", "workdir", "keep", "public_node", "json_out"),
+        "live-seed": ("monero_bin", "workdir", "keep", "json_out"),
+        "live-xmr": ("monero_bin", "blocks", "no_spend", "json_out", "keep"),
+        "live-ringct": ("monero_bin", "blocks", "decoy_blocks", "json_out", "keep"),
+        "live-subaddress": ("monero_bin", "blocks", "decoy_blocks", "json_out", "keep"),
+    }[args.command]
+    flags = {
+        "monero_bin": "--monero-bin",
+        "workdir": "--workdir",
+        "blocks": "--blocks",
+        "decoy_blocks": "--decoy-blocks",
+        "json_out": "--json-out",
+        "keep": "--keep",
+        "no_spend": "--no-spend",
+        "public_node": "--public-node",
+    }
+    booleans = {"keep", "no_spend"}
+    counts = {"blocks", "decoy_blocks"}
+    forwarded = []
+    for name in order:
+        value = getattr(args, name)
+        if name in booleans:
+            if value:
+                forwarded.append(flags[name])
+        elif name in counts:
+            if value is not None:
+                forwarded.extend((flags[name], str(value)))
+        elif value:
+            forwarded.extend((flags[name], value))
+    return forwarded
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -296,57 +334,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "restore-matrix":
         from .live import xmr_matrix
 
-        forwarded = []
-        if args.monero_bin:
-            forwarded += ["--monero-bin", args.monero_bin]
-        if args.workdir:
-            forwarded += ["--workdir", args.workdir]
-        forwarded += ["--blocks", str(args.blocks)]
-        if args.json_out:
-            forwarded += ["--json-out", args.json_out]
-        return xmr_matrix.main(forwarded)
+        return xmr_matrix.main(_forward_live_args(args))
 
     if args.command == "demo-wrong-offset":
         from .live import xmr_demo
 
-        forwarded = []
-        if args.monero_bin:
-            forwarded += ["--monero-bin", args.monero_bin]
-        if args.workdir:
-            forwarded += ["--workdir", args.workdir]
-        if args.json_out:
-            forwarded += ["--json-out", args.json_out]
-        return xmr_demo.main(forwarded)
+        return xmr_demo.main(_forward_live_args(args))
 
     if args.command == "live-stagenet":
         from .live import xmr_stagenet
 
-        forwarded = []
-        if args.monero_bin:
-            forwarded += ["--monero-bin", args.monero_bin]
-        if args.workdir:
-            forwarded += ["--workdir", args.workdir]
-        if args.keep:
-            forwarded.append("--keep")
-        if args.public_node:
-            forwarded += ["--public-node", args.public_node]
-        if args.json_out:
-            forwarded += ["--json-out", args.json_out]
-        return xmr_stagenet.main(forwarded)
+        return xmr_stagenet.main(_forward_live_args(args))
 
     if args.command == "live-seed":
         from .live import xmr_seed
 
-        forwarded = []
-        if args.monero_bin:
-            forwarded += ["--monero-bin", args.monero_bin]
-        if args.workdir:
-            forwarded += ["--workdir", args.workdir]
-        if args.keep:
-            forwarded.append("--keep")
-        if args.json_out:
-            forwarded += ["--json-out", args.json_out]
-        return xmr_seed.main(forwarded)
+        return xmr_seed.main(_forward_live_args(args))
 
     if args.command == "checks":
         return acceptance.list_checks(as_json=args.json)
@@ -360,42 +363,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         return acceptance.main(forwarded)
 
     if args.command == "live-xmr":
-        forwarded = []
-        binary = args.monero_bin or ""
-        if binary:
-            forwarded += ["--monero-bin", binary]
-        forwarded += ["--blocks", str(args.blocks)]
-        if args.no_spend:
-            forwarded.append("--no-spend")
-        if args.json_out:
-            forwarded += ["--json-out", args.json_out]
-        if args.keep:
-            forwarded.append("--keep")
-        return xmr_testnet.main(forwarded)
+        return xmr_testnet.main(_forward_live_args(args))
 
     if args.command == "live-ringct":
-        forwarded = []
-        binary = args.monero_bin or ""
-        if binary:
-            forwarded += ["--monero-bin", binary]
-        forwarded += ["--blocks", str(args.blocks), "--decoy-blocks", str(args.decoy_blocks)]
-        if args.json_out:
-            forwarded += ["--json-out", args.json_out]
-        if args.keep:
-            forwarded.append("--keep")
-        return xmr_ringct.main(forwarded)
+        return xmr_ringct.main(_forward_live_args(args))
 
     if args.command == "live-subaddress":
-        forwarded = []
-        binary = args.monero_bin or ""
-        if binary:
-            forwarded += ["--monero-bin", binary]
-        forwarded += ["--blocks", str(args.blocks), "--decoy-blocks", str(args.decoy_blocks)]
-        if args.json_out:
-            forwarded += ["--json-out", args.json_out]
-        if args.keep:
-            forwarded.append("--keep")
-        return xmr_subaddress.main(forwarded)
+        return xmr_subaddress.main(_forward_live_args(args))
 
     if args.command == "exposure":
         items = []
