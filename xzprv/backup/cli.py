@@ -59,6 +59,34 @@ def _kind(value: str) -> int:
         ) from None
 
 
+def _refuse_to_replace_a_key_file(target: Path, *, force: bool) -> None:
+    """Refuse to replace a file that is already a key file, unless --force.
+
+    A key file opens every container sealed to its key, so replacing one without
+    saying so orphans every backup that key could open, and nothing on disk says
+    which backups those were. A file that is not a key file is not protected: it
+    is replaced and tightened to owner-only, which is what keeps a stale file of
+    the right name from being a trap.
+    """
+
+    if force or not target.exists():
+        return
+    try:
+        if target.stat().st_size != key_file.SECRET_FILE_LENGTH:
+            return
+        existing = target.read_bytes()
+    except OSError:
+        return
+    try:
+        key_file.decode_secret_key(existing)
+    except BackupError:
+        return
+    raise BackupError(
+        f"{target} already holds a key file; replacing it makes every container sealed to that "
+        "key unopenable. Pass --force to replace it anyway."
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="xzprv backup",
@@ -76,6 +104,14 @@ def build_parser() -> argparse.ArgumentParser:
         "--public-out",
         default=None,
         help="also write the public key as a text file someone can send you",
+    )
+    keygen.add_argument(
+        "--force",
+        action="store_true",
+        help=(
+            "replace the key file if one is already there; without this, a file that is already "
+            "a key file is refused, because replacing it makes every container sealed to it unopenable"
+        ),
     )
     keygen.add_argument("--json", action="store_true", help="emit JSON")
 
@@ -150,8 +186,9 @@ def _read_public_key(path: str):
 
 
 def _keygen(args: argparse.Namespace) -> int:
-    public_key, secret_key = kem_generate()
     target = Path(args.out)
+    _refuse_to_replace_a_key_file(target, force=bool(getattr(args, "force", False)))
+    public_key, secret_key = kem_generate()
     _write_owner_only(target, key_file.encode_secret_key(secret_key))
     public_text = key_file.export_public_key(public_key)
     if args.public_out:
@@ -201,7 +238,7 @@ def _pubkey(args: argparse.Namespace) -> int:
 
 def _seal(args: argparse.Namespace) -> int:
     public_key = _read_public_key(args.to)
-    plaintext = Path(args.source).read_bytes()
+    plaintext = _read_plaintext(Path(args.source))
     claim = None
     if args.claim:
         claim = claim_module.claim_from_json(Path(args.claim).read_text(encoding="utf-8"))
@@ -225,6 +262,31 @@ def _seal(args: argparse.Namespace) -> int:
             f"anchored at height {claim.anchor_height} on {claim.network}"
         )
     return 0
+
+
+def _read_plaintext(source: Path) -> bytes:
+    """Read the file to seal, refusing an oversized one before reading it.
+
+    ``seal`` checks the payload size, but only after the file is in memory: a
+    10 GB file was read into this process and then refused. The directory entry
+    gives the size for the price of a stat, and the bounded read after it covers
+    a file that grows between the two calls.
+    """
+
+    size = source.stat().st_size
+    limit = container_module.MAX_PAYLOAD
+    if size > limit:
+        raise BackupError(
+            f"this build seals files up to {limit // (1024 * 1024)} MiB; {source} is {size} bytes"
+        )
+    with source.open("rb") as stream:
+        data = stream.read(limit + 1)
+    if len(data) > limit:
+        raise BackupError(
+            f"{source} grew past the {limit // (1024 * 1024)} MiB limit while it was being read; "
+            "nothing was sealed"
+        )
+    return data
 
 
 def _refuse_oversized(source: Path) -> None:
