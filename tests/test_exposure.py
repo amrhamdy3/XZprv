@@ -4,8 +4,8 @@
 """The disclosure warnings, including the cases where they must fire."""
 
 import unittest
-from pathlib import Path
 
+from xzprv.engines.mock import MockRecoveryEngine
 from xzprv.exposure import (
     Severity,
     assess_address_export,
@@ -14,6 +14,9 @@ from xzprv.exposure import (
     console_lines,
     summarise,
 )
+from xzprv.fixtures import load_fixture
+from xzprv.models import Asset
+from xzprv.ui import console
 
 
 class ReceiptTests(unittest.TestCase):
@@ -94,10 +97,13 @@ class ConsoleLineTests(unittest.TestCase):
         self.assertIn("history", text)
 
     def test_the_console_actually_prints_the_section(self) -> None:
-        # The wiring test: the GTK module cannot be imported without GTK, so the
-        # call site is checked in the source. Dropping the call breaks this.
-        source = (Path(__file__).resolve().parent.parent / "xzprv" / "ui" / "app.py").read_text(encoding="utf-8")
-        self.assertIn("console_lines(", source)
+        # The console's own output, produced headless: the section it shows under
+        # a run is the one console_lines() builds for the fixture that run used.
+        # Dropping the call breaks this, and so does changing what it says.
+        fixture = load_fixture(console.fixture_path(Asset.XMR))
+        expected = console_lines(list(fixture.expected.addresses), len(fixture.expected.history))
+        text = console.collect(Asset.XMR, live=False, native_engine=MockRecoveryEngine(Asset.XMR))
+        self.assertIn("\n".join(expected), text)
 
 
 if __name__ == "__main__":
