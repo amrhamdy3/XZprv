@@ -353,6 +353,9 @@ class RecordedChainTests(unittest.TestCase):
                  "addresses": [{"index": 0, "address": "A0", "balance_piconero": -1}]}
             )
 
+    # The rest of this class reads a recorded chain and needs no library; this one
+    # seals a real container, so it needs the extra and skips without it.
+    @unittest.skipUnless(HAVE_LIBRARIES, NEEDS_EXTRA)
     def test_the_check_round_trips_through_json(self):
         public_key, secret_key = hybrid.kem_generate()
         report = restorecheck.check_container(
