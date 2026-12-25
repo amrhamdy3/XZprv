@@ -11,6 +11,7 @@ have built, signed or relayed anything.
 import unittest
 
 from xzprv import send
+from xzprv.errors import EngineStateUnknown
 from xzprv.models import Balance
 from xzprv.networks import Network, NetworkRefused
 
@@ -176,7 +177,7 @@ class RelayTests(unittest.TestCase):
         engine = FakeEngine(signed_amount=1)
         with self.assertRaises(send.SendRefused) as caught:
             send.send(engine, request())
-        self.assertIn("nothing is reported as sent", str(caught.exception))
+        self.assertIn("may already have relayed", str(caught.exception))
 
     def test_a_txid_that_is_not_a_txid_is_refused(self):
         for bad in ("", "not-a-txid", "ab" * 31, "zz" * 32):
@@ -275,6 +276,55 @@ class ConfirmTests(unittest.TestCase):
     def test_wanting_zero_confirmations_is_a_mistake(self):
         with self.assertRaises(send.SendRefused):
             send.confirm(FakeEngine(), TXID, want=0)
+
+
+class UncertainSendTests(unittest.TestCase):
+    """A refusal after the engine call must not read like a send that never happened.
+
+    The transfer call builds, signs and relays inside the engine. Anything the
+    caller says after it returns has to allow for the transaction existing, and
+    has to name it when the engine named it.
+    """
+
+    def test_a_different_amount_after_the_call_does_not_claim_nothing_was_sent(self):
+        engine = FakeEngine(signed_amount=1)
+        with self.assertRaises(send.SendUncertain) as caught:
+            send.send(engine, request())
+        message = str(caught.exception)
+        self.assertNotIn("nothing was sent", message)
+        self.assertIn("may already have relayed", message)
+        self.assertEqual(caught.exception.txid, TXID)
+        self.assertIn(TXID, message)
+        self.assertEqual(engine.calls.count("transfer"), 1)
+
+    def test_a_txid_that_is_not_a_txid_is_uncertain_not_a_clean_refusal(self):
+        engine = FakeEngine(txid="not-a-txid")
+        with self.assertRaises(send.SendUncertain) as caught:
+            send.send(engine, request())
+        self.assertEqual(caught.exception.txid, "")
+        self.assertIn("may already have relayed", str(caught.exception))
+        self.assertNotIn("nothing was sent", str(caught.exception))
+
+    def test_a_transfer_whose_reply_never_came_back_is_uncertain(self):
+        class Dropped(FakeEngine):
+            def transfer(self, *args, **kwargs):
+                self.calls.append("transfer")
+                raise EngineStateUnknown("transfer did not complete (RemoteDisconnected)")
+
+        engine = Dropped()
+        with self.assertRaises(send.SendUncertain) as caught:
+            send.send(engine, request())
+        self.assertIn("did not complete", str(caught.exception))
+        self.assertEqual(caught.exception.txid, "")
+
+    def test_a_refusal_before_the_call_is_still_a_clean_refusal(self):
+        # "nothing was sent" stays true for everything refused before the engine
+        # is asked for anything, and the wallet still prints it for those.
+        engine = FakeEngine(total=10**12, spendable=10**12)
+        with self.assertRaises(send.SendRefused) as caught:
+            send.send(engine, request(amount=2 * 10**12))
+        self.assertNotIsInstance(caught.exception, send.SendUncertain)
+        self.assertNotIn("transfer", engine.calls)
 
 
 if __name__ == "__main__":

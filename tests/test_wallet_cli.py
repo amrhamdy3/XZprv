@@ -123,5 +123,38 @@ def walletcli_commands():
     return walletcli.COMMANDS
 
 
+class UncertainSendTests(unittest.TestCase):
+    """What the send command says when a transfer call was made and went wrong."""
+
+    def test_a_transfer_that_may_have_relayed_does_not_say_nothing_was_sent(self):
+        from xzprv import send, walletcli
+
+        uncertain = send.SendUncertain(
+            "the engine built 5 piconero, not the 10 that was asked for, and returned "
+            f"transaction {'ab' * 32}. That call may already have relayed.",
+            txid="ab" * 32,
+        )
+        with mock.patch.object(walletcli, "_send_command", side_effect=uncertain):
+            code, out = run_cli(
+                ["send", "--to", STAGENET_ADDRESS, "--amount", "1", "--yes"]
+            )
+        self.assertEqual(code, 2)
+        self.assertNotIn("nothing was sent", out)
+        self.assertIn("ab" * 32, out)
+        self.assertIn("state unknown", out)
+
+    def test_a_refusal_before_the_transfer_still_says_nothing_was_sent(self):
+        from xzprv import send, walletcli
+
+        with mock.patch.object(
+            walletcli, "_send_command", side_effect=send.SendRefused("not enough money")
+        ):
+            code, out = run_cli(
+                ["send", "--to", STAGENET_ADDRESS, "--amount", "1", "--yes"]
+            )
+        self.assertEqual(code, 2)
+        self.assertIn("nothing was sent", out)
+
+
 if __name__ == "__main__":
     unittest.main()

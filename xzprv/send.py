@@ -27,12 +27,38 @@ import time
 from dataclasses import dataclass
 from typing import Callable
 
-from .errors import XzprvError
+from .errors import EngineStateUnknown, XzprvError
 from .networks import Network, NetworkProfile, classify_address, profile, require_allowed
 
 
 class SendRefused(XzprvError):
     """This send was not attempted, and why."""
+
+
+class SendUncertain(SendRefused):
+    """A transfer call was made and its outcome is not a clean refusal.
+
+    Raised only after ``engine.transfer`` was called, which is the point: by then
+    a transaction may have been built, signed and relayed. It carries whatever
+    the engine returned, so a caller can say what to look for instead of
+    reporting a failure that may be false. Every message from here says the
+    transaction may already be live; none of them says nothing was sent.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        txid: str = "",
+        amount: int | None = None,
+        fee: int | None = None,
+        relayed: bool = False,
+    ) -> None:
+        super().__init__(message)
+        self.txid = txid
+        self.amount = amount
+        self.fee = fee
+        self.relayed = relayed
 
 
 class SendTimeout(XzprvError):
@@ -160,32 +186,64 @@ def is_txid(text: str) -> bool:
     )
 
 
+def _engine_int(value) -> int | None:
+    """An integer the engine reported, or None when it reported something else."""
+
+    if isinstance(value, bool) or not isinstance(value, int):
+        return None
+    return value
+
+
 def send(engine, request: SendRequest) -> SendResult:
     """Preflight, then one engine call that builds, signs and (unless withheld) relays."""
 
     preflight(engine, request)
-    built = engine.transfer(
-        request.destination.strip(),
-        request.amount,
-        priority=request.priority,
-        do_not_relay=not request.relay,
-    )
-    if int(built.get("amount", 0)) != request.amount:
-        raise SendRefused(
-            f"the engine built {built.get('amount')} piconero, not the {request.amount} that was "
-            "asked for; nothing is reported as sent"
+    try:
+        built = engine.transfer(
+            request.destination.strip(),
+            request.amount,
+            priority=request.priority,
+            do_not_relay=not request.relay,
         )
-    txid = str(built.get("txid", ""))
-    if not is_txid(txid):
-        raise SendRefused(f"the engine returned {txid!r}, which is not a transaction id; nothing is reported as sent")
+    except EngineStateUnknown as exc:
+        # The call reached the engine and no answer came back. Nothing here can
+        # say whether a transaction exists, so it says that.
+        raise SendUncertain(
+            f"the transfer call did not complete: {exc}"
+        ) from exc
+
+    amount = _engine_int(built.get("amount"))
+    txid = str(built.get("txid", "") or "")
+    fee = _engine_int(built.get("fee"))
+    relayed = bool(built.get("relayed", request.relay))
+    named = txid if is_txid(txid) else ""
+    if amount != request.amount:
+        raise SendUncertain(
+            f"the engine built {built.get('amount')} piconero, not the {request.amount} that was "
+            f"asked for, and returned transaction {named or '(none it can name)'}. That call may "
+            "already have relayed, so check the wallet before sending again: this command does "
+            "not report a transaction as sent unless it can name it.",
+            txid=named,
+            amount=amount,
+            fee=fee,
+            relayed=relayed,
+        )
+    if not named:
+        raise SendUncertain(
+            f"the engine returned {txid!r}, which is not a transaction id, after a transfer call "
+            "that may already have relayed. Check the wallet before sending again.",
+            amount=amount,
+            fee=fee,
+            relayed=relayed,
+        )
     return SendResult(
         destination=request.destination.strip(),
         amount=request.amount,
-        fee=int(built.get("fee", 0)),
+        fee=fee or 0,
         network=request.network,
-        txid=txid,
-        relayed=bool(built.get("relayed", request.relay)),
-        weight=int(built.get("weight", 0) or 0),
+        txid=named,
+        relayed=relayed,
+        weight=_engine_int(built.get("weight")) or 0,
     )
 
 
