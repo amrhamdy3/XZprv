@@ -17,7 +17,7 @@ dependencies = []
 # The sealed backup needs key agreement and a cipher. Everything else in this
 # build is standard library only, which is why these are an extra and not a
 # dependency: `python3 -m pip install 'xzprv[backup]'`.
-backup = ["cryptography>=41", "pqcrypto>=1.0"]
+backup = ["cryptography>=50.0.0,<52", "pqcrypto>=1.0,<2"]
 
 [project.scripts]
 xzprv = "xzprv.cli:main"
