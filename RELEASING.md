@@ -43,7 +43,7 @@ python3 -m pip install xzprv-0.1.0-py3-none-any.whl
 python3 -m xzprv acceptance
 ```
 
-The install needs Python 3.10 or newer and nothing else. The acceptance command
+The install needs Python 3.11 or newer and nothing else. The acceptance command
 exits 0 with the native engine reporting unavailable unless a Monero binary is
 configured; that is the expected result on a machine without one, and it is what
 CI checks.
