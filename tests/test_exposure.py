@@ -65,8 +65,6 @@ class SummaryTests(unittest.TestCase):
         self.assertEqual(len(summary["items"]), 2)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class ConsoleLineTests(unittest.TestCase):
@@ -100,3 +98,7 @@ class ConsoleLineTests(unittest.TestCase):
         # call site is checked in the source. Dropping the call breaks this.
         source = (Path(__file__).resolve().parent.parent / "xzprv" / "ui" / "app.py").read_text(encoding="utf-8")
         self.assertIn("console_lines(", source)
+
+
+if __name__ == "__main__":
+    unittest.main()

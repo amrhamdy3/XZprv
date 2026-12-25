@@ -111,5 +111,47 @@ class SecretFileModeTests(unittest.TestCase):
             )
 
 
+
+@unittest.skipUnless(HAVE_LIBRARIES, NEEDS_EXTRA)
+class KeyFileReplacementTests(unittest.TestCase):
+    """A key file is not replaced without --force, and a stale file still is.
+
+    Replacing a key file silently orphans every container sealed to it, and the
+    container says only which key it was sealed to, never where the others are.
+    A file that is not a key file is still replaced and tightened, which is the
+    behaviour above and the reason this guard decodes before it refuses.
+    """
+
+    def test_keygen_refuses_to_replace_a_key_file_without_force(self):
+        with TemporaryDirectory() as raw:
+            target = Path(raw) / "vault.key"
+            self.assertEqual(_run(["keygen", "--out", str(target), "--json"]), 0)
+            first = target.read_bytes()
+            code = _run(["keygen", "--out", str(target), "--json"])
+            self.assertEqual(code, 1)
+            self.assertEqual(target.read_bytes(), first, "the key file was replaced anyway")
+
+    def test_keygen_replaces_it_when_force_is_given(self):
+        with TemporaryDirectory() as raw:
+            target = Path(raw) / "vault.key"
+            self.assertEqual(_run(["keygen", "--out", str(target), "--json"]), 0)
+            first = target.read_bytes()
+            self.assertEqual(_run(["keygen", "--out", str(target), "--force", "--json"]), 0)
+            self.assertNotEqual(target.read_bytes(), first)
+            self.assertEqual(_mode(target), OWNER_ONLY)
+
+    def test_the_refusal_names_the_flag_that_overrides_it(self):
+        import contextlib as _contextlib
+        import io as _io
+
+        with TemporaryDirectory() as raw:
+            target = Path(raw) / "vault.key"
+            self.assertEqual(_run(["keygen", "--out", str(target), "--json"]), 0)
+            err = _io.StringIO()
+            with _contextlib.redirect_stderr(err), _contextlib.redirect_stdout(_io.StringIO()):
+                code = backup_cli.main(["keygen", "--out", str(target)])
+            self.assertEqual(code, 1)
+            self.assertIn("--force", err.getvalue())
+
 if __name__ == "__main__":
     unittest.main()

@@ -179,6 +179,26 @@ class OpenGuardTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertFalse(target.exists())
 
+    def test_seal_refuses_an_oversized_source_before_reading_it(self):
+        # The payload check inside seal() runs after the file is in memory, so a
+        # 10 GB file was read and then refused. The size comes from the directory
+        # entry now, and the read is bounded.
+        huge = self.dir / "huge.bin"
+        with huge.open("wb") as handle:
+            handle.truncate(backup.container.MAX_PAYLOAD + 1)
+        target = self.dir / "never.sealed"
+        real_read_bytes = Path.read_bytes
+
+        def refuse_to_read_the_source(path):
+            if path == huge:
+                raise AssertionError("the source file was read")
+            return real_read_bytes(path)
+
+        with mock.patch.object(Path, "read_bytes", refuse_to_read_the_source):
+            code, _ = _run(["seal", "--to", str(self.public), "--in", str(huge), "--out", str(target)])
+        self.assertEqual(code, 1)
+        self.assertFalse(target.exists())
+
     def test_describe_refuses_an_oversized_file_without_reading_it(self):
         # `describe` is the command someone runs first on a file a stranger sent,
         # and it used to read the whole file before looking at its size.

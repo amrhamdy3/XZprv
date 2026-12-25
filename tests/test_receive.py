@@ -267,5 +267,39 @@ class AmountTests(unittest.TestCase):
             self.assertEqual(receive.format_xmr(receive.parse_xmr(text)), text)
 
 
+class NonFiniteAmountTests(unittest.TestCase):
+    """Decimal accepts Infinity and NaN; an amount is neither."""
+
+    def test_an_infinite_amount_is_refused_not_a_crash(self):
+        for text in ("Infinity", "-Infinity", "inf", "NaN", "nan", "-nan"):
+            with self.subTest(text=text), self.assertRaises(receive.ReceiveError) as caught:
+                receive.parse_xmr(text)
+            self.assertIn("finite", str(caught.exception))
+
+    def test_a_finite_amount_still_parses(self):
+        self.assertEqual(receive.parse_xmr("1.5"), 1_500_000_000_000)
+
+
+class UnusableRowTests(unittest.TestCase):
+    """A row the receive path cannot key is dropped, as its docstring promises."""
+
+    def test_a_row_with_a_non_numeric_confirmations_count_is_dropped(self):
+        rows = [row(confirmations="many"), row(txid="cd" * 32)]
+        receipts = receive.receipts_from_transfers(rows, address=ADDRESS, network=STAGENET)
+        self.assertEqual([item.txid for item in receipts], ["cd" * 32])
+
+    def test_a_row_with_a_non_numeric_height_is_dropped(self):
+        rows = [row(height="abc")]
+        self.assertEqual(receive.receipts_from_transfers(rows, address=ADDRESS, network=STAGENET), [])
+
+    def test_a_row_with_a_non_numeric_subaddress_index_is_dropped(self):
+        rows = [row(subaddr_index={"major": 0, "minor": "one"})]
+        self.assertEqual(receive.receipts_from_transfers(rows, address=ADDRESS, network=STAGENET), [])
+
+    def test_a_negative_height_is_dropped(self):
+        rows = [row(height=-1)]
+        self.assertEqual(receive.receipts_from_transfers(rows, address=ADDRESS, network=STAGENET), [])
+
+
 if __name__ == "__main__":
     unittest.main()

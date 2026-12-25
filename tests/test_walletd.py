@@ -193,8 +193,6 @@ class NetworkWatchTests(unittest.TestCase):
         self.assertIn("not on a network", why)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class LoginConfigTests(unittest.TestCase):
@@ -308,3 +306,7 @@ class AuthOverHttpTests(unittest.TestCase):
         finally:
             server.shutdown()
             server.server_close()
+
+
+if __name__ == "__main__":
+    unittest.main()

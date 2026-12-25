@@ -13,6 +13,38 @@ from xzprv.models import Asset
 FIXTURE_DIR = Path(__file__).parent / "fixtures"
 
 
+class RestoreHeightTests(unittest.TestCase):
+    """A restore height is a block number or it is nothing.
+
+    ``True`` is an ``int`` in Python, so a fixture carrying
+    ``"restore_height": true`` was accepted and restored from block 1: a silent
+    full-chain rescan instead of a refusal.
+    """
+
+    def _fixture_with(self, value):
+        from xzprv.fixtures import fixture_from_dict
+
+        payload = json.loads((FIXTURE_DIR / "xmr-synthetic-0001.json").read_text(encoding="utf-8"))
+        payload["wallet"]["restore_height"] = value
+        return fixture_from_dict(payload)
+
+    def test_a_bool_is_refused(self):
+        for value in (True, False):
+            with self.subTest(value=value), self.assertRaises(FixtureError):
+                self._fixture_with(value)
+
+    def test_a_negative_or_text_height_is_refused(self):
+        for value in (-1, "3100000", 1.5):
+            with self.subTest(value=value), self.assertRaises(FixtureError):
+                self._fixture_with(value)
+
+    def test_a_real_height_is_kept(self):
+        self.assertEqual(self._fixture_with(3100000).restore_height, 3100000)
+
+    def test_an_absent_height_is_none(self):
+        self.assertIsNone(self._fixture_with(None).restore_height)
+
+
 class LoadFixtureTests(unittest.TestCase):
     def test_loads_the_synthetic_fixture(self):
         fixtures = load_fixtures(FIXTURE_DIR)
