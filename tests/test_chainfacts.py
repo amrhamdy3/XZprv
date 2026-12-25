@@ -68,6 +68,7 @@ class Node:
         }
         self.header_height_offset = header_height_offset
         self.break_json = break_json
+        self.body: str | None = None
         self.seen: list[str] = []
 
     def answer(self, method: str, params: dict) -> dict:
@@ -88,7 +89,13 @@ class Node:
                 return {"error": {"code": -2, "message": "Requested block height is bigger than the chain height."}}
             block = self.blocks[height]
             body = {"tx_hashes": [txid for txid in block["txids"] if txid != block.get("coinbase")]}
-            result = {"json": "not json at all" if self.break_json else json.dumps(body)}
+            if self.body is not None:
+                text = self.body
+            elif self.break_json:
+                text = "not json at all"
+            else:
+                text = json.dumps(body)
+            result = {"json": text}
             if block.get("coinbase"):
                 result["miner_tx_hash"] = block["coinbase"]
             return {"result": result}
@@ -182,6 +189,30 @@ class DaemonChainTests(unittest.TestCase):
         with FakeNode(Node()) as address:
             with self.assertRaises(restorecheck.ChainUnavailable):
                 DaemonChain(address)._call("get_something_else", {})
+
+    def test_a_height_past_the_tip_is_not_cached_as_missing(self):
+        # The tip moves: a height with no block now has one later, and an object
+        # that remembered the absence would keep saying so.
+        node = Node()
+        with FakeNode(node) as address:
+            chain = DaemonChain(address)
+            self.assertIsNone(chain.block_hash(999))
+            self.assertEqual(tuple(chain.block_txids(999)), ())
+            node.blocks[999] = {"hash": "e" * 64, "txids": [TX3]}
+            self.assertEqual(chain.block_hash(999), "e" * 64)
+            self.assertEqual(tuple(chain.block_txids(999)), (TX3,))
+
+    def test_a_block_body_that_parses_but_is_not_an_object_is_a_refusal(self):
+        node = Node()
+        node.body = "null"
+        with FakeNode(node) as address:
+            with self.assertRaises(restorecheck.ChainUnavailable):
+                DaemonChain(address).block_txids(70)
+
+    def test_chain_unavailable_is_still_a_runtime_error(self):
+        # It was one before it became an XzprvError, and a caller written against
+        # that catches it either way.
+        self.assertTrue(issubclass(restorecheck.ChainUnavailable, RuntimeError))
 
     def test_a_height_is_asked_once(self):
         node = Node()
