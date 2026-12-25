@@ -9,6 +9,7 @@ behind the claim.
 """
 
 import ast
+import json
 import re
 import unittest
 from pathlib import Path
@@ -39,6 +40,50 @@ SKIPPED_DIRECTORIES = {".git", "__pycache__", ".venv", "build", "dist"}
 
 
 WORDS = frozenset(seedformats.WORDS)
+
+# The only fixture allowed to carry key material, and why. A v1 container cannot
+# be opened in a test without the key that opens it; the key is a throwaway and
+# the file says so. A second entry needs its own reason written here.
+KEY_MATERIAL_ALLOWED = {
+    "tests/data/backup-v1-legacy.json": (
+        "a legacy v1 container fixture: the key that opens it is the only way to "
+        "test opening one, and the plaintext inside says it is a throwaway"
+    ),
+}
+HEX_VALUE = re.compile(r"^[0-9a-fA-F]{64,}$")
+KEY_NAME = re.compile(r"(?i)secret|private")
+
+
+def key_material_in(node, path: str = "") -> list[str]:
+    """JSON paths whose name says secret or private and whose value is long hex."""
+
+    found: list[str] = []
+    if isinstance(node, dict):
+        for name, value in node.items():
+            where = f"{path}.{name}".lstrip(".")
+            if KEY_NAME.search(str(name)):
+                values = (
+                    [value]
+                    if isinstance(value, str)
+                    else list(value.values()) if isinstance(value, dict) else []
+                )
+                if any(isinstance(item, str) and HEX_VALUE.match(item.strip()) for item in values):
+                    found.append(where)
+            found.extend(key_material_in(value, where))
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            found.extend(key_material_in(value, f"{path}[{index}]"))
+    return found
+
+
+def fixtures_carrying_key_material() -> dict[str, list[str]]:
+    holders: dict[str, list[str]] = {}
+    for folder in ("tests/data", "evidence"):
+        for path in sorted((ROOT / folder).rglob("*.json")):
+            found = key_material_in(json.loads(path.read_text(encoding="utf-8")))
+            if found:
+                holders[str(path.relative_to(ROOT))] = found
+    return holders
 
 
 def seed_shaped_windows(text: str) -> bool:
@@ -125,6 +170,19 @@ class SecretScanTests(unittest.TestCase):
             "held at that block so a restore is checked against the chain and not against itself"
         )
         self.assertFalse(seed_shaped_windows(prose))
+
+    def test_every_fixture_carrying_key_material_is_named_with_a_reason(self) -> None:
+        # The scans above look for PEM blocks and seed-shaped lines. A hex secret
+        # key in a fixture is neither, so it needs its own guard: named here with
+        # a reason, and a second one cannot arrive quietly.
+        self.assertEqual(
+            set(fixtures_carrying_key_material()), set(KEY_MATERIAL_ALLOWED)
+        )
+
+    def test_the_scan_finds_the_key_in_the_legacy_fixture(self) -> None:
+        found = fixtures_carrying_key_material()
+        self.assertIn("tests/data/backup-v1-legacy.json", found)
+        self.assertIn("secret_key", found["tests/data/backup-v1-legacy.json"])
 
     def test_no_private_key_block(self) -> None:
         offenders = [
