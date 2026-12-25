@@ -8,7 +8,7 @@
     "hard_fork_version": 16,
     "hard_fork_earliest_height": 1,
     "ringct_active": true,
-    "daemon_version": "0.18.1.0-release",
+    "daemon_version": "0.18.5.5-release",
     "why_regtest": "testnet reaches RingCT at hard-fork version 4, which the Monero fork table puts at block 801219; a local testnet chain cannot mine that far, so the local chain is regtest, which is at version 16 from block 1"
   },
   "decoy_blocks": 40,
@@ -19,19 +19,19 @@
   },
   "sent_piconero": 385994506423315,
   "spend": {
-    "txid": "21986f3a7629b14ed628961d4e325ef3f2845a76dcf08eaa62d8fc6af48d8b58",
+    "txid": "68afb504c19f08044d4ae3ed230a8974b7fc347c64c5f953ebaac6a07b5cbfe9",
     "height": 111,
-    "fee_piconero": 9938400000,
+    "fee_piconero": 9716400000,
     "inputs": 11,
     "outputs": 2,
     "amounts_visible_on_chain": false,
     "rct_type": 6,
     "encrypted_output_amounts": 2,
-    "wallet_reported_fee": 9938400000
+    "wallet_reported_fee": 9716400000
   },
   "balance_after_spend": {
     "total": 2569030542050370,
-    "unlocked": 493516781422926
+    "unlocked": 493517003422926
   },
   "recipient_balance": {
     "total": 385994506423315,
@@ -41,7 +41,7 @@
     "blocks": 84,
     "first_height": 41,
     "last_height": 124,
-    "total_piconero": 2955034986873685,
+    "total_piconero": 2955034764873685,
     "unlocked_heights": [
       41,
       42,
@@ -71,9 +71,9 @@
     ],
     "unlocked_piconero": 879521226246241,
     "daemon_emission_total_piconero": 2955025048473685,
-    "coinbase_minus_daemon_emission_piconero": 9938400000
+    "coinbase_minus_daemon_emission_piconero": 9716400000
   },
-  "expected_change_piconero": 493516781422926,
+  "expected_change_piconero": 493517003422926,
   "checks": {
     "amounts_hidden_on_chain": true,
     "fee_is_public": true,
@@ -84,7 +84,7 @@
   },
   "expected": {
     "total_piconero": 2569030542050370,
-    "spendable_piconero": 493516781422926,
+    "spendable_piconero": 493517003422926,
     "history_rows": 85,
     "out_rows": 1
   },
@@ -108,7 +108,7 @@
       {
         "name": "primary_address_recovered",
         "ok": true,
-        "detail": "got '49GDKDuZkyRNN62K5WKouCVFypmW6PViNM7uX1HrHw5zLEaNDVBfvgrA6vNXAfTRidTJkeqnJJP8eX1XuBhbGk3R7Aqv14b', expected '49GDKDuZkyRNN62K5WKouCVFypmW6PViNM7uX1HrHw5zLEaNDVBfvgrA6vNXAfTRidTJkeqnJJP8eX1XuBhbGk3R7Aqv14b'"
+        "detail": "got '45QNzPWnNNQ4yQztwVECAyWiYCSXiy1aTUuYt3SpjazTXZ6MiLK3JomSiCPocjmu3wRjkhG9aBqrm2d4e24woyCo7N6womS', expected '45QNzPWnNNQ4yQztwVECAyWiYCSXiy1aTUuYt3SpjazTXZ6MiLK3JomSiCPocjmu3wRjkhG9aBqrm2d4e24woyCo7N6womS'"
       },
       {
         "name": "address_set_matches",
@@ -138,7 +138,7 @@
       {
         "name": "balance_split_matches",
         "ok": true,
-        "detail": "got spendable=493516781422926 pending=2075513760627444, expected spendable=493516781422926 pending=2075513760627444"
+        "detail": "got spendable=493517003422926 pending=2075513538627444, expected spendable=493517003422926 pending=2075513538627444"
       },
       {
         "name": "balance_split_adds_up",
@@ -198,9 +198,9 @@
     "restored_address_matches": true,
     "restored_balance_matches": true,
     "restored_unlocked_matches": true,
-    "sweep_txid": "0f50e27064a73859df571a2ca37487da34299268f90689cf0c89d9a4ac6e1eb0",
+    "sweep_txid": "eb1bf731615da5c6211a66226d1644ccd39f3da4a82806e67975f233a004c668",
     "sweep_fee_piconero": 12879600000,
-    "third_wallet_balance_piconero": 493503901822926,
+    "third_wallet_balance_piconero": 493504123822926,
     "change_was_spendable": true,
     "third_wallet_equals_change_minus_fee": true
   },
@@ -235,14 +235,14 @@
   ],
   "workdir": "deleted",
   "timings_seconds": {
-    "start": 3.41,
-    "wallet_create": 4.66,
-    "mine": 3.49,
-    "spend_and_mine": 3.56,
-    "acceptance": 2.63,
-    "negative_control": 3.25,
-    "sweep_change": 4.87,
-    "teardown": 0.48
+    "start": 4.22,
+    "wallet_create": 8.64,
+    "mine": 3.43,
+    "spend_and_mine": 6.62,
+    "acceptance": 7.09,
+    "negative_control": 7.29,
+    "sweep_change": 13.2,
+    "teardown": 1.18
   },
-  "total_seconds": 28.5
+  "total_seconds": 60.6
 }
