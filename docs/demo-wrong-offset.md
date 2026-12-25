@@ -23,7 +23,7 @@ The demonstration does this, in order, on a throwaway local stagenet chain:
 
 ## What you need
 
-- The official Monero CLI release, Linux x64, **v0.18.5.5**. Its SHA256 is
+- The official Monero CLI release, Linux x64, **v0.18.1.0**. Its SHA256 is
   pinned in `docs/status.md` and in the command below.
 - Python 3.11 or newer.
 - Nothing else. The demo starts its own `monerod` with `--offline` and
@@ -35,10 +35,10 @@ The demonstration does this, in order, on a throwaway local stagenet chain:
 Run these from the repository root, where `python3 -m xzprv` finds the package.
 
 ```bash
-curl -fsSLo monero.tar.bz2 https://downloads.getmonero.org/cli/monero-linux-x64-v0.18.5.5.tar.bz2
-echo "143522112e46ff2a878e96986302da732fa51a34411e4a3a75e75c3775f82978  monero.tar.bz2" | sha256sum -c -
+curl -fsSLo monero.tar.bz2 https://downloads.getmonero.org/cli/monero-linux-x64-v0.18.1.0.tar.bz2
+echo "9318e522a5cf95bc856772f15d7507fdef2c028e01f70d020078ad5e208f1304  monero.tar.bz2" | sha256sum -c -
 tar xjf monero.tar.bz2
-XZPRV_MONERO_BIN="$PWD/monero-x86_64-linux-gnu-v0.18.5.5" python3 -m xzprv demo-wrong-offset
+XZPRV_MONERO_BIN="$PWD/monero-x86_64-linux-gnu-v0.18.1.0" python3 -m xzprv demo-wrong-offset
 ```
 
 The hash check prints `monero.tar.bz2: OK`. The demo takes about 30 seconds. It
@@ -139,8 +139,8 @@ that works.
 This is what the tool printed at step 4, with the addresses of that run:
 
 ```text
-the restored wallet derives 543SEYbGTWVKiwAXARboQkXREwi1RRtndLj1ybqdy7Kbbw4JCuVAzKZWCMfqN2CRuGiyhf682Tngogzh7qE2CSe79K9tV5R
-the address you expected is 52w3p2N939tVNMUVWkM5dkGXDhbZ2PTQt9vWTHyBzP9B2ZCzpcvynA3aekpogHhyz5guWM8R5N9TFAqPfWU7KTAzGKtXM5m
+the restored wallet derives 53SfimrXbhNXSN3VdR1D4cWouQEkmxWJAhCYhtHvtwrK591sxVErd1cWDvwQGevT8JbSGvsvPVHaGgK3oU3w36Us6JRD6ha
+the address you expected is 59SqCRSjaF8Y5maCCd71uri3PTBN5hnEYNvSdmnpLED587Q3FCFvHoS1ituHmbCKDnPhRpgY2QCBzRsEDEV6zXXCE8mwfZX
 those are two different wallets: this one holds 0 piconero and will never receive the payment
 restore again with --seed-offset and the passphrase this wallet was made with
 ```
