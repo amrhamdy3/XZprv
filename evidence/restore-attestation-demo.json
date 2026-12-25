@@ -8,11 +8,33 @@
   "scheme_note": "the one scheme this build implements is Ed25519; an attestation is exactly that strong",
   "canonical_bytes_signed": 909,
   "claim_digest_fingerprint": "52ed4727cf0b82bd",
-  "public_key_fingerprint": "c2eb136901a0baec",
-  "attestation_bytes": 1052,
+  "public_key_fingerprint": "9fc022aea06276d4",
+  "claim_read_from_container": true,
+  "attestation_bytes": 1290,
   "cases": [
     {
       "case": "everything_supplied",
+      "expected": "pass",
+      "status": "pass",
+      "failed_checks": [],
+      "checks_run": [
+        "attestation_well_formed",
+        "scheme_is_implemented_here",
+        "signature_verifies",
+        "public_key_is_the_expected_one",
+        "claim_digest_matches",
+        "claim_summary_matches",
+        "anchor_block_is_on_chain",
+        "anchor_hash_matches",
+        "receipts_are_anchored"
+      ],
+      "as_expected": true,
+      "notes": [
+        "the signature is Ed25519: an attestation is exactly as strong as that scheme, and this build implements no post-quantum one"
+      ]
+    },
+    {
+      "case": "the_container_holds_the_attested_claim",
       "expected": "pass",
       "status": "pass",
       "failed_checks": [],
@@ -213,7 +235,7 @@
   "claims": {
     "what_it_proves": [
       "the key that signed the document signed exactly these bytes: digest, anchor, addresses and receipts",
-      "the claim inside the container is the claim the attestation names, when both are supplied",
+      "the claim the attestation is about was read back out of the sealed container, and the claim the verifier is handed is the one the attestation names",
       "each attested receipt's transaction is in the block the chain shows at its height",
       "a third party with the attestation, the public key and a chain can check all of that without the container or the wallet"
     ],
