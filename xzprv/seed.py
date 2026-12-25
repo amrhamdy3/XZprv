@@ -59,8 +59,10 @@ def validate_seed(text: str) -> str:
     count = word_count(seed)
     if count != SEED_WORDS:
         raise SeedError(
-            f"this seed has {count} words; a Monero seed in English has {SEED_WORDS}. "
-            "Nothing was restored."
+            f"this seed has {count} words; this build restores the 25-word Monero seed only. "
+            "The 13-word MyMonero seed and the 24-word and 25-word non-English seeds are not "
+            "read here, so a seed of that shape is refused rather than restored as a different "
+            "wallet. Nothing was restored."
         )
     if any(not word.isalpha() for word in seed.split()):
         raise SeedError("this seed has a word that is not letters; nothing was restored")

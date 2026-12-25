@@ -162,3 +162,19 @@ class WalletSnapshot:
     synthetic: bool = False
     notes: tuple[str, ...] = ()
     address_balances: tuple[AddressBalance, ...] = ()
+
+    def __post_init__(self) -> None:
+        # The same invariants ExpectedWallet holds, because a snapshot that
+        # contradicts itself compares wrong downstream and the harness reports
+        # the wrong check as the failure.
+        if not self.primary_address:
+            raise ModelError("a snapshot's primary_address must not be empty")
+        if not self.addresses:
+            raise ModelError("a snapshot must list at least one address")
+        if self.primary_address not in self.addresses:
+            raise ModelError("a snapshot's primary_address must appear in its addresses")
+        for item in self.address_balances:
+            if item.address not in self.addresses:
+                raise ModelError(
+                    f"a snapshot's address_balances names {item.address!r}, which is not in addresses"
+                )

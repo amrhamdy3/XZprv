@@ -361,5 +361,19 @@ class BoundaryTests(unittest.TestCase):
         self.assertEqual(offenders, [])
 
 
+
+
+class SeedShapeMessageTests(unittest.TestCase):
+    """The refusal says which forms this build reads, not what Monero has."""
+
+    def test_the_message_does_not_claim_every_monero_seed_is_25_english_words(self):
+        with self.assertRaises(seed.SeedError) as caught:
+            seed.validate_seed(" ".join(["word"] * 13))
+        message = str(caught.exception)
+        self.assertIn("13-word MyMonero", message)
+        self.assertIn("25-word Monero seed", message)
+        self.assertNotIn("a Monero seed in English has", message)
+
+
 if __name__ == "__main__":
     unittest.main()

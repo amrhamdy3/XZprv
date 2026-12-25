@@ -384,11 +384,11 @@ def read(text: str, passphrase: str | None = None) -> SeedReading:
 
     kind = classify(text)
     if kind == LEGACY_KIND:
-        if passphrase:
-            # A legacy passphrase is a seed offset, applied by the engine to the
-            # key it derives. Nothing in the phrase records that it was used, so
-            # the only way to tell a right offset from a wrong one is the chain.
-            return SeedReading(kind=kind, words=LEGACY_WORDS)
+        # A legacy passphrase is a seed offset: it is applied by the engine to the
+        # key it derives and changes nothing about the phrase itself, so the
+        # reading is the same whether one was given or not. Nothing in the phrase
+        # records that an offset was used, so the only way to tell a right offset
+        # from a wrong one is the chain.
         return SeedReading(kind=kind, words=LEGACY_WORDS)
     return SeedReading(kind=kind, words=POLYSEED_WORDS, polyseed=read_polyseed(text, passphrase))
 

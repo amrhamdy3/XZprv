@@ -241,5 +241,25 @@ class OpenFileGuardTests(unittest.TestCase):
         self.assertIn("too short", str(caught.exception))
 
 
+
+
+class UnreadableKeyFileTests(unittest.TestCase):
+    """A key file the user cannot read is a refusal, not a traceback.
+
+    The command's whole job is to say yes or no about a backup; a
+    PermissionError out of `read_bytes` used to escape it.
+    """
+
+    def test_a_key_file_that_cannot_be_read_is_refused_with_its_path(self):
+        args = mock.Mock()
+        args.key = "/keys/that/cannot/be/read.bin"
+        args.source = "/backups/one.xzprv"
+        with mock.patch.object(Path, "read_bytes", side_effect=PermissionError("denied")):
+            with self.assertRaises(backup.BackupError) as caught:
+                backup_cli._open(args)
+        self.assertIn(args.key, str(caught.exception))
+        self.assertIn("cannot read the key file", str(caught.exception))
+
+
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()

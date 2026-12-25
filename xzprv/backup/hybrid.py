@@ -7,7 +7,8 @@ The rule a hybrid key agreement has to keep: the combined secret is at least as
 strong as its stronger half, and a break of either half does not hand over the
 whole secret on its own. So both shared secrets, both ciphertexts and both
 public keys go into one transcript hash, which is the CFRG hybrid-KEM / X-Wing
-shape and the construction ``xzprv-pq/docs/spec.md`` section 3 fixes. The label
+shape and the construction section 3 of the xzprv-pq prototype's ``docs/spec.md``
+fixes (not in this repository; ``docs/backup-format.md`` describes it here). The label
 and the layout below are byte-for-byte the ones that specification defines, so a
 container sealed by the prototype or by the Android build opens here.
 

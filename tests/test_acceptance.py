@@ -40,7 +40,17 @@ def drop_change_rows(snapshot):
 
 
 def wrong_address(snapshot):
-    return dataclasses.replace(snapshot, primary_address="SYNTH-WRONG-ADDRESS")
+    # A different wallet, not a self-contradictory snapshot: the primary address
+    # and the address list move together, which is what a wrong derivation looks
+    # like. WalletSnapshot refuses the contradictory shape on purpose.
+    return dataclasses.replace(
+        snapshot,
+        primary_address="SYNTH-WRONG-ADDRESS",
+        addresses=tuple(
+            "SYNTH-WRONG-ADDRESS" if item == snapshot.primary_address else item
+            for item in snapshot.addresses
+        ),
+    )
 
 
 def wrong_balance(snapshot):

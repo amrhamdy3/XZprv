@@ -54,6 +54,7 @@ from ..errors import EngineError, EngineStateUnknown, EngineUnavailable
 from ..fixtures import Fixture
 from ..models import AddressBalance, Asset, Balance, Direction, EngineKind, HistoryEntry, WalletSnapshot
 from ..networks import Network, classify_address
+from .. import seed as seed_module
 from .base import WalletEngine
 
 LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost"}
@@ -184,7 +185,6 @@ class MoneroWalletRpcEngine(WalletEngine):
         ]
         if qop:
             parts += [f"qop=auth", f"nc={nc:08x}", f'cnonce="{cnonce}"']
-        self._nonce = (realm, nonce, nc)
         return "Digest " + ", ".join(parts)
 
     def _connect(self) -> http.client.HTTPConnection:
@@ -273,10 +273,27 @@ class MoneroWalletRpcEngine(WalletEngine):
                 raise EngineError("the engine refused this run's credential")
         if status != 200:
             raise EngineError(f"{method} failed: HTTP {status}")
-        decoded = json.loads(payload.decode("utf-8"))
+        try:
+            decoded = json.loads(payload.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            # A 200 with HTML, an empty body, or something that is not JSON at all
+            # is an impostor or a broken engine, not an answer.
+            raise EngineError(
+                f"{method} answered with something that is not JSON ({exc.__class__.__name__}): "
+                f"{payload[:120]!r}"
+            ) from exc
+        if not isinstance(decoded, dict):
+            raise EngineError(
+                f"{method} answered with a JSON {type(decoded).__name__}, not a JSON-RPC object"
+            )
         if "error" in decoded:
             raise EngineError(f"{method} failed: {decoded['error']}")
-        return decoded.get("result", {})
+        result = decoded.get("result", {})
+        if not isinstance(result, dict):
+            raise EngineError(
+                f"{method} answered without a JSON-RPC result object: {result!r}"
+            )
+        return result
 
     def close(self) -> None:
         if self._connection is not None:
@@ -489,8 +506,8 @@ class MoneroWalletRpcEngine(WalletEngine):
                 f"chain height after scan: {height}",
                 "throwaway wallet files deleted after reading: "
                 + (f"{len(removed)} file(s)" if removed else "none found in the wallet dir"),
-                "subaddress enumeration is not implemented in this adapter; only the primary "
-                "address is compared",
+                "subaddresses are enumerated here and compared by the harness; the amount behind "
+                "each one comes from the wallet, not from the chain",
             ),
         )
 
@@ -657,8 +674,10 @@ class MoneroWalletRpcEngine(WalletEngine):
 
         if not new:
             raise EngineError("a new wallet password must not be empty")
-        if len(new) < 8:
-            raise EngineError("a wallet password must be at least 8 characters")
+        if len(new) < seed_module.MIN_PASSWORD_LENGTH:
+            raise EngineError(
+                f"a wallet password must be at least {seed_module.MIN_PASSWORD_LENGTH} characters"
+            )
         self._call("change_wallet_password", {"old_password": current, "new_password": new})
 
     def restore_wallet(
@@ -715,4 +734,4 @@ class MoneroWalletRpcEngine(WalletEngine):
             "amount": int(row.get("amount", 0) or 0),
             "fee": int(row.get("fee", 0) or 0),
             "type": str(row.get("type", "")),
-      }
+        }
