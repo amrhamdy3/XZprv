@@ -8,13 +8,17 @@ in, which is what keeps a mainnet request from reaching a wallet before its
 warning has been read, and a bad amount from starting anything at all.
 """
 
+import argparse
 import io
 import os
+import tempfile
 import unittest
 from contextlib import redirect_stdout
 from unittest import mock
 
-from xzprv import cli, walletd
+from pathlib import Path
+
+from xzprv import cli, seed as seed_module, walletcli as walletcli_module, walletd
 
 MAINNET_ADDRESS = "4" + "A" * 94
 STAGENET_ADDRESS = "5" + "A" * 94
@@ -29,6 +33,54 @@ def run_cli(argv):
         except SystemExit as exc:
             code = exc.code
     return code, buffer.getvalue()
+
+
+class SeedOffsetRouteTests(unittest.TestCase):
+    """The passphrase has a route that does not pass through argv.
+
+    An argv value is readable by every local user through /proc/<pid>/cmdline
+    while the command runs, and it is kept in the shell's history file.
+    """
+
+    def _parser(self):
+        parser = argparse.ArgumentParser(prog="xzprv restore")
+        return walletcli_module.add_restore_parser(parser.add_subparsers(dest="command"))
+
+    def _args(self, *extra):
+        return self._parser().parse_args(["--height", "0", "--seed-stdin", *extra])
+
+    def test_a_file_is_read_and_its_newline_dropped(self):
+        handle = tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False, encoding="utf-8")
+        handle.write("a wallet passphrase\n")
+        handle.close()
+        self.addCleanup(Path(handle.name).unlink)
+        args = self._args("--seed-offset-file", handle.name)
+        self.assertEqual(walletcli_module._read_seed_offset(args), "a wallet passphrase")
+
+    def test_stdin_is_read_when_asked(self):
+        args = self._args("--seed-offset-stdin")
+        with mock.patch("sys.stdin", io.StringIO("from stdin\n")):
+            self.assertEqual(walletcli_module._read_seed_offset(args), "from stdin")
+
+    def test_argv_still_works(self):
+        args = self._args("--seed-offset", "from argv")
+        self.assertEqual(walletcli_module._read_seed_offset(args), "from argv")
+
+    def test_the_three_routes_are_mutually_exclusive(self):
+        with self.assertRaises(SystemExit):
+            self._args("--seed-offset", "x", "--seed-offset-stdin")
+
+    def test_a_missing_file_is_a_refusal_naming_the_path(self):
+        args = self._args("--seed-offset-file", "/nonexistent/offset.txt")
+        with self.assertRaises(seed_module.SeedError) as caught:
+            walletcli_module._read_seed_offset(args)
+        self.assertIn("/nonexistent/offset.txt", str(caught.exception))
+
+    def test_the_argv_help_says_where_it_is_visible(self):
+        restore_help = self._parser().format_help()
+        self.assertIn("--seed-offset-file", restore_help)
+        self.assertIn("--seed-offset-stdin", restore_help)
+        self.assertIn("/proc", restore_help)
 
 
 class MainnetGateTests(unittest.TestCase):
