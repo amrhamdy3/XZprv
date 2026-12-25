@@ -326,6 +326,68 @@ class VerifyTests(unittest.TestCase):
 
 
 @unittest.skipUnless(_ED25519, NEEDS_EXTRA)
+class ReviewFindingTests(unittest.TestCase):
+    """One test per finding the Graphify review made on PR #48, so a fix stays fixed."""
+
+    def setUp(self) -> None:
+        self.directory = tempfile.TemporaryDirectory()
+        self.root = Path(self.directory.name)
+
+    def tearDown(self) -> None:
+        self.directory.cleanup()
+
+    def test_a_secret_key_is_never_written_over_an_existing_file(self):
+        target = self.root / "s.key"
+        target.write_bytes(b"an older key that signed real attestations")
+        with self.assertRaises(attestation.AttestationError):
+            attestation.write_secret_key(target, bytes(range(32)))
+        self.assertEqual(target.read_bytes(), b"an older key that signed real attestations")
+
+    def test_a_new_secret_key_file_is_owner_only_and_the_mode_is_not_a_later_step(self):
+        target = self.root / "s.key"
+        attestation.write_secret_key(target, bytes(range(32)))
+        self.assertEqual(target.stat().st_mode & 0o777, 0o600)
+
+    def test_an_unavailable_scheme_fails_the_check_instead_of_raising(self):
+        document = attestation.attest(
+            a_claim(), bytes(range(32)), software="test", created_at="2026-12-25T00:00:00Z"
+        )
+        with mock.patch.object(
+            attestation.Ed25519Scheme,
+            "verify",
+            side_effect=attestation.AttestationUnavailable("the cryptography library is not installed"),
+        ):
+            report = attestation.verify(document)
+        self.assertEqual(report.status, attestation.FAIL)
+        self.assertEqual(report.failed, ["signature_verifies"])
+        self.assertIn("not installed", report.checks[-1].detail)
+        self.assertTrue(any("unavailable in this environment" in note for note in report.notes))
+
+    def test_a_receipt_that_is_not_a_receipt_is_refused_rather_than_crashing(self):
+        document = attestation.attest(
+            a_claim(), bytes(range(32)), software="test", created_at="2026-12-25T00:00:00Z"
+        )
+        document["receipts"] = [{"txid": TX1, "index": 0, "height": "not a number",
+                                 "amount_piconero": 1, "amount_source": "visible-on-chain"}]
+        report = attestation.verify(document)
+        self.assertEqual(report.status, attestation.FAIL)
+        self.assertEqual(report.failed, ["attestation_well_formed"])
+        self.assertIn("height", report.checks[-1].detail)
+
+    def test_an_attestation_file_that_is_not_json_is_a_refusal(self):
+        path = self.root / "a.json"
+        path.write_text("this is not json", encoding="utf-8")
+        out, err = StringIO(), StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            try:
+                code = backup_cli.main(["verify-attestation", "--attestation", str(path)])
+            except SystemExit as exc:
+                code = int(exc.code or 0)
+        self.assertEqual(code, 1)
+        self.assertIn("is not JSON", err.getvalue())
+
+
+@unittest.skipUnless(_ED25519, NEEDS_EXTRA)
 class AttestationCommandTests(unittest.TestCase):
     """The three commands, end to end, over a container and a recorded chain."""
 
