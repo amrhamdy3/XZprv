@@ -74,6 +74,10 @@ carry the citation and retrieval date.
 - No mainnet and no real funds until the user explicitly approves a later stage.
 - No signing or broadcasting in any acceptance run.
 - No custom cryptography, ever.
-- No secret material in the repository or in a fixture.
+- No secret material in the repository or in a fixture, with one named
+  exception: a throwaway key that a legacy-format fixture needs in order to be
+  opened, marked as such inside the file, and never a key that ever held value.
+  `tests/data/backup-v1-legacy.json` is the only one, and
+  `tests/test_security_boundaries.py` holds the list.
 - Every claim about an upstream engine carries its exact source URL and the date
   it was read.
