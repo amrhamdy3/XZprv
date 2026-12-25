@@ -3,6 +3,64 @@
 Entries are written from the commits, grouped by release. XZprv is a test-only
 prototype: a release records what the tree does, and carries no support promise.
 
+## Unreleased - the restore attestation, 25 December 2026
+
+Not tagged and not released.
+
+### Added
+
+- `xzprv/attestation.py`: a detached, signed statement of a restore claim. It
+  carries the claim's digest, the claim's summary, an anchor and a signature, so
+  someone holding the public key and a chain can check what the wallet held
+  without the container or the secret key. Nine named checks, each with a
+  sentence saying what it proves, and a check that was not asked for is a note
+  rather than a pass.
+- `xzprv backup attest-keygen`, `xzprv backup attest` and
+  `xzprv backup verify-attestation`. The verifier takes an expected public key, an
+  optional container, and a chain from a record or a node, and exits non-zero on
+  any failed check.
+- `docs/restore-attestation.md`: the document, the nine checks, the keys, and what
+  the whole thing proves and does not.
+- `scripts/restore_attestation_demo.py` and
+  `evidence/restore-attestation-demo.json`: nine cases over a synthetic claim and
+  a recorded chain - two passes, including a third party holding only the
+  attestation, and seven failures each at its own check.
+
+### Changed
+
+- A chain whose network is not the attestation's is refused at
+  `anchor_block_is_on_chain` rather than used to anchor the claim. Nothing is
+  compared across networks.
+- A signing key file is never replaced: `attest-keygen` refuses a path that already
+  exists, because a signing key that is overwritten takes every attestation it
+  signed out of reach, and the file's mode is set on the open descriptor before a
+  byte is written so it is never readable by others, even briefly.
+- A verifier on a machine without the `cryptography` library gets a failed
+  `signature_verifies` check carrying that reason instead of an exception, and an
+  attestation or chain file that is not JSON is a refusal rather than a traceback.
+  A receipt that is not a receipt is refused at `attestation_well_formed` instead
+  of reaching the anchoring loop.
+- The signing scheme is a slot with one occupant: signing and verifying go through
+  `xzprv.crypto.authorise`, `ed25519` is what this build implements, and a
+  document naming a research scheme is refused with `xzprv.crypto`'s own message
+  instead of a new opinion here.
+
+### Tests
+
+- `tests/test_attestation.py` (38 tests): the document's refusals, the nine
+  checks, a tampered signature, another key, a changed anchor, a changed amount,
+  a claim that is not the attested one, a chain on another network, a research
+  scheme, and the three commands end to end over a sealed container.
+
+### Not claimed
+
+- No post-quantum signature: the attestation is Ed25519, and this build
+  implements no post-quantum scheme.
+- No proof of who the key belongs to. A signature proves a key signed.
+- No sealing time, no completeness of the wallet's history, no audit and no
+  production readiness.
+
+
 ## Unreleased - the restore check against a node, 25 December 2026
 
 Not tagged and not released.

@@ -1,0 +1,251 @@
+{
+  "what": "a restore attestation, signed once and checked without the wallet",
+  "synthetic": true,
+  "funds": "none: every address and receipt here is made up",
+  "chain": "a record of what a node would answer, not a node: no network was contacted",
+  "node_contacted": false,
+  "scheme": "ed25519",
+  "scheme_note": "the one scheme this build implements is Ed25519; an attestation is exactly that strong",
+  "canonical_bytes_signed": 909,
+  "claim_digest_fingerprint": "52ed4727cf0b82bd",
+  "public_key_fingerprint": "9fc022aea06276d4",
+  "claim_read_from_container": true,
+  "attestation_bytes": 1290,
+  "cases": [
+    {
+      "case": "everything_supplied",
+      "expected": "pass",
+      "status": "pass",
+      "failed_checks": [],
+      "checks_run": [
+        "attestation_well_formed",
+        "scheme_is_implemented_here",
+        "signature_verifies",
+        "public_key_is_the_expected_one",
+        "claim_digest_matches",
+        "claim_summary_matches",
+        "anchor_block_is_on_chain",
+        "anchor_hash_matches",
+        "receipts_are_anchored"
+      ],
+      "as_expected": true,
+      "notes": [
+        "the signature is Ed25519: an attestation is exactly as strong as that scheme, and this build implements no post-quantum one"
+      ]
+    },
+    {
+      "case": "the_container_holds_the_attested_claim",
+      "expected": "pass",
+      "status": "pass",
+      "failed_checks": [],
+      "checks_run": [
+        "attestation_well_formed",
+        "scheme_is_implemented_here",
+        "signature_verifies",
+        "public_key_is_the_expected_one",
+        "claim_digest_matches",
+        "claim_summary_matches",
+        "anchor_block_is_on_chain",
+        "anchor_hash_matches",
+        "receipts_are_anchored"
+      ],
+      "as_expected": true,
+      "notes": [
+        "the signature is Ed25519: an attestation is exactly as strong as that scheme, and this build implements no post-quantum one"
+      ]
+    },
+    {
+      "case": "stranger_with_only_the_attestation",
+      "expected": "pass",
+      "status": "pass",
+      "failed_checks": [],
+      "checks_run": [
+        "attestation_well_formed",
+        "scheme_is_implemented_here",
+        "signature_verifies",
+        "anchor_block_is_on_chain",
+        "anchor_hash_matches",
+        "receipts_are_anchored"
+      ],
+      "as_expected": true,
+      "notes": [
+        "no expected public key was given, so the check that the signer is the key you meant was not run",
+        "no claim was supplied, so the digest and the summary were not compared with one",
+        "the signature is Ed25519: an attestation is exactly as strong as that scheme, and this build implements no post-quantum one"
+      ]
+    },
+    {
+      "case": "tampered_signature",
+      "expected": "fail",
+      "status": "fail",
+      "failed_checks": [
+        "signature_verifies"
+      ],
+      "checks_run": [
+        "attestation_well_formed",
+        "scheme_is_implemented_here",
+        "signature_verifies",
+        "public_key_is_the_expected_one",
+        "claim_digest_matches",
+        "claim_summary_matches",
+        "anchor_block_is_on_chain",
+        "anchor_hash_matches",
+        "receipts_are_anchored"
+      ],
+      "as_expected": true,
+      "notes": [
+        "the signature is Ed25519: an attestation is exactly as strong as that scheme, and this build implements no post-quantum one"
+      ]
+    },
+    {
+      "case": "anchor_of_another_block",
+      "expected": "fail",
+      "status": "fail",
+      "failed_checks": [
+        "signature_verifies",
+        "claim_summary_matches",
+        "anchor_hash_matches"
+      ],
+      "checks_run": [
+        "attestation_well_formed",
+        "scheme_is_implemented_here",
+        "signature_verifies",
+        "public_key_is_the_expected_one",
+        "claim_digest_matches",
+        "claim_summary_matches",
+        "anchor_block_is_on_chain",
+        "anchor_hash_matches",
+        "receipts_are_anchored"
+      ],
+      "as_expected": true,
+      "notes": [
+        "the signature is Ed25519: an attestation is exactly as strong as that scheme, and this build implements no post-quantum one"
+      ]
+    },
+    {
+      "case": "amount_changed",
+      "expected": "fail",
+      "status": "fail",
+      "failed_checks": [
+        "signature_verifies",
+        "claim_summary_matches"
+      ],
+      "checks_run": [
+        "attestation_well_formed",
+        "scheme_is_implemented_here",
+        "signature_verifies",
+        "public_key_is_the_expected_one",
+        "claim_digest_matches",
+        "claim_summary_matches",
+        "anchor_block_is_on_chain",
+        "anchor_hash_matches",
+        "receipts_are_anchored"
+      ],
+      "as_expected": true,
+      "notes": [
+        "the signature is Ed25519: an attestation is exactly as strong as that scheme, and this build implements no post-quantum one"
+      ]
+    },
+    {
+      "case": "signed_by_another_key",
+      "expected": "fail",
+      "status": "fail",
+      "failed_checks": [
+        "public_key_is_the_expected_one"
+      ],
+      "checks_run": [
+        "attestation_well_formed",
+        "scheme_is_implemented_here",
+        "signature_verifies",
+        "public_key_is_the_expected_one",
+        "claim_digest_matches",
+        "claim_summary_matches",
+        "anchor_block_is_on_chain",
+        "anchor_hash_matches",
+        "receipts_are_anchored"
+      ],
+      "as_expected": true,
+      "notes": [
+        "the signature is Ed25519: an attestation is exactly as strong as that scheme, and this build implements no post-quantum one"
+      ]
+    },
+    {
+      "case": "research_scheme",
+      "expected": "fail",
+      "status": "fail",
+      "failed_checks": [
+        "scheme_is_implemented_here"
+      ],
+      "checks_run": [
+        "attestation_well_formed",
+        "scheme_is_implemented_here"
+      ],
+      "as_expected": true,
+      "notes": [
+        "the signature cannot be checked, so nothing else was"
+      ]
+    },
+    {
+      "case": "chain_of_another_network",
+      "expected": "fail",
+      "status": "fail",
+      "failed_checks": [
+        "anchor_block_is_on_chain"
+      ],
+      "checks_run": [
+        "attestation_well_formed",
+        "scheme_is_implemented_here",
+        "signature_verifies",
+        "public_key_is_the_expected_one",
+        "claim_digest_matches",
+        "claim_summary_matches",
+        "anchor_block_is_on_chain"
+      ],
+      "as_expected": true,
+      "notes": [
+        "the chain belongs to another network, so the anchor and the receipts were not checked against it"
+      ]
+    },
+    {
+      "case": "a_claim_that_is_not_the_one_attested",
+      "expected": "fail",
+      "status": "fail",
+      "failed_checks": [
+        "claim_digest_matches"
+      ],
+      "checks_run": [
+        "attestation_well_formed",
+        "scheme_is_implemented_here",
+        "signature_verifies",
+        "public_key_is_the_expected_one",
+        "claim_digest_matches",
+        "claim_summary_matches",
+        "anchor_block_is_on_chain",
+        "anchor_hash_matches",
+        "receipts_are_anchored"
+      ],
+      "as_expected": true,
+      "notes": [
+        "the signature is Ed25519: an attestation is exactly as strong as that scheme, and this build implements no post-quantum one"
+      ]
+    }
+  ],
+  "cases_as_expected": true,
+  "seconds": 0.01,
+  "claims": {
+    "what_it_proves": [
+      "the key that signed the document signed exactly these bytes: digest, anchor, addresses and receipts",
+      "the claim the attestation is about was read back out of the sealed container, and the claim the verifier is handed is the one the attestation names",
+      "each attested receipt's transaction is in the block the chain shows at its height",
+      "a third party with the attestation, the public key and a chain can check all of that without the container or the wallet"
+    ],
+    "what_it_does_not_prove": [
+      "who the key belongs to: a signature proves a key signed, not that the key is the person you think",
+      "that the wallet held nothing else, beyond the check that the restore reported no balance outside the claim",
+      "when the container was sealed, or when the attestation was made: created_at is the signer's own note",
+      "an amount on a chain where amounts are hidden, which stays the wallet's decryption",
+      "anything post-quantum: the signature is Ed25519, and this build implements no post-quantum scheme"
+    ]
+  },
+  "verdict": "pass"
+}

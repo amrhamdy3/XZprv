@@ -238,7 +238,7 @@ def build_parser() -> argparse.ArgumentParser:
     backup.add_argument(
         "backup_args",
         nargs=argparse.REMAINDER,
-        help="one of: keygen, pubkey, seal, open, describe, restore-check (run `xzprv backup --help`)",
+        help="one of: keygen, pubkey, seal, open, describe, restore-check, attest-keygen, attest, verify-attestation (run `xzprv backup --help`)",
     )
 
     ui = subparsers.add_parser("ui", help="open the test console (GTK 3)")
