@@ -1,22 +1,23 @@
 # Copyright (c) 2026 Amr Hamdy
 # SPDX-License-Identifier: MIT
 
-"""Minimal desktop UI for the XZprv test prototype.
+"""The test console's GTK shell.
 
-This is deliberately a test console, not a wallet:
+Everything this window decides or prints comes from ``xzprv.ui.console``, which
+imports no GTK and can be imported on a machine with no display. This module
+builds widgets, connects signals and paints what that module hands it; it holds
+no text of its own and no decision about what a run reports.
+
+The console is deliberately a test console, not a wallet:
 
 * it never asks for a seed, a key or a password;
 * it shows fixture and chain values as *test* values, never as a real balance;
 * it has no send, receive or sign control;
 * an engine that is not integrated is shown as unavailable, with the reason.
-
-It runs the same acceptance harness the command line uses, so what the window
-shows is the harness's own verdict, not a friendlier restatement of it.
 """
 
 from __future__ import annotations
 
-import os
 import threading
 
 import gi
@@ -27,41 +28,24 @@ gi.require_version("Gdk", "3.0")
 
 from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 
-from ..acceptance import format_report, run_acceptance  # noqa: E402
-from .. import support  # noqa: E402
-from ..exposure import console_lines  # noqa: E402
-from ..engines.mock import MockRecoveryEngine  # noqa: E402
-from ..engines.registry import all_engines  # noqa: E402
-from ..engines.xmr_rpc import MoneroWalletRpcEngine  # noqa: E402
-from ..fixtures import load_fixture, shipped_fixtures_dir  # noqa: E402
 from ..models import Asset  # noqa: E402
-
-# The fixtures come from the package, not from the source tree: an installed
-# wheel has no tests/ directory, and a console that looked there reported every
-# engine as missing its fixture.
-FIXTURES = {
-    Asset.XMR: "xmr-synthetic-0001.json",
-}
-
-WARNING = (
-    "Test build. No funds of its own, and it sends on stagenet by default; "
-    "mainnet needs --accept-mainnet-risk. Every number below is a test value."
-)
+from . import console  # noqa: E402
 
 
 class TestConsole(Gtk.Window):
     def __init__(self, live: bool = False, auto: bool = False, only_live: bool = False) -> None:
-        super().__init__(title="XZprv - test prototype")
+        super().__init__(title=console.WINDOW_TITLE)
         self.set_default_size(880, 790)
         self.set_border_width(12)
         self.live = live
         self.only_live = only_live
         self.busy = False
+        self.support = console.support_panel()
 
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         self.add(outer)
 
-        banner = Gtk.Label(label=WARNING)
+        banner = Gtk.Label(label=console.WARNING)
         banner.set_line_wrap(True)
         banner.set_xalign(0)
         banner.get_style_context().add_class("warning")
@@ -71,27 +55,25 @@ class TestConsole(Gtk.Window):
         # One asset. There used to be a second button; the project serves
         # Monero only, so this line states what the run below will check.
         asset_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-        asset_box.pack_start(Gtk.Label(label="Asset: Monero (XMR)"), False, False, 0)
+        asset_box.pack_start(Gtk.Label(label=console.ASSET_LABEL), False, False, 0)
         outer.pack_start(asset_box, False, False, 0)
 
         # -- actions --------------------------------------------------------
         actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-        self.run_button = Gtk.Button(label="Run recovery check")
+        self.run_button = Gtk.Button(label=console.RUN_LABEL)
         self.run_button.connect("clicked", self.on_run_clicked)
         actions.pack_start(self.run_button, False, False, 0)
 
-        self.live_check = Gtk.CheckButton(label="Also run the local testnet check (slow, ~1 min)")
+        self.live_check = Gtk.CheckButton(label=console.LIVE_LABEL)
         self.live_check.set_active(live)
-        if not os.environ.get("XZPRV_MONERO_BIN"):
+        if not console.live_available():
             self.live_check.set_sensitive(False)
-            self.live_check.set_tooltip_text(
-                "Set XZPRV_MONERO_BIN to the folder with monerod and monero-wallet-rpc to enable this."
-            )
+            self.live_check.set_tooltip_text(console.LIVE_TOOLTIP)
         actions.pack_start(self.live_check, False, False, 0)
         outer.pack_start(actions, False, False, 0)
 
         # -- engine status --------------------------------------------------
-        status_frame = Gtk.Frame(label="Engine status")
+        status_frame = Gtk.Frame(label=console.FRAME_ENGINE_STATUS)
         status_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         status_box.set_border_width(8)
         status_frame.add(status_box)
@@ -99,8 +81,8 @@ class TestConsole(Gtk.Window):
         # never claim more than the engine behind it reports, and a new engine
         # appears here without anyone editing this file.
         self.status_labels = {}
-        for engine in all_engines():
-            label = Gtk.Label(label=f"{engine.asset.value}  {engine.engine_id}: ...")
+        for engine in console.engines():
+            label = Gtk.Label(label=console.status_placeholder(engine))
             label.set_xalign(0)
             label.set_line_wrap(True)
             self.status_labels[engine.engine_id] = label
@@ -108,7 +90,7 @@ class TestConsole(Gtk.Window):
         outer.pack_start(status_frame, False, False, 0)
 
         # -- results --------------------------------------------------------
-        results_frame = Gtk.Frame(label="Recovery check results")
+        results_frame = Gtk.Frame(label=console.FRAME_RESULTS)
         scroller = Gtk.ScrolledWindow()
         scroller.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
         scroller.set_min_content_height(140)
@@ -117,14 +99,7 @@ class TestConsole(Gtk.Window):
         self.view.set_cursor_visible(False)
         self.view.set_monospace(True)
         self.view.set_wrap_mode(Gtk.WrapMode.WORD)
-        self.view.get_buffer().set_text(
-            "Press \"Run recovery check\" to run the acceptance harness.\n\n"
-            "What it does: loads the synthetic fixture for the chosen asset, runs the\n"
-            "synthetic engine through the harness, and reports the native engine's real\n"
-            "state. With the local testnet box ticked it also starts a throwaway Monero\n"
-            "testnet daemon on this machine, mines a throwaway wallet, and checks that the\n"
-            "official engine recovers the same address, balance and history the chain shows.\n"
-        )
+        self.view.get_buffer().set_text(console.INITIAL_TEXT)
         scroller.add(self.view)
         results_frame.add(scroller)
         outer.pack_start(results_frame, True, True, 0)
@@ -135,14 +110,7 @@ class TestConsole(Gtk.Window):
         # file. Nothing here can pay it.
         outer.pack_start(self._build_support_panel(), False, False, 0)
 
-        footer = Gtk.Label(
-            label=(
-                "Not a wallet. No seed, key or password field exists on this screen, and this "
-                "screen cannot send or sign; xzprv send can, on stagenet by default and on "
-                "mainnet only behind --accept-mainnet-risk. Nothing here is a guarantee of "
-                "safety. XMR recovery is proven on a throwaway local chain."
-            )
-        )
+        footer = Gtk.Label(label=console.FOOTER)
         footer.set_line_wrap(True)
         footer.set_xalign(0)
         outer.pack_start(footer, False, False, 0)
@@ -153,12 +121,12 @@ class TestConsole(Gtk.Window):
             GLib.timeout_add(900, self._auto_step, 0)
 
     def _build_support_panel(self) -> Gtk.Frame:
-        frame = Gtk.Frame(label="Support Monero")
+        frame = Gtk.Frame(label=console.FRAME_SUPPORT)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         box.set_border_width(8)
         frame.add(box)
 
-        note = Gtk.Label(label=f"{support.WHAT_IT_IS} {support.WHAT_IT_IS_NOT}")
+        note = Gtk.Label(label=self.support.note)
         note.set_line_wrap(True)
         note.set_xalign(0)
         note.set_selectable(True)
@@ -169,28 +137,23 @@ class TestConsole(Gtk.Window):
         # wants to compare it against the Monero project's page has to see all
         # of it, not an ellipsis.
         self.support_entry = Gtk.Entry()
-        self.support_entry.set_text(support.ADDRESS)
+        self.support_entry.set_text(self.support.address)
         # Read-only but selectable: the address can be copied out and cannot be
         # typed over, so what is on screen is always the verified constant.
-        self.support_entry.set_editable(False)
-        self.support_entry.set_width_chars(len(support.ADDRESS))
+        self.support_entry.set_editable(self.support.address_editable)
+        self.support_entry.set_width_chars(len(self.support.address))
         box.pack_start(self.support_entry, False, False, 0)
 
         row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        copy_button = Gtk.Button(label="Copy address")
+        copy_button = Gtk.Button(label=self.support.buttons[0])
         copy_button.connect("clicked", self._on_copy_address)
         row.pack_start(copy_button, False, False, 0)
-        save_button = Gtk.Button(label="Save QR code as PNG")
+        save_button = Gtk.Button(label=self.support.buttons[1])
         save_button.connect("clicked", self._on_save_qr)
         row.pack_start(save_button, False, False, 0)
         box.pack_start(row, False, False, 0)
 
-        self.support_status = Gtk.Label(
-            label=(
-                f"Address published by the Monero project at {' and '.join(support.SOURCES)}, "
-                f"checked {support.CHECKED_ON}."
-            )
-        )
+        self.support_status = Gtk.Label(label=self.support.status)
         self.support_status.set_line_wrap(True)
         self.support_status.set_xalign(0)
         box.pack_start(self.support_status, False, False, 0)
@@ -198,25 +161,25 @@ class TestConsole(Gtk.Window):
 
     def _on_copy_address(self, _button) -> None:
         clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
-        clipboard.set_text(support.ADDRESS, -1)
+        clipboard.set_text(self.support.address, -1)
         clipboard.store()
-        self.support_status.set_text("Address copied to the clipboard. Nothing was sent anywhere.")
+        self.support_status.set_text(console.copied_message())
 
     def _on_save_qr(self, _button) -> None:
         dialog = Gtk.FileChooserDialog(
-            title="Save the Monero General Fund QR code",
+            title=console.QR_DIALOG_TITLE,
             action=Gtk.FileChooserAction.SAVE,
         )
         dialog.add_buttons(
             Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL, Gtk.STOCK_SAVE, Gtk.ResponseType.OK
         )
         dialog.set_do_overwrite_confirmation(True)
-        dialog.set_current_name("monero-general-fund-qr.png")
+        dialog.set_current_name(console.QR_FILENAME)
         try:
             if dialog.run() == Gtk.ResponseType.OK and dialog.get_filename():
                 path = dialog.get_filename()
-                written = support.write_qr_png(path)
-                self.support_status.set_text(f"QR code saved to {path} ({written} bytes).")
+                written = console.write_qr_png(path)
+                self.support_status.set_text(console.qr_saved_message(path, written))
         finally:
             dialog.destroy()
 
@@ -227,80 +190,14 @@ class TestConsole(Gtk.Window):
     def refresh_status(self) -> None:
         """Every line comes from the engine it names, never from a guess here."""
 
-        for engine in all_engines():
-            label = self.status_labels.get(engine.engine_id)
+        for engine_id, line in console.status_lines().items():
+            label = self.status_labels.get(engine_id)
             if label is None:
                 continue
-            usable, reason = engine.available()
-            label.set_text(
-                f"{engine.asset.value}  {engine.engine_id} ({engine.kind.value}): "
-                + ("available - " + reason if usable else "unavailable - " + reason)
-            )
+            label.set_text(line)
 
     def _collect(self, asset: Asset, live: bool) -> str:
-        fixture = load_fixture(shipped_fixtures_dir() / FIXTURES[asset])
-        chunks: list[str] = []
-
-        native = MoneroWalletRpcEngine(timeout=5.0)
-
-        if live:
-            chunks.append("LOCAL TESTNET CHECK (real engine, throwaway local chain)")
-            binary = os.environ.get("XZPRV_MONERO_BIN", "")
-            if not binary:
-                chunks.append("  unavailable: XZPRV_MONERO_BIN is not set")
-            else:
-                from ..live import xmr_testnet
-
-                result = xmr_testnet.run(binary, blocks=60, verify_control=False)
-                chunks.append(
-                    "  chain: {} daemon {} tip {} with {} coinbase outputs, {} piconero total"
-                    .format(
-                        result["nettype"],
-                        result["daemon_version"],
-                        result["chain_tip"],
-                        result["coinbase_rows"],
-                        result["chain_total_piconero"],
-                    )
-                )
-                # The live run reports the chain-derived expectation as a
-                # block; chain_spendable_piconero was the older flat key and
-                # no longer exists, so read the value where it lives now.
-                chunks.append("  expected spendable from the chain: {} piconero".format(
-                    result["expected"]["spendable_piconero"]))
-                spend = result.get("spend") or {}
-                if spend:
-                    chunks.append(
-                        "  spend: {} piconero sent, fee {} from the chain, change {} back to the wallet".format(
-                            spend.get("sent_piconero"),
-                            spend.get("fee_piconero"),
-                            spend.get("change_piconero"),
-                        )
-                    )
-                checks = result.get("report", {}).get("checks", [])
-                for check in checks:
-                    mark = "ok  " if check["ok"] else "FAIL"
-                    chunks.append(f"  {mark} {check['name']}: {check['detail']}")
-                control = result.get("negative_control", {})
-                chunks.append(
-                    "  negative control (expected balance +1 piconero): {} -> {}".format(
-                        control.get("status"), control.get("failed_checks")
-                    )
-                )
-                chunks.append(f"  verdict: {result['status'].upper()}")
-            chunks.append("")
-        else:
-            native_report = run_acceptance(native, fixture)
-            chunks.append("NATIVE ENGINE")
-            chunks.append(format_report([native_report]).rstrip())
-            chunks.append("")
-
-        mock = MockRecoveryEngine(asset)
-        mock_report = run_acceptance(mock, fixture)
-        chunks.append("SYNTHETIC ENGINE (replays the fixture, recovers nothing)")
-        chunks.append(format_report([mock_report]).rstrip())
-        chunks.append("")
-        chunks.extend(console_lines(list(fixture.expected.addresses), len(fixture.expected.history)))
-        return "\n".join(chunks).strip() + "\n"
+        return console.collect(asset, live)
 
     # -- run ---------------------------------------------------------------
     def on_run_clicked(self, _button) -> None:
@@ -310,7 +207,7 @@ class TestConsole(Gtk.Window):
         live = self.live_check.get_active() and self.live_check.get_sensitive()
         self.busy = True
         self.run_button.set_sensitive(False)
-        self.write(f"running the {asset.value} recovery check...\n")
+        self.write(console.running_text(asset))
         thread = threading.Thread(target=self._worker, args=(asset, live), daemon=True)
         thread.start()
 
@@ -318,7 +215,7 @@ class TestConsole(Gtk.Window):
         try:
             text = self._collect(asset, live)
         except Exception as exc:  # noqa: BLE001 - surfaced in the window
-            text = f"the check did not finish: {exc.__class__.__name__}: {exc}\n"
+            text = console.failure_text(exc)
         GLib.idle_add(self._finish, text)
 
     def _finish(self, text: str) -> bool:
@@ -356,14 +253,14 @@ class TestConsole(Gtk.Window):
         """
 
         self._pump()
-        print(f"[ui] ready {state}", flush=True)
+        print(console.announce_text(state), flush=True)
 
     def _auto_step(self, step: int) -> bool:
         self._pump()
         if self.only_live:
             # Only the slow state, and in the worker thread the button uses, so the
             # window keeps drawing while the throwaway chain is mined and spent.
-            if step == 0 and os.environ.get("XZPRV_MONERO_BIN"):
+            if step == 0 and console.live_available():
                 self.live_check.set_active(True)
                 # The handler is a Gtk button callback: the button it takes is
                 # unused, but it still has to be passed.
@@ -381,7 +278,7 @@ class TestConsole(Gtk.Window):
             self._run_sync(Asset.XMR, live=False)
             self.announce("2-xmr-check")
         elif step == 1:
-            if os.environ.get("XZPRV_MONERO_BIN"):
+            if console.live_available():
                 self._run_sync(Asset.XMR, live=True)
                 self.announce("3-xmr-local-testnet")
         elif step == 2:
@@ -405,10 +302,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         window = TestConsole(live=args.live, auto=args.auto, only_live=args.only_live)
     except RuntimeError as exc:
-        print(f"xzprv ui: no display available ({exc}).")
-        print("The console needs GTK 3 and a display: run it on a desktop session, or under Xvfb")
-        print("(see `make capture-ui`, which drives it headless and photographs the states).")
-        return 2
+        for line in console.no_display_message(exc):
+            print(line)
+        return console.NO_DISPLAY_EXIT
     window.show_all()
     Gtk.main()
     return 0
