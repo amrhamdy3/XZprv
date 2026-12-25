@@ -244,5 +244,71 @@ class DaemonRefusesAForeignPortTests(unittest.TestCase):
                     daemon.stop()
 
 
+
+
+class OddAnswerTests(unittest.TestCase):
+    """A 200 is not an answer until it parses as a JSON-RPC object.
+
+    An impostor on the port, or an engine behind a proxy, can answer 200 with
+    HTML, with an empty body, with a JSON array, or with a result that is not an
+    object. Each of those used to leave ``json.loads`` or ``.get`` to raise
+    AttributeError out of the client, which no caller catches.
+    """
+
+    class Answering(Recorder):
+        status = 200
+        body = b""
+        demands_credential = False
+
+        def do_POST(self):  # noqa: N802 - the name is the framework's
+            length = int(self.headers.get("Content-Length", 0) or 0)
+            self.rfile.read(length)
+            self.send_response(type(self).status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(type(self).body)))
+            self.end_headers()
+            self.wfile.write(type(self).body)
+
+    def _engine(self, body: bytes):
+        handler = type("Handler", (self.Answering,), {"body": body, "seen": []})
+        httpd = HTTPServer(("127.0.0.1", 0), handler)
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(httpd.server_close)
+        self.addCleanup(httpd.shutdown)
+        return MoneroWalletRpcEngine(port=httpd.server_address[1], rpc_user="", rpc_password="")
+
+    def test_html_is_refused_as_not_json(self):
+        engine = self._engine(b"<html>not an engine</html>")
+        with self.assertRaises(EngineError) as caught:
+            engine.open_wallet("wallet", WALLET_PHRASE)
+        self.assertIn("not JSON", str(caught.exception))
+
+    def test_a_json_array_is_refused_as_not_an_object(self):
+        engine = self._engine(json.dumps([1, 2, 3]).encode())
+        with self.assertRaises(EngineError) as caught:
+            engine.open_wallet("wallet", WALLET_PHRASE)
+        self.assertIn("not a JSON-RPC object", str(caught.exception))
+
+    def test_a_result_that_is_not_an_object_is_refused(self):
+        engine = self._engine(json.dumps({"jsonrpc": "2.0", "result": "ok"}).encode())
+        with self.assertRaises(EngineError) as caught:
+            engine.open_wallet("wallet", WALLET_PHRASE)
+        self.assertIn("result object", str(caught.exception))
+
+
+class PasswordLengthTests(unittest.TestCase):
+    """One minimum, in one place: seed.MIN_PASSWORD_LENGTH."""
+
+    def test_the_engine_refuses_a_password_below_the_shared_minimum(self):
+        from xzprv import seed
+
+        engine = MoneroWalletRpcEngine(port=1, rpc_user="", rpc_password="")
+        short = "x" * (seed.MIN_PASSWORD_LENGTH - 1)
+        with self.assertRaises(EngineError) as caught:
+            engine.change_password("old", short)
+        self.assertIn(str(seed.MIN_PASSWORD_LENGTH), str(caught.exception))
+
+
 if __name__ == "__main__":
     unittest.main()
