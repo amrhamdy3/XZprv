@@ -307,7 +307,12 @@ def _refuse_oversized(source: Path) -> None:
 
 
 def _open(args: argparse.Namespace) -> int:
-    secret_key = key_file.decode_secret_key(Path(args.key).read_bytes())
+    try:
+        secret_key = key_file.decode_secret_key(Path(args.key).read_bytes())
+    except OSError as exc:
+        # A key file the user cannot read is a refusal naming the path, not a
+        # PermissionError traceback out of a command whose job is to say no.
+        raise BackupError(f"{args.key}: cannot read the key file: {exc}") from exc
     _refuse_oversized(Path(args.source))
     container = Path(args.source).read_bytes()
     described = container_format.describe(container)

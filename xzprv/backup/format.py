@@ -4,7 +4,8 @@
 """The container format: what a sealed backup records about itself.
 
 The format is version 1 of the sealed container defined in
-``xzprv-pq/docs/vault.md``, unchanged. Every container states its version, its
+the xzprv-pq prototype's ``docs/vault.md``, unchanged. That document is not in
+this repository; ``docs/backup-format.md`` is its in-repo description. Every container states its version, its
 kind, the key derivation and the AEAD it uses in the header, and the header is
 the AEAD's associated data, so a container that was relabelled or edited does
 not open. ``FORMATS`` is the list of versions this build opens; a version that is

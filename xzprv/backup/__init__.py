@@ -23,11 +23,11 @@ What this does not answer, stated because it is what people assume it says:
   the plaintext length to within a byte, and nothing here hides when a backup
   was made.
 
-The format is version 1 of the sealed container specified in
-``xzprv-pq/docs/vault.md``, byte for byte, so a container written by the
+The format is version 1 of the sealed container specified by the xzprv-pq
+prototype's ``docs/vault.md``, byte for byte, so a container written by that
 prototype before this code shipped opens here, and a container written here
-opens in the prototype. ``docs/backup-format.md`` is the same format described
-for this repository, with the tests that hold it.
+opens there. That document is not part of this repository; ``docs/backup-format.md``
+describes the same format in full, with the tests that hold it.
 
 Two libraries are needed for the key agreement and the cipher: ``cryptography``
 for X25519, HKDF-SHA256 and AES-256-GCM, and ``pqcrypto`` for ML-KEM-768. They

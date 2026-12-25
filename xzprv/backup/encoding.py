@@ -6,7 +6,8 @@
 A composite value has to commit to what it is: which version, which algorithms,
 which components, in which order. Otherwise the bytes are ambiguous and two
 implementations can disagree while both "work". The layout is the one in the
-xzprv-pq specification (``docs/spec.md`` section 2):
+xzprv-pq specification (section 2 of the prototype's ``docs/spec.md``, which is
+not in this repository):
 
     version(1) | type(1) | (algorithm id(2) | length(4) | component) per component
 
