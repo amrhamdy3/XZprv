@@ -71,13 +71,23 @@ chain this build mined, so the claim is checked against a node instead of a
 record.
 
 **Showable.** A run on a throwaway local chain, with the claim sealed before the
-run, and the negative controls repeated against it.
+run, and the negative controls repeated against it:
+`scripts/restore_claim_live.py`, recorded in `evidence/restore-claim-live.json`
+(80 coinbase receipts on a local testnet chain this build mined, twelve of twelve
+checks passing, five of five controls failing where they should). The command a
+person runs is `backup restore-check --chain-daemon HOST:PORT`.
+
+**Done, 25 December 2026.** `xzprv/chainfacts.py` is the adapter and
+`backup restore-check --chain-daemon` is the way in. One finding worth keeping:
+monerod answers a block's coinbase apart from its other transactions, so a block
+reported without it makes every mined receipt look unanchored - the adapter puts
+the two back together, and a test holds it.
 
 **Testable.** The adapter's refusal paths - a daemon on another network, a height
 it does not have, a block whose hash does not match - and the same negative
 controls, now against real bytes.
 
-**Does not claim.** Mainnet, a public testnet, a third-party verifier, or that a
+**Does not claim.** Mainnet, a public network, a third-party verifier, or that a
 receipt's amount is a chain fact on a chain where amounts are hidden.
 
 ### Stage 3 - a proof someone else can check
