@@ -43,7 +43,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Mapping
+from typing import IO, Any, Mapping
 
 from ..acceptance import FAIL, PASS, run_acceptance
 from ..engines.xmr_rpc import MoneroWalletRpcEngine
@@ -194,9 +194,12 @@ class SecondWallet:
         self.network = network
         self.port = _free_port()
         self.process: subprocess.Popen | None = None
+        self._console_log: IO[bytes] | None = None
 
     def __enter__(self) -> "SecondWallet":
-        self.dir.mkdir(parents=True, exist_ok=True)
+        self.dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+        os.chmod(self.dir, 0o700)
+        self._console_log = (self.dir.parent / "dest-wallet.console.log").open("wb")
         self.process = subprocess.Popen(
             [
                 str(self.bin / "monero-wallet-rpc"),
@@ -211,7 +214,7 @@ class SecondWallet:
                 "--non-interactive",
             ],
             stdin=subprocess.DEVNULL,
-            stdout=open(self.dir.parent / "dest-wallet.console.log", "wb"),
+            stdout=self._console_log,
             stderr=subprocess.STDOUT,
         )
         _wait_for("destination wallet rpc", lambda: _rpc(self.port, "get_version"), timeout=90)
@@ -228,6 +231,19 @@ class SecondWallet:
                 self.process.wait(timeout=15)
             except subprocess.TimeoutExpired:
                 self.process.kill()
+                # kill() only sends the signal: without this wait the child stays
+                # a zombie until this process exits.
+                self.process.wait(timeout=15)
+        self._close_console()
+
+    def _close_console(self) -> None:
+        """Close the console log this wallet opened, so a run leaves no handle behind."""
+
+        if self._console_log is not None:
+            try:
+                self._console_log.close()
+            finally:
+                self._console_log = None
 
     @property
     def address(self) -> str:
@@ -253,6 +269,8 @@ class LocalMoneroChain:
         self.wallet_port = 0
         self.wallet_dir = self.workdir / "wallet"
         self.seed: str = ""
+        self._daemon_log: IO[bytes] | None = None
+        self._wallet_log: IO[bytes] | None = None
 
     # -- lifecycle ---------------------------------------------------------
     def __enter__(self) -> "LocalMoneroChain":
@@ -263,10 +281,15 @@ class LocalMoneroChain:
         self.stop()
 
     def start(self) -> None:
+        self._daemon_log = (self.workdir / "monerod.console.log").open("wb")
+        self._wallet_log = (self.workdir / "wallet-rpc.console.log").open("wb")
         for name in ("monerod", "monero-wallet-rpc"):
             if not (self.bin / name).is_file():
                 raise LiveHarnessError(f"{name} not found in {self.bin}")
-        self.wallet_dir.mkdir(parents=True, exist_ok=True)
+        # 0700, because the daemon refuses a wallet directory other local users can
+        # enter and a throwaway wallet still holds throwaway keys.
+        self.wallet_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+        os.chmod(self.wallet_dir, 0o700)
         self.daemon_port, zmq_port, p2p_port, self.wallet_port = (
             _free_port(), _free_port(), _free_port(), _free_port()
         )
@@ -291,7 +314,7 @@ class LocalMoneroChain:
                 "--log-level", "1",
             ],
             stdin=subprocess.PIPE,
-            stdout=open(self.workdir / "monerod.console.log", "wb"),
+            stdout=self._daemon_log,
             stderr=subprocess.STDOUT,
         )
         _wait_for("monerod RPC", lambda: _rpc(self.daemon_port, "get_info")["height"] >= 0, timeout=90)
@@ -313,7 +336,7 @@ class LocalMoneroChain:
                 "--non-interactive",
             ],
             stdin=subprocess.DEVNULL,
-            stdout=open(self.workdir / "wallet-rpc.console.log", "wb"),
+            stdout=self._wallet_log,
             stderr=subprocess.STDOUT,
         )
         _wait_for("monero-wallet-rpc", lambda: _rpc(self.wallet_port, "get_version"), timeout=90)
@@ -341,6 +364,14 @@ class LocalMoneroChain:
                     process.kill()
                     process.wait(timeout=4)
         self.seed = ""
+        for handle in (self._daemon_log, self._wallet_log):
+            if handle is not None:
+                try:
+                    handle.close()
+                except OSError:  # shutting down anyway
+                    pass
+        self._daemon_log = None
+        self._wallet_log = None
         if self._owns_workdir:
             shutil.rmtree(self.workdir, ignore_errors=True)
 
@@ -493,7 +524,6 @@ def build_fixture(facts: ChainFacts, address: str, *, offset: int = 0, spend: Sp
                 "label": "",
             }
         )
-    change_height = None
     change_height = spend.height if spend and spend.precondition_holds else None
     if spend and spend.precondition_holds:
         history.append(
@@ -552,7 +582,10 @@ def build_fixture(facts: ChainFacts, address: str, *, offset: int = 0, spend: Sp
         "expected": {
             "primary_address": address,
             "addresses": [address],
-            "balance": {"total": total, "spendable": spendable, "pending": total - spendable},
+            # A daemon that reports more spendable than total would otherwise
+            # make Balance refuse, and the harness would report a fixture error
+            # instead of the disagreement it is looking at.
+            "balance": {"total": total, "spendable": spendable, "pending": max(0, total - spendable)},
             "history": history,
             "reconciliation_rule": None if spend and spend.precondition_holds else "in_minus_out",
         },

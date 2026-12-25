@@ -133,7 +133,8 @@ def run(
         note("payer funded")
 
         product_dir = chain.workdir / "product"
-        product_dir.mkdir(parents=True, exist_ok=True)
+        product_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+        os.chmod(product_dir, 0o700)
         spec = _spec(chain, monero_bin, product_dir, "w1")
         with WalletDaemon(spec) as engine:
             t0 = time.time()
@@ -242,7 +243,8 @@ def run(
 
         # -- restore into a second wallet ----------------------------------
         restored_dir = chain.workdir / "restored"
-        restored_dir.mkdir(parents=True, exist_ok=True)
+        restored_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+        os.chmod(restored_dir, 0o700)
         spec2 = _spec(chain, monero_bin, restored_dir, "w2")
         with WalletDaemon(spec2) as engine2:
             t0 = time.time()

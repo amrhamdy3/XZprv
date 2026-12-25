@@ -22,6 +22,7 @@ import ctypes
 import os
 import secrets
 import signal
+import stat
 import socket
 import subprocess
 import time
@@ -201,11 +202,46 @@ class WalletSpec:
         return os.environ.get(PASSWORD_ENV, "")
 
 
+# The wallet directory this tool makes for itself. A directory under here is
+# ours to tighten; anything else is a path the user pointed at.
+DEFAULT_WALLET_ROOT = Path.home() / ".xzprv"
+
+
+def _is_owner_only(path: Path) -> bool:
+    return stat.S_IMODE(path.stat().st_mode) & 0o077 == 0
+
+
+def _inside_default_root(path: Path) -> bool:
+    try:
+        Path(path).resolve().relative_to(DEFAULT_WALLET_ROOT.resolve())
+    except (ValueError, OSError):
+        return False
+    return True
+
+
 def _owner_only_dir(path: Path) -> None:
-    """Create a directory only its owner can enter, and leave an existing one alone."""
+    """Create a directory only its owner can enter, or refuse one that is not.
+
+    A directory this process creates is made owner-only. One that was already
+    there is only tightened when it sits inside this tool's own default root
+    (``~/.xzprv``): a path the user pointed at may be shared on purpose, and
+    changing its permissions behind their back is worse than refusing it. The
+    wallet file inside it holds the keys to whatever funds the wallet holds, so
+    a directory other local users can enter is refused rather than used.
+    """
 
     if path.exists():
-        return
+        if _is_owner_only(path):
+            return
+        if _inside_default_root(path):
+            os.chmod(path, OWNER_ONLY_DIR_MODE)
+            return
+        mode = stat.S_IMODE(path.stat().st_mode)
+        raise WalletDaemonError(
+            f"{path} is mode {mode:04o}, so other local users can enter it, and it holds this "
+            f"wallet's files. It is not inside {DEFAULT_WALLET_ROOT}, so this tool will not change "
+            f"a directory you pointed it at: run `chmod 700 {path}` and start again"
+        )
     path.mkdir(parents=True, exist_ok=True, mode=OWNER_ONLY_DIR_MODE)
     # mkdir's mode is masked by the umask; this makes it exactly owner-only.
     os.chmod(path, OWNER_ONLY_DIR_MODE)

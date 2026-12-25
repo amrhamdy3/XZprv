@@ -61,12 +61,38 @@ class OwnerOnlyModeTests(unittest.TestCase):
         self.assertTrue(target.is_dir())
         self.assertEqual(_mode(target), 0o700)
 
-    def test_a_directory_that_was_already_there_is_left_alone(self):
+    def test_a_directory_the_user_pointed_at_is_refused_not_changed(self):
+        """A path someone chose may be shared on purpose.
+
+        Changing its permissions behind their back is worse than refusing: the
+        wallet file inside holds the keys, so a directory other local users can
+        enter is a refusal that names the mode and the one command that fixes it.
+        """
+
         target = self.dir / "shared"
         target.mkdir()
         os.chmod(target, 0o755)
-        walletd._owner_only_dir(target)
+        with self.assertRaises(walletd.WalletDaemonError) as caught:
+            walletd._owner_only_dir(target)
+        self.assertIn("0755", str(caught.exception))
+        self.assertIn("chmod 700", str(caught.exception))
         self.assertEqual(_mode(target), 0o755)
+
+    def test_a_directory_inside_the_default_root_is_tightened(self):
+        root = self.dir / ".xzprv"
+        target = root / "wallets"
+        target.mkdir(parents=True)
+        os.chmod(target, 0o755)
+        with mock.patch.object(walletd, "DEFAULT_WALLET_ROOT", root):
+            walletd._owner_only_dir(target)
+        self.assertEqual(_mode(target), 0o700)
+
+    def test_an_owner_only_directory_the_user_pointed_at_is_used_as_it_is(self):
+        target = self.dir / "private"
+        target.mkdir()
+        os.chmod(target, 0o700)
+        walletd._owner_only_dir(target)
+        self.assertEqual(_mode(target), 0o700)
 
     def test_the_console_log_is_owner_only_even_under_a_permissive_umask(self):
         target = self.dir / "engine.console.log"

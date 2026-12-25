@@ -168,13 +168,27 @@ def add_restore_parser(subparsers):
         help="the block height the wallet was created at; 0 scans the whole chain",
     )
     parser.add_argument("--no-password", action="store_true", help="restore without a wallet password")
-    parser.add_argument(
+    offset = parser.add_mutually_exclusive_group()
+    offset.add_argument(
         "--seed-offset",
         default="",
         help=(
             "the passphrase the wallet was created with, if it had one. It is secret material and is "
-            "passed to the engine only; a wallet restored without it is a different wallet"
+            "passed to the engine only; a wallet restored without it is a different wallet. An argv "
+            "value is visible to every local user through /proc/<pid>/cmdline while this command "
+            "runs, and it lands in your shell history: prefer --seed-offset-file or "
+            "--seed-offset-stdin"
         ),
+    )
+    offset.add_argument(
+        "--seed-offset-file",
+        default=None,
+        help="a file holding the passphrase, read once (mode 0600, and not left in argv)",
+    )
+    offset.add_argument(
+        "--seed-offset-stdin",
+        action="store_true",
+        help="read the passphrase from standard input, before the seed is read",
     )
     parser.add_argument(
         "--expect-address",
@@ -549,9 +563,33 @@ def _expected_address(args) -> str:
     return expected
 
 
+def _read_seed_offset(args) -> str:
+    """The passphrase the wallet was created with, from wherever it was given.
+
+    ``--seed-offset`` keeps working for the scripts that use it, but an argv
+    value is readable by every local user through /proc while the command runs
+    and is kept by the shell's history file, so the file and stdin routes are
+    the ones the help points at.
+    """
+
+    if getattr(args, "seed_offset_file", None):
+        path = Path(args.seed_offset_file).expanduser()
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError as exc:
+            raise seed.SeedError(f"{path}: cannot read the passphrase file: {exc}") from exc
+        return text.rstrip("\r\n")
+    if getattr(args, "seed_offset_stdin", False):
+        import sys
+
+        return sys.stdin.readline().rstrip("\r\n")
+    return args.seed_offset or ""
+
+
 def _restore_command(args) -> int:
     _refuse_existing_path(_wallet_path(args))
     expected = _expected_address(args)
+    seed_offset = _read_seed_offset(args)
     if args.seed_file:
         text = seed.read_seed_file(args.seed_file)
     else:
@@ -569,7 +607,7 @@ def _restore_command(args) -> int:
             restore_height=args.height,
             password=password,
             network=prof.network,
-            seed_offset=args.seed_offset,
+            seed_offset=seed_offset,
             expect_address=expected,
         )
         text = ""
