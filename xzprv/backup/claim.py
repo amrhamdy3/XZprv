@@ -37,7 +37,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Mapping, Sequence
 
 from .errors import BackupError
 
@@ -206,6 +206,20 @@ class Claim:
             addresses=addresses,
         )
         claim.validate()
+        stated = data.get("total_piconero")
+        if stated is not None:
+            # as_dict() writes the total, so a document that carries one and
+            # disagrees with its own receipts is a claim that contradicts
+            # itself. Silently recomputing it hid a hand-written claim's error
+            # from the person who wrote it.
+            _require(
+                isinstance(stated, int) and not isinstance(stated, bool),
+                "a claim's total_piconero is a whole number of piconero",
+            )
+            _require(
+                stated == claim.total_piconero,
+                f"the claim states {stated} piconero but its receipts add up to {claim.total_piconero}",
+            )
         return claim
 
     def validate(self) -> None:
@@ -324,12 +338,6 @@ def claim_from_json(text: str) -> Claim:
     return Claim.from_dict(decoded)
 
 
-def claims_of(entries: Iterable[Mapping[str, Any]]) -> tuple[AddressEntry, ...]:
-    """Build address entries from plain dictionaries, for callers that have them."""
-
-    return tuple(AddressEntry.from_dict(entry) for entry in entries)
-
-
 __all__ = [
     "AMOUNT_SOURCES",
     "AMOUNT_VISIBLE",
@@ -343,7 +351,6 @@ __all__ = [
     "Output",
     "SCHEMA",
     "claim_from_json",
-    "claims_of",
     "describe_envelope",
     "encode_claim",
     "unwrap",
