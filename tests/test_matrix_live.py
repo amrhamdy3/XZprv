@@ -14,6 +14,8 @@ Nothing here touches mainnet, a public network, or funds.
 import os
 import unittest
 
+from tests.test_security_boundaries import seed_shaped_windows
+from xzprv import seedformats
 from xzprv.live import xmr_matrix
 
 MONERO_BIN = os.environ.get("XZPRV_MONERO_BIN", "")
@@ -57,7 +59,9 @@ class LiveRestoreMatrixTests(unittest.TestCase):
 
     def test_the_report_carries_no_seed_and_no_offset(self):
         text = repr(self.report)
-        self.assertNotIn(" ".join(["word"] * 25), text)
+        # Any 25 consecutive wordlist words, not the literal string "word word
+        # word...": the old form could not catch a seed that was really there.
+        self.assertFalse(seed_shaped_windows(text), "the report carries a seed-shaped phrase")
         for secret in (xmr_matrix.SEED_OFFSET, xmr_matrix.WRONG_OFFSET, xmr_matrix.FILE_SECRET):
             self.assertNotIn(secret, text)
 
@@ -67,6 +71,23 @@ class LiveRestoreMatrixTests(unittest.TestCase):
         )
         self.assertIn("polyseed", text)
         self.assertIn("mainnet", text)
+
+
+class ReportScanTests(unittest.TestCase):
+    """The no-seed assertion, held to a report that really does carry a seed.
+
+    The live class above is skipped without the Monero binaries, so this proves
+    the scan itself, on a phrase built from the wordlist the engines use.
+    """
+
+    def test_the_scan_finds_a_seed_in_a_report(self):
+        phrase = " ".join(seedformats.WORDS[:25])
+        self.assertTrue(seed_shaped_windows(repr({"detail": phrase})))
+
+    def test_the_scan_stays_quiet_on_a_report_without_one(self):
+        self.assertFalse(
+            seed_shaped_windows(repr({"status": "pass", "cells": [{"id": "legacy-25", "status": "proven"}]}))
+        )
 
 
 if __name__ == "__main__":

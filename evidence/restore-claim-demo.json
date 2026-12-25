@@ -1,5 +1,7 @@
 {
   "what": "the sealed restore claim, checked against a restore and a recorded chain",
+  "verified": true,
+  "surprises": [],
   "synthetic": true,
   "funds": "none: every address and receipt here is made up",
   "chain": "a record of what a node would answer, not a node: no network was contacted",

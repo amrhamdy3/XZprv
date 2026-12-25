@@ -100,14 +100,31 @@ class PanelTextTests(unittest.TestCase):
         self.assertEqual(payload["qr"]["ecc_level"], "L")
 
 
+# A public name carrying any of these could be a way to move money out of the
+# panel. "transfer" was missing, so a future transfer_to_fund() passed the guard.
+FORBIDDEN_NAME_PARTS = ("send", "sign", "broadcast", "spend", "submit", "pay", "transfer")
+
+
+def names_that_could_move_funds(names) -> list[str]:
+    return [
+        name
+        for name in names
+        if not name.startswith("_") and any(part in name.lower() for part in FORBIDDEN_NAME_PARTS)
+    ]
+
+
 class DisplayOnlyTests(unittest.TestCase):
     """Nothing here may grow a way to move money."""
 
     def test_the_panel_has_no_sending_api(self) -> None:
-        forbidden = ("send", "sign", "broadcast", "spend", "submit", "pay")
-        public = [name for name in dir(support) if not name.startswith("_")]
-        offenders = [name for name in public if any(word in name.lower() for word in forbidden)]
+        offenders = names_that_could_move_funds(dir(support))
         self.assertEqual(offenders, [], f"names that could move funds: {offenders}")
+
+    def test_the_guard_refuses_a_transfer_by_name(self) -> None:
+        self.assertEqual(
+            names_that_could_move_funds(["panel_lines", "write_qr_png", "transfer_to_fund"]),
+            ["transfer_to_fund"],
+        )
 
     def test_the_command_takes_no_address_or_amount(self) -> None:
         parser = build_parser()

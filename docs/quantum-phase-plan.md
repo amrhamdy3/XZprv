@@ -53,7 +53,7 @@ sentence saying what it proves.
 report and a chain record. `evidence/restore-claim-demo.json` records a pass and
 four failures, each at its own check.
 
-**Testable.** 54 tests: the claim's refusals, and one negative control per check -
+**Testable.** The claim's refusals, and one negative control per check -
 a tampered container, another key, a wrong-offset restore, an address at the wrong
 index, a receipt at another amount, a receipt that is not in the block at its
 height, a chain that shows another hash, a restore scanned short of the anchor, a

@@ -41,7 +41,7 @@ class CheckCatalogueTests(unittest.TestCase):
         dead = set(CHECK_CATALOGUE) - emitted - allowed_unused
         self.assertEqual(dead, set(), f"catalogue describes checks nobody runs: {sorted(dead)}")
 
-    def test_every_description_is_a_sentence(self):
+    def test_every_description_is_a_phrase_of_a_useful_length(self):
         for name, description in CHECK_CATALOGUE.items():
             self.assertGreater(len(description), 15, name)
             self.assertFalse(description.endswith("."), f"{name} should not end with a period")

@@ -11,6 +11,7 @@ The words below are a made-up 25-word seed. They are not a wallet, and no
 engine ever sees them.
 """
 
+import ast
 import io
 import json
 import os
@@ -339,17 +340,35 @@ class RestoreTests(unittest.TestCase):
 
 
 class BoundaryTests(unittest.TestCase):
-    def test_only_the_seed_module_calls_the_calls_that_carry_key_material(self):
+    def test_the_calls_that_carry_key_material_have_a_known_set_of_callers(self):
+        # Parsed, not grepped: getattr(engine, "reveal_seed") reaches the same
+        # call the substring search used to miss. Per call, because the union
+        # hid which module reached which.
         root = Path(__file__).resolve().parent.parent / "xzprv"
-        callers = set()
+        needles = {"reveal_seed", "restore_wallet", "change_password"}
+        callers = {needle: set() for needle in needles}
         for path in root.rglob("*.py"):
-            text = path.read_text(encoding="utf-8")
-            for needle in (".reveal_seed(", "engine.restore_wallet(", "engine.change_password("):
-                if needle in text:
-                    callers.add(path.name)
-        self.assertEqual(callers, {"seed.py", "walletcli.py"})
+            tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Attribute):
+                    name = node.attr
+                elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+                    name = node.value
+                else:
+                    continue
+                if name in needles:
+                    callers[name].add(path.name)
+        # A seed comes back out of the engine in exactly one module.
+        self.assertEqual(callers["reveal_seed"], {"seed.py"})
+        self.assertEqual(callers["change_password"], {"walletcli.py"})
+        # The live harnesses restore throwaway wallets on a chain they start, so
+        # they name the call too; a new name here is a new reader of a seed.
+        self.assertEqual(
+            callers["restore_wallet"],
+            {"seed.py", "walletcli.py", "xmr_ringct.py", "xmr_seed.py", "xmr_subaddress.py"},
+        )
 
-    def test_nothing_in_the_package_prints_a_seed(self):
+    def test_no_module_outside_the_seed_module_and_the_engines_names_reveal_seed(self):
         root = Path(__file__).resolve().parent.parent / "xzprv"
         offenders = []
         for path in root.rglob("*.py"):

@@ -167,7 +167,13 @@ class SocketOwnerTests(unittest.TestCase):
 
 
 class FailClosedTests(unittest.TestCase):
-    """A check that cannot identify the holder refuses; it never falls back."""
+    """A port with no identifiable owner refuses, and a platform that cannot say is skipped.
+
+    ``None`` from ``listening_socket_owner`` means nothing is listening, which is a
+    refusal. ``OWNER_UNKNOWN`` means this machine has no /proc to trace the socket,
+    which is not the same fact: the ownership check cannot run there and is skipped,
+    and the challenge rule in the client is what stands in its place.
+    """
 
     def daemon_with_a_child(self):
         daemon = walletd.WalletDaemon(
