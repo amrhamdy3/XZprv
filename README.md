@@ -250,7 +250,9 @@ xzprv/
                        checked against the chain
   live/xmr_demo.py     the wrong-offset demonstration, end to end, on a peerless
                        local stagenet chain
-  ui/app.py          the test console
+  ui/console.py      the console's decisions and text, no GTK: the seam the
+                     suite tests
+  ui/app.py          the console's GTK shell, drawing what console.py decides
 docs/                architecture, acceptance plan, security model, threat model,
                      status, the restore matrix and the wrong-offset demo
 tests/               the harness's own failure modes, the security boundaries, the
