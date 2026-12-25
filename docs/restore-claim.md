@@ -118,9 +118,10 @@ It does not prove:
   `no_unclaimed_balance` catches a restore that shows money the claim omits, and
   it cannot catch an address the restore does not derive either - the seed offset
   case is caught by `addresses_recovered`, not by completeness.
-- **anything about a live node.** The chain here is a record. Wiring the same
-  interface to a daemon is the next milestone, and until it runs, "checked
-  against a chain" means "checked against a written-down chain".
+- **anything about mainnet or a public network.** The node in the live evidence
+  is a throwaway local testnet node this build mined; a claim checked against a
+  public node would still be a claim about a chain nobody's wallet depends on
+  here, and nothing in this repository has run against mainnet.
 - **anything post-quantum.** The claim and the check contain no primitive. They
   survive a change of direction; they do not deliver one.
 
@@ -149,11 +150,35 @@ hides a funded address and a container without a claim each fail at the check
 named for them. The evidence file says in its own fields that it is synthetic,
 that no funds exist and that no node was contacted.
 
-## 6. What the next milestone adds
+## 6. The same checks against a node
 
-`ChainFacts` is the whole interface to a chain: a block's hash by height, and the
-transactions in it. A daemon answers both (`get_block_header_by_height`,
-`get_block`). The next step is one adapter from that interface to a local node and
-a run of the same twelve checks on a chain this build mined, so the claim stops
-being checked against a record and starts being checked against a node. Until
-that run exists, this document claims a record.
+`xzprv/chainfacts.py` is the adapter: it asks a `monerod` for a block's hash by
+height and for the transactions in it, and nothing else. Four rules, each a
+refusal rather than a guess: loopback by default (a node another machine runs can
+answer anything, and the point of the check is that the answer does not come from
+the wallet), the node's own `nettype` is the network the checks compare against, a
+block that is not there is `None` while every other error is a refusal, and a
+block's transactions include its **coinbase** - monerod answers the coinbase apart
+from the other transactions, and a mined receipt is a coinbase output, so a block
+reported without it would make every mined receipt look unanchored.
+
+`python3 -m xzprv backup restore-check --chain-daemon 127.0.0.1:38081` runs the
+twelve checks against a node instead of a record. `--allow-remote-daemon` is the
+caller saying they trust another machine; without it a non-loopback address is
+refused before anything is asked.
+
+`scripts/restore_claim_live.py` is the run: a throwaway `monerod --testnet
+--offline` and a `monero-wallet-rpc` beside it, from the pinned Monero v0.18.5.5
+binaries; blocks mined to a throwaway wallet; a claim sealed over what that wallet
+held, with the anchor height and its block hash read from the node; a restore of
+the same wallet from its seed; the twelve checks against the node; then five
+controls that must each fail at the check named for them. `evidence/restore-claim-live.json`
+is one run of it: 80 coinbase receipts, anchor height 80 with its hash, twelve of
+twelve checks passing, five of five controls failing where they should, in 12
+seconds. The CI job `native XMR proofs` runs the same script on the runner and
+keeps the evidence as an artifact.
+
+What that run adds to the record-based one: the chain facts come from a node, not
+from a file, and the twelve checks did not change to get there. What it does not
+add: mainnet, a public network, a third party's node, the sealing time, or an
+amount the chain cannot show.
