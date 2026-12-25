@@ -31,6 +31,15 @@ Not tagged and not released.
 - A chain whose network is not the attestation's is refused at
   `anchor_block_is_on_chain` rather than used to anchor the claim. Nothing is
   compared across networks.
+- A signing key file is never replaced: `attest-keygen` refuses a path that already
+  exists, because a signing key that is overwritten takes every attestation it
+  signed out of reach, and the file's mode is set on the open descriptor before a
+  byte is written so it is never readable by others, even briefly.
+- A verifier on a machine without the `cryptography` library gets a failed
+  `signature_verifies` check carrying that reason instead of an exception, and an
+  attestation or chain file that is not JSON is a refusal rather than a traceback.
+  A receipt that is not a receipt is refused at `attestation_well_formed` instead
+  of reaching the anchoring loop.
 - The signing scheme is a slot with one occupant: signing and verifying go through
   `xzprv.crypto.authorise`, `ed25519` is what this build implements, and a
   document naming a research scheme is refused with `xzprv.crypto`'s own message
