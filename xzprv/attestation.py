@@ -229,13 +229,30 @@ def decode_key(data: bytes, *, public: bool | None = None) -> bytes:
 
 
 def write_secret_key(path: str | Path, secret_key: bytes) -> None:
-    """Write a secret key file only its owner can read, including one that existed."""
+    """Write a new secret key file only its owner can read, and never replace one.
+
+    Two things this holds, both of them about the window between the write and the
+    permission change: the mode is set on the open descriptor before a byte is
+    written, so a file that existed with a wider mode never holds the key while
+    someone else can read it; and ``O_EXCL`` means an existing file is refused
+    rather than truncated, because a signing key that is replaced takes every
+    attestation it signed out of reach.
+    """
 
     target = Path(path)
-    descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, SECRET_FILE_MODE)
+    try:
+        descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, SECRET_FILE_MODE)
+    except FileExistsError:
+        raise AttestationError(
+            f"{target} already exists, and this will not replace a signing key: every attestation "
+            "that key signed could no longer be checked against it. Move it aside or name another path"
+        ) from None
+    try:
+        os.fchmod(descriptor, SECRET_FILE_MODE)
+    except OSError:  # pragma: no cover - a platform without fchmod keeps the creation mode
+        pass
     with os.fdopen(descriptor, "wb") as stream:
         stream.write(encode_key(secret_key, public=False))
-    os.chmod(target, SECRET_FILE_MODE)
 
 
 # -- the document -------------------------------------------------------------
@@ -381,6 +398,19 @@ def parse_document(document: Mapping[str, Any]) -> dict:
     _hex64(anchor.get("hash"), "the anchor block hash")
     _require(isinstance(document.get("addresses"), list) and document["addresses"], "an attestation lists the addresses the claim did")
     _require(isinstance(document.get("receipts"), list), "an attestation lists receipts, even when there are none")
+    for position, receipt in enumerate(document["receipts"]):
+        _require(isinstance(receipt, Mapping), f"receipt {position} is an object")
+        _hex64(receipt.get("txid"), f"receipt {position}'s transaction id")
+        for field in ("height", "index", "amount_piconero"):
+            value = receipt.get(field)
+            _require(
+                isinstance(value, int) and not isinstance(value, bool) and value >= 0,
+                f"receipt {position}'s {field} is a whole number, not negative",
+            )
+        _require(
+            isinstance(receipt.get("amount_source"), str) and receipt["amount_source"],
+            f"receipt {position} says where its amount came from",
+        )
     total = document.get("total_piconero")
     _require(isinstance(total, int) and not isinstance(total, bool) and total >= 0, "the total is a whole number of piconero")
     _require(isinstance(document.get("signature"), str) and document["signature"], "an attestation carries a signature")
@@ -434,7 +464,14 @@ def verify(
     except ValueError as exc:
         record("signature_verifies", False, f"the signature or the key is not hex: {exc}")
         return report(parsed)
-    ok = scheme.verify(canonical_bytes(parsed), signature, public_key)
+    try:
+        ok = scheme.verify(canonical_bytes(parsed), signature, public_key)
+    except AttestationError as exc:
+        record("signature_verifies", False, f"the signature could not be checked here: {exc}")
+        return report(
+            parsed,
+            ("the signature scheme is unavailable in this environment, so the signature was not checked and nothing after it was",),
+        )
     record(
         "signature_verifies",
         ok,
