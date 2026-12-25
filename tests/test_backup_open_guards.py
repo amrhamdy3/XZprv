@@ -1,13 +1,14 @@
 # Copyright (c) 2026 Amr Hamdy
 # SPDX-License-Identifier: MIT
 
-"""What `backup open` refuses before it writes anything.
+"""What `backup open` and `open_file` refuse before they write or read anything.
 
-Three guards, and each one is a way a backup file stops being the copy that
+Four guards, and each one is a way a backup file stops being the copy that
 survives: opening a container that was not the one you expected, opening over
-the top of an older recovery, and opening a file whose size says it is not one
-of ours. None of them changes what a container is or how it is decrypted; they
-decide only whether the command goes ahead.
+the top of an older recovery, opening a file whose size says it is not one of
+ours, and reading a file a stranger sent before its size is known. None of them
+changes what a container is or how it is decrypted; they decide only whether the
+command goes ahead.
 """
 
 import contextlib
@@ -50,6 +51,41 @@ def _run(argv: list[str]) -> tuple[int, str]:
 
 def _mode(path: Path) -> int:
     return path.stat().st_mode & 0o777
+
+
+def structurally_valid_secret_key() -> backup.hybrid.KemSecretKey:
+    """A secret key of the right shape, built without a key-agreement library.
+
+    The size guards below refuse a file before they look at the key, so the key
+    only has to satisfy the constructor; it embeds the public half where FIPS 203
+    puts it, which is what the constructor checks.
+    """
+
+    public = b"\x11" * backup.hybrid.ML_KEM_768_PUBLIC_LENGTH
+    secret = (
+        b"\x22" * backup.hybrid.ML_KEM_768_EK_OFFSET
+        + public
+        + b"\x22"
+        * (
+            backup.hybrid.ML_KEM_768_SECRET_LENGTH
+            - backup.hybrid.ML_KEM_768_EK_OFFSET
+            - backup.hybrid.ML_KEM_768_PUBLIC_LENGTH
+        )
+    )
+    return backup.hybrid.KemSecretKey(
+        classical=b"\x44" * backup.hybrid.X25519_SECRET_LENGTH,
+        post_quantum=secret,
+        post_quantum_public=public,
+    )
+
+
+def _oversized_container(directory: Path) -> Path:
+    """A sparse file one byte over the limit: no disk, and no reading it."""
+
+    path = directory / "huge.xzprv"
+    with path.open("wb") as handle:
+        handle.truncate(backup.container.MAX_CONTAINER_SIZE + 1)
+    return path
 
 
 @unittest.skipUnless(HAVE_LIBRARIES, NEEDS_EXTRA)
@@ -142,6 +178,47 @@ class OpenGuardTests(unittest.TestCase):
             code = self.open_to(target)
         self.assertEqual(code, 1)
         self.assertFalse(target.exists())
+
+    def test_describe_refuses_an_oversized_file_without_reading_it(self):
+        # `describe` is the command someone runs first on a file a stranger sent,
+        # and it used to read the whole file before looking at its size.
+        huge = _oversized_container(self.dir)
+        with mock.patch.object(
+            Path, "read_bytes", side_effect=AssertionError("the file was read")
+        ):
+            code, _ = _run(["describe", "--in", str(huge)])
+        self.assertEqual(code, 1)
+
+
+class OpenFileGuardTests(unittest.TestCase):
+    """The library entry point that takes a path, not just the command line.
+
+    The oversized case below runs without the backup extra on purpose: it is the
+    test that proves the size check happens before the key-agreement libraries are
+    asked for, so it must not skip when they are missing. The case that gets past
+    the size check and into the container does need them, and skips without them.
+    """
+
+    def test_open_file_refuses_an_oversized_file_without_reading_it(self) -> None:
+        with TemporaryDirectory() as tmp:
+            huge = _oversized_container(Path(tmp))
+            with mock.patch.object(
+                Path, "read_bytes", side_effect=AssertionError("the file was read")
+            ):
+                with self.assertRaises(backup.BackupError) as caught:
+                    backup.open_file(huge, structurally_valid_secret_key())
+        self.assertIn("MiB", str(caught.exception))
+
+    @unittest.skipUnless(HAVE_LIBRARIES, NEEDS_EXTRA)
+    def test_open_file_still_reads_a_file_inside_the_limit(self) -> None:
+        # The guard must not refuse what it was not aimed at: a short file that is
+        # not a container gets the refusal for not being one, not for its size.
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "small.xzprv"
+            path.write_bytes(b"not a container")
+            with self.assertRaises(backup.BackupError) as caught:
+                backup.open_file(path, structurally_valid_secret_key())
+        self.assertIn("too short", str(caught.exception))
 
 
 if __name__ == "__main__":  # pragma: no cover

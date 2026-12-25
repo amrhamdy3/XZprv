@@ -196,17 +196,26 @@ def _seal(args: argparse.Namespace) -> int:
     return 0
 
 
-def _open(args: argparse.Namespace) -> int:
-    secret_key = key_file.decode_secret_key(Path(args.key).read_bytes())
-    # Refuse on the size before reading the file, so a hostile container costs
-    # a stat rather than its own length in memory.
-    size = Path(args.source).stat().st_size
+def _refuse_oversized(source: Path) -> None:
+    """Refuse a container file on its size before anything reads it.
+
+    A container a stranger sent can be any size at all, and reading it to find
+    out is the failure this prevents: the size comes from the directory entry, so
+    a hostile file costs a stat rather than its own length in memory.
+    """
+
+    size = source.stat().st_size
     if size > container_module.MAX_CONTAINER_SIZE:
         raise BackupError(
             f"this build opens containers up to "
             f"{container_module.MAX_PAYLOAD // (1024 * 1024)} MiB of payload; "
             f"that file is {size} bytes"
         )
+
+
+def _open(args: argparse.Namespace) -> int:
+    secret_key = key_file.decode_secret_key(Path(args.key).read_bytes())
+    _refuse_oversized(Path(args.source))
     container = Path(args.source).read_bytes()
     described = container_format.describe(container)
     sealed_to = str(described.get("sealed_to", ""))
@@ -245,6 +254,9 @@ def _open(args: argparse.Namespace) -> int:
 
 
 def _describe(args: argparse.Namespace) -> int:
+    # Describing reads the file too, and it is the command someone runs first on
+    # a file a stranger sent, so it gets the same size guard as `open`.
+    _refuse_oversized(Path(args.source))
     described = container_format.describe(Path(args.source).read_bytes())
     if args.json:
         print(json.dumps(described, indent=2))

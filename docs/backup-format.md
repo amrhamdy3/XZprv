@@ -71,8 +71,10 @@ keys, so a rewritten classical half changes the secret instead of being ignored.
 A parser rejects: a container shorter than 2,412 bytes; a wrong magic; an
 unknown version, kind, key-derivation identifier or AEAD identifier; a component
 length that is not the one the format fixes; key material that is not a valid
-composite encoding; any change to the header, which the AEAD catches; and a
-container whose recipient key is not the one presented.
+composite encoding; any change to the header, which the AEAD catches; a container
+whose recipient key is not the one presented; and key material whose X25519 half
+is not a point this build accepts, which is a refusal like the rest rather than
+an exception escaping the package.
 
 ## 3. Versions, and why this one is version 1
 
@@ -110,7 +112,10 @@ secret key file = magic "XZPVAULTKEY" | version 0x01
 ```
 
 3,628 bytes. The ML-KEM public key is carried beside the secret key because the
-decapsulator needs it to rebuild the same transcript.
+decapsulator needs it to rebuild the same transcript. It is also checked against
+the copy inside the ML-KEM secret key when the key is constructed, so a key file
+whose two halves disagree is refused as damaged, at the point it is read, instead
+of failing later as a container sealed to the wrong key.
 
 A public key travels as text, one line saying what it is and then base64:
 
@@ -141,7 +146,7 @@ the container does not open.
 
 ## 6. What the tests hold
 
-`tests/test_backup.py`, 60 tests:
+`tests/test_backup.py`, 66 tests, and `tests/test_backup_open_guards.py`, 7:
 
 - **Round trip and format**: a backup and a wallet file round trip byte for
   byte, an empty file does too, a sealed file round trips through the
@@ -159,12 +164,20 @@ the container does not open.
   kind; four truncation points; a trailing byte; a bad magic; an unknown
   version, key derivation, AEAD identifier and kind; a wrong recipient key; a
   wrong public-key and ciphertext length field; a mislabelled algorithm inside
-  the composite encoding; a file over the 64 MiB limit; and the case that
+  the composite encoding; a file over the 64 MiB limit; key material whose
+  X25519 half is not a point this build accepts, on both the sealing and the
+  opening side, refused as a `BackupError`; and the case that
   matters, a container whose classical half was rewritten with an X25519 key
   whose secret the attacker holds, in the ciphertext and in the header, which
   still does not open;
 - **Key files**: round trip, the documented length, a wrong length, magic and
-  version, and the three accepted public key forms with two refusals;
+  version, a stored public half that is not the one inside its secret key
+  (refused as damaged), and the three accepted public key forms with two
+  refusals;
+- **Size before reading**: a file over the limit is refused from a `stat`, with
+  the read proved not to happen, through `open_file` and through `describe`; and
+  the payload is decrypted through a view of the container rather than a copy of
+  it;
 - **The command line**: keygen, seal, describe and open, a tampered container
   refused with no output file written, and the help and no-subcommand paths;
 - **Without the extra**: a container's header and a key file are still readable
@@ -176,9 +189,13 @@ the container does not open.
 
 `backup.seal` and `backup.open_container` are the whole interface: bytes in, a
 container out; a container and a key in, bytes out. `seal_file` and `open_file`
-are the same two over a path. Nothing in this package knows what a wallet is,
-which is deliberate: the wallet decides what it puts in the container, and this
-layer decides only how the container is built and when it refuses to open.
+are the same two over a path. `open_file` checks the file's size before it reads
+it, so a container a stranger sent cannot cost the process more than the limit in
+memory; `describe` is guarded the same way on the command line, which is where a
+person meets a file from someone else first. Nothing in this package knows what
+a wallet is, which is deliberate: the wallet decides what it puts in the
+container, and this layer decides only how the container is built and when it
+refuses to open.
 
 The wallet's own key material belongs to the native engine and never enters this
 package. What is sealed here is whatever the caller hands over: an exported

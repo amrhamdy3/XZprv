@@ -197,7 +197,14 @@ def fingerprint(public_key: KemPublicKey) -> str:
 
 
 def describe(container: bytes) -> dict:
-    """What a container says about itself, without a key and without opening it."""
+    """What a container says about itself, without a key and without opening it.
+
+    Nothing here is authenticated. The header is the AEAD's associated data, so a
+    field this reports cannot be changed without the container failing to open,
+    but until it opens the header is only what the file claims: a tampered
+    container can say it is a wallet backup and name any recipient. Show this as
+    what the file says, not as what it is.
+    """
 
     parsed = parse_header(container)
     return {
