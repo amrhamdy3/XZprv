@@ -26,7 +26,7 @@ from tempfile import TemporaryDirectory
 from unittest import mock
 
 from xzprv.engines.xmr_rpc import MoneroWalletRpcEngine
-from xzprv.errors import EngineUnavailable
+from xzprv.errors import EngineStateUnknown, EngineUnavailable
 from xzprv.fixtures import fixture_from_dict
 
 
@@ -189,6 +189,61 @@ class ThrowawayWalletTests(unittest.TestCase):
                 _WritingRecorder.wallet_dir = None
             left = sorted(path.name for path in wallet_dir.iterdir())
             self.assertEqual(left, [], f"a restored wallet file survived the recovery: {left}")
+
+
+class _DropsTheFirstReply(_Recorder):
+    """An endpoint that swallows one request of a chosen method and answers the next."""
+
+    method_to_drop = "transfer"
+    dropped = 0
+
+    def do_POST(self):  # noqa: N802 - the name is the framework's
+        length = int(self.headers.get("Content-Length", 0))
+        body = self.rfile.read(length).decode("utf-8", errors="replace")
+        type(self).received.append(body)
+        payload = json.loads(body) if body.strip().startswith("{") else {}
+        method = payload.get("method", "")
+        if method == type(self).method_to_drop and type(self).dropped == 0:
+            type(self).dropped = 1
+            # No status line and no body: the connection closes under the client,
+            # which is what a dropped reply looks like from its side.
+            self.close_connection = True
+            return
+        self._answer(self._result_for(method))
+
+
+class NonIdempotentRetryTests(unittest.TestCase):
+    """A call that moves money is never repeated because its reply was lost.
+
+    A `transfer` reaches monero-wallet-rpc, which builds, signs and relays. If the
+    answer is lost on the way back, repeating the call builds and relays a second
+    transaction for the same amount, and the person who asked for one payment has
+    made two.
+    """
+
+    def setUp(self):
+        _DropsTheFirstReply.received = []
+        _DropsTheFirstReply.dropped = 0
+
+    def test_a_transfer_that_loses_its_reply_is_not_repeated(self):
+        _DropsTheFirstReply.method_to_drop = "transfer"
+        with _Server(_DropsTheFirstReply) as server:
+            engine = MoneroWalletRpcEngine(port=server.port, timeout=2.0)
+            with self.assertRaises(EngineStateUnknown) as caught:
+                engine.transfer("5" + "A" * 94, 10**12)
+        self.assertIn("does not repeat", str(caught.exception))
+        methods = [json.loads(body).get("method") for body in _DropsTheFirstReply.received]
+        self.assertEqual(
+            methods, ["transfer"], "a transfer was sent a second time after its reply was lost"
+        )
+
+    def test_a_read_that_loses_its_reply_is_retried(self):
+        _DropsTheFirstReply.method_to_drop = "get_height"
+        with _Server(_DropsTheFirstReply) as server:
+            engine = MoneroWalletRpcEngine(port=server.port, timeout=2.0)
+            self.assertEqual(engine.height(), 1)
+        methods = [json.loads(body).get("method") for body in _DropsTheFirstReply.received]
+        self.assertEqual(methods, ["get_height", "get_height"])
 
 
 if __name__ == "__main__":
