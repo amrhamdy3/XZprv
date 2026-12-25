@@ -135,6 +135,32 @@ def amount_is_visible(chain: LocalMoneroChain, txid: str, index: int) -> bool:
     return bool(int(vout[index].get("amount", 0) or 0))
 
 
+def quiesce(chain: LocalMoneroChain, seconds: float = 4.0, timeout: float = 60.0) -> int:
+    """Wait until the chain stops growing, then say where its tip is.
+
+    A daemon that was just told to stop mining can still land a block, and a block
+    that pays this wallet would arrive after the claim was sealed: the claim would
+    then be a true statement about the anchor and the restore would hold more than
+    it says. Waiting for the tip to stand still for a few seconds is what makes the
+    claim and the restore describe the same chain, and it is a fact about this run
+    rather than a hope.
+    """
+
+    deadline = time.time() + timeout
+    last = int(rpc(chain.daemon_port, "get_info")["height"])
+    stable_since = time.time()
+    while time.time() < deadline:
+        time.sleep(0.5)
+        height = int(rpc(chain.daemon_port, "get_info")["height"])
+        if height != last:
+            last = height
+            stable_since = time.time()
+            continue
+        if time.time() - stable_since >= seconds:
+            return last
+    raise LiveHarnessError("the chain kept growing; no tip to anchor a claim to")
+
+
 def receipts_of(chain: LocalMoneroChain) -> list[dict]:
     """What the wallet says it received, with the output index the claim needs."""
 
@@ -284,6 +310,10 @@ def main(argv: list[str] | None = None) -> int:
         with LocalMoneroChain(binary, workdir) as chain:
             address = chain.create_wallet("miner")
             tip_count = chain.mine(address, args.blocks)
+            # Let the miner finish before anything is read: a block that lands
+            # after the claim is sealed would make the restore hold more than the
+            # claim says, and the run would fail on its own race.
+            quiesce(chain)
             chain.refresh_wallet()
             receipts = receipts_of(chain)
             if not receipts:
@@ -297,6 +327,16 @@ def main(argv: list[str] | None = None) -> int:
                 raise LiveHarnessError(f"the node has no block at its own tip {anchor}")
 
             claim = claim_from_chain(chain, receipts, info.network, anchor, anchor_hash)
+            # One more look at the tip after reading the wallet: if it moved, the
+            # claim was written against a chain that has already changed, so the
+            # anchor and the receipts are read again together.
+            if quiesce(chain) != info.height:
+                info = facts.info()
+                anchor = info.tip_height
+                anchor_hash = facts.block_hash(anchor)
+                chain.refresh_wallet()
+                receipts = receipts_of(chain)
+                claim = claim_from_chain(chain, receipts, info.network, anchor, anchor_hash)
             public_key, secret_key = hybrid.kem_generate()
             body = claim_module.wrap(PAYLOAD, claim)
             container = container_module.seal(body, public_key, container_module.KIND_BACKUP)
