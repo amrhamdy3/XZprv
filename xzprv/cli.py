@@ -133,7 +133,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help=(
             "directory holding monerod and monero-wallet-rpc (default: $XZPRV_MONERO_BIN); "
-            "the wallet must be v0.18.1.0, see docs/status.md"
+            "the wallet must be v0.18.5.5, see docs/status.md"
         ),
     )
     hidden.add_argument("--blocks", type=int, default=70, help="blocks to mine to the wallet under test")
@@ -150,7 +150,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help=(
             "directory holding monerod and monero-wallet-rpc (default: $XZPRV_MONERO_BIN); "
-            "the wallet must be v0.18.1.0, see docs/status.md"
+            "the wallet must be v0.18.5.5, see docs/status.md"
         ),
     )
     sub.add_argument("--blocks", type=int, default=70, help="blocks to mine to the wallet under test")
@@ -219,11 +219,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     support.add_argument("--no-qr", action="store_true", help="print the address without the QR code")
     support.add_argument("--png", default=None, help="also write the QR code to this PNG path")
-    from . import qr as _qr
-
-    support.add_argument(
-        "--scale", type=_qr.scale_type, default=8, help="pixels per module in the PNG (default 8)"
-    )
+    support.add_argument("--scale", type=int, default=8, help="pixels per module in the PNG (default 8)")
     support.add_argument("--json", action="store_true", help="emit JSON")
 
     scheme = subparsers.add_parser(
@@ -463,7 +459,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             # A missing module is a missing display stack, not a crash: say so in
             # one line, the same way a missing display is reported.
             print(f"xzprv ui: the console needs GTK 3 through PyGObject, which is not installed ({exc}).")
-            print("The harness and the CLI need nothing beyond Python 3.10; only the console needs GTK.")
+            print("The harness and the CLI need nothing beyond Python 3.11; only the console needs GTK.")
             print("On Debian/Ubuntu: apt install python3-gi gir1.2-gtk-3.0")
             return 2
 
