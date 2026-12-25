@@ -50,7 +50,7 @@ import uuid
 from pathlib import Path
 from typing import Any, Mapping
 
-from ..errors import EngineError, EngineUnavailable
+from ..errors import EngineError, EngineStateUnknown, EngineUnavailable
 from ..fixtures import Fixture
 from ..models import AddressBalance, Asset, Balance, Direction, EngineKind, HistoryEntry, WalletSnapshot
 from ..networks import Network, classify_address
@@ -71,6 +71,23 @@ RECOVERY_RPC_CALLS = (
 )
 
 SEED_REF_PREFIX = "env:"
+
+# The calls this client may repeat when the connection drops under it. Everything
+# else is single-shot: a `transfer` whose reply was lost may already be relayed,
+# and repeating it builds and relays a second transaction for the same money.
+RETRY_SAFE_METHODS = frozenset(
+    {
+        "get_version",
+        "get_info",
+        "get_height",
+        "get_balance",
+        "get_address",
+        "get_transfers",
+        "get_transfer_by_txid",
+        "query_key",
+        "refresh",
+    }
+)
 
 # Where the engine writes the throwaway wallet it restores. The adapter has to
 # know this directory to delete the file afterwards, so it can be given as the
@@ -219,9 +236,19 @@ class MoneroWalletRpcEngine(WalletEngine):
         try:
             return self._call_once(method, body, path)
         except (http.client.HTTPException, OSError) as exc:
+            self.close()
+            if method not in RETRY_SAFE_METHODS:
+                # The request left this process and the answer did not come back.
+                # It may have been carried out. Saying so is the only honest
+                # report; retrying it is how one payment becomes two.
+                raise EngineStateUnknown(
+                    f"{method} did not complete ({exc.__class__.__name__}), so its outcome is not "
+                    "known: the request reached the engine and no answer came back. This client "
+                    "does not repeat a call that changes the wallet, because a repeated transfer "
+                    "is a second payment. Check the wallet before trying again."
+                ) from exc
             # A dropped connection is retried once on a fresh one, which asks
             # for a challenge again because the nonce belongs to a connection.
-            self.close()
             try:
                 return self._call_once(method, body, path)
             except (http.client.HTTPException, OSError) as second:
