@@ -191,7 +191,13 @@ class OpenGuardTests(unittest.TestCase):
 
 
 class OpenFileGuardTests(unittest.TestCase):
-    """The library entry point that takes a path, not just the command line."""
+    """The library entry point that takes a path, not just the command line.
+
+    The oversized case below runs without the backup extra on purpose: it is the
+    test that proves the size check happens before the key-agreement libraries are
+    asked for, so it must not skip when they are missing. The case that gets past
+    the size check and into the container does need them, and skips without them.
+    """
 
     def test_open_file_refuses_an_oversized_file_without_reading_it(self) -> None:
         with TemporaryDirectory() as tmp:
@@ -203,6 +209,7 @@ class OpenFileGuardTests(unittest.TestCase):
                     backup.open_file(huge, structurally_valid_secret_key())
         self.assertIn("MiB", str(caught.exception))
 
+    @unittest.skipUnless(HAVE_LIBRARIES, NEEDS_EXTRA)
     def test_open_file_still_reads_a_file_inside_the_limit(self) -> None:
         # The guard must not refuse what it was not aimed at: a short file that is
         # not a container gets the refusal for not being one, not for its size.
