@@ -91,39 +91,6 @@ TRANSFER_UNLOCK_BLOCKS = 10
 CHANGE_TARGET = 10**12
 
 
-def _fork_check_args(bin_dir: Path) -> list[str]:
-    """The one wallet flag that lets it refresh against this chain, when it exists.
-
-    A regtest chain carries the newest fork version on every block (v16 in
-    v0.18.5.5), while the wallet checks a block's version against the *mainnet*
-    schedule, where v16 starts millions of blocks up. So the wallet calls our own
-    daemon outdated and refuses to refresh at all. ``--allow-mismatched-daemon-version``
-    skips that single check and nothing else; the rest of the block checks, the
-    amounts and the history still come from the chain. Upstream:
-    monero-project/monero#8600.
-
-    v0.18.1.0 has no such flag and does not need one: the same harness runs
-    there without it and passes. Passing an option a binary does not know is
-    fatal to it, so this asks the binary rather than comparing version numbers:
-    the option either exists or it does not.
-    """
-
-    try:
-        listing = subprocess.run(
-            [str(bin_dir / "monero-wallet-rpc"), "--help"],
-            capture_output=True,
-            text=True,
-            timeout=60,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return []
-    return (
-        ["--allow-mismatched-daemon-version"]
-        if "--allow-mismatched-daemon-version" in listing.stdout
-        else []
-    )
-
-
 class RingCtHarnessError(XzprvError):
     """The local RingCT chain could not be built or read as expected."""
 
@@ -311,6 +278,52 @@ def check_chain(info: Mapping[str, Any], fork: Mapping[str, Any]) -> None:
         )
     if int(info.get("height", 0)) < 1:
         raise RingCtHarnessError("daemon reports no blocks; refusing to run against an empty chain")
+
+
+def _fork_check_args(bin_dir: Path) -> list[str]:
+    """The one wallet flag that lets it refresh against this chain, when it exists.
+
+    A regtest chain carries the newest fork version on every block (v16 in
+    v0.18.5.5), while the wallet checks a block's version against the *mainnet*
+    schedule, where v16 starts millions of blocks up. So the wallet calls our own
+    daemon outdated and refuses to refresh at all. ``--allow-mismatched-daemon-version``
+    skips that single check and nothing else; the rest of the block checks, the
+    amounts and the history still come from the chain. Upstream:
+    monero-project/monero#8600.
+
+    v0.18.1.0 has no such flag and does not need one: the same harness runs
+    there without it and passes. Passing an option a binary does not know is
+    fatal to it, so this asks the binary rather than comparing version numbers.
+
+    A binary that cannot answer at all is an error, not a quiet "no". A silent
+    no would leave the harness running against a wallet that refuses the chain,
+    and the failure would then be read as the chain's rather than the probe's.
+    """
+
+    wallet = bin_dir / "monero-wallet-rpc"
+    try:
+        listing = subprocess.run(
+            [str(wallet), "--help"],
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise RingCtHarnessError(
+            f"could not ask {wallet} for its options ({exc}), so this run cannot tell "
+            "whether it may pass --allow-mismatched-daemon-version"
+        ) from exc
+    listed = listing.stdout + listing.stderr
+    if not listed.strip():
+        raise RingCtHarnessError(
+            f"{wallet} --help printed nothing (exit {listing.returncode}), so this run cannot "
+            "tell whether it may pass --allow-mismatched-daemon-version"
+        )
+    return (
+        ["--allow-mismatched-daemon-version"]
+        if "--allow-mismatched-daemon-version" in listed
+        else []
+    )
 
 
 class RingCtChain:
