@@ -182,7 +182,7 @@ throwaway wallet, spends from it to a second throwaway wallet, then asks the
 official `monero-wallet-rpc` to restore the first wallet from its seed and
 compares the result against values read from the chain.
 
-Requires Python 3.10 or newer. The harness needs nothing else; the console needs
+Requires Python 3.11 or newer. The harness needs nothing else; the console needs
 GTK 3 through PyGObject.
 
 ## Support Monero
