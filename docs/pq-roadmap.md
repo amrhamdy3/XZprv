@@ -191,8 +191,8 @@ transactions the chain must verify:
   167. Then a wallet can implement an address codec or a transaction builder
   against something real instead of a guess.
 - A decision between the key-exchange candidates in issue 171 and the signature
-  candidates in issue 172. Until one is chosen, the costs in the table below are
-  a range, not a number.
+  candidates in issue 172. Until one is chosen, the costs in the table in
+  section 3 are a range, not a number.
 - Anything from the research with a date attached. Until then this document
   carries none, on purpose.
 
