@@ -327,16 +327,28 @@ def main(argv: list[str] | None = None) -> int:
                 raise LiveHarnessError(f"the node has no block at its own tip {anchor}")
 
             claim = claim_from_chain(chain, receipts, info.network, anchor, anchor_hash)
-            # One more look at the tip after reading the wallet: if it moved, the
-            # claim was written against a chain that has already changed, so the
-            # anchor and the receipts are read again together.
-            if quiesce(chain) != info.height:
+            # Look at the tip again after reading the wallet: if it moved, the claim
+            # was written against a chain that has already changed, so the anchor
+            # and the receipts are read again together - and the chain is waited
+            # for again, because the second read can race the same way the first
+            # one did. Three attempts, then a refusal rather than a claim nobody
+            # can stand behind.
+            for _attempt in range(3):
+                if quiesce(chain) == info.height:
+                    break
                 info = facts.info()
                 anchor = info.tip_height
                 anchor_hash = facts.block_hash(anchor)
+                if anchor_hash is None:
+                    raise LiveHarnessError(f"the node has no block at its own tip {anchor}")
                 chain.refresh_wallet()
                 receipts = receipts_of(chain)
                 claim = claim_from_chain(chain, receipts, info.network, anchor, anchor_hash)
+            else:
+                raise LiveHarnessError(
+                    "the chain kept moving while the claim was being sealed; there is no settled "
+                    "anchor to write down, so this run refuses rather than claiming one"
+                )
             public_key, secret_key = hybrid.kem_generate()
             body = claim_module.wrap(PAYLOAD, claim)
             container = container_module.seal(body, public_key, container_module.KIND_BACKUP)
