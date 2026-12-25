@@ -18,11 +18,12 @@ from pathlib import Path
 
 from xzprv import crypto
 from xzprv.cli import main
+from xzprv.engines.mock import MockRecoveryEngine
 from xzprv.models import Asset
+from xzprv.ui import console
 
 PACKAGE = Path(__file__).resolve().parent.parent / "xzprv"
 SEAM_SOURCE = (PACKAGE / "crypto" / "__init__.py").read_text(encoding="utf-8")
-CONSOLE_SOURCE = (PACKAGE / "ui" / "app.py").read_text(encoding="utf-8")
 
 
 class RegistryTests(unittest.TestCase):
@@ -105,11 +106,16 @@ class BoundaryTests(unittest.TestCase):
         self.assertIsNone(forbidden.search(SEAM_SOURCE))
 
     def test_the_console_names_no_signature_scheme(self):
-        # The console shows verdicts; it does not decide schemes. If it ever
-        # needs to show one, it reads it from this module instead of naming it.
+        # The console shows verdicts; it does not decide schemes. Checked on what
+        # it produces - its status lines and a whole run - not on its source. If
+        # it ever needs to show a scheme, it reads it from this module instead.
+        text = "\n".join(console.status_lines())
+        text += "\n" + console.collect(
+            Asset.XMR, live=False, native_engine=MockRecoveryEngine(Asset.XMR)
+        )
         for literal in ("ed25519", "ml-dsa", "sphincs", "signature scheme"):
             with self.subTest(literal=literal):
-                self.assertNotIn(literal, CONSOLE_SOURCE.lower())
+                self.assertNotIn(literal, text.lower())
 
 
 class CommandLineTests(unittest.TestCase):
