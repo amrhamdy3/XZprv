@@ -180,6 +180,17 @@ class PassphraseTests(unittest.TestCase):
 
 
 class ReadingTests(unittest.TestCase):
+    def test_a_legacy_reading_is_the_same_with_or_without_a_passphrase(self):
+        """The passphrase is a seed offset: it changes the wallet, not the phrase.
+
+        The two branches used to be written out twice with identical bodies. One
+        body and a comment saying why is the honest shape.
+        """
+
+        phrase = " ".join(["abandon"] * 25)
+        self.assertEqual(seedformats.read(phrase), seedformats.read(phrase, "an offset"))
+        self.assertEqual(seedformats.read(phrase).kind, seedformats.LEGACY_KIND)
+
     def test_a_legacy_reading_says_what_the_phrase_cannot_tell_you(self):
         reading = seedformats.read(" ".join(["word"] * 25))
         self.assertEqual(reading.kind, seedformats.LEGACY_KIND)
