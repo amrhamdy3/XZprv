@@ -25,7 +25,7 @@ The demonstration does this, in order, on a throwaway local stagenet chain:
 
 - The official Monero CLI release, Linux x64, **v0.18.1.0**. Its SHA256 is
   pinned in `docs/status.md` and in the command below.
-- Python 3.10 or newer.
+- Python 3.11 or newer.
 - Nothing else. The demo starts its own `monerod` with `--offline` and
   `--fixed-difficulty 1`, so it has no peers, no connection to a public network,
   and no funds.
