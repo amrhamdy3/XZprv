@@ -25,6 +25,7 @@ from . import claim as claim_module
 from . import container as container_module
 from . import format as container_format
 from . import keys as key_file
+from .. import __version__ as XZPRV_VERSION
 from ..errors import XzprvError
 from .errors import BackupError, BackupUnavailable
 from .format import KIND_BACKUP, KIND_WALLET
@@ -185,6 +186,41 @@ def build_parser() -> argparse.ArgumentParser:
         help="with --chain-daemon, allow an address that is not on this machine",
     )
     check.add_argument("--json", action="store_true", help="emit JSON")
+
+    attest_keygen = sub.add_parser(
+        "attest-keygen", help="write an Ed25519 key pair for signing restore attestations"
+    )
+    attest_keygen.add_argument("--out", required=True, help="path of the secret key file to write")
+    attest_keygen.add_argument("--public-out", default=None, help="also write the public key file")
+    attest_keygen.add_argument("--json", action="store_true", help="emit JSON")
+
+    attest = sub.add_parser(
+        "attest", help="sign the claim inside a container into a detached attestation"
+    )
+    attest.add_argument("--container", required=True, help="the sealed container to read the claim from")
+    attest.add_argument("--key", required=True, help="the container's secret key file")
+    attest.add_argument("--signing-key", required=True, help="the Ed25519 secret key file to sign with")
+    attest.add_argument("--out", required=True, help="where to write the attestation")
+    attest.add_argument("--json", action="store_true", help="emit JSON")
+
+    verify_attestation = sub.add_parser(
+        "verify-attestation", help="check an attestation without the container or the wallet"
+    )
+    verify_attestation.add_argument("--attestation", required=True, help="the attestation to check")
+    verify_attestation.add_argument(
+        "--public-key", default=None, help="the public key you expect to have signed it"
+    )
+    verify_attestation.add_argument("--container", default=None, help="also compare with this container's claim")
+    verify_attestation.add_argument("--key", default=None, help="the container's secret key file")
+    chain_source = verify_attestation.add_mutually_exclusive_group(required=False)
+    chain_source.add_argument("--chain", default=None, help="the chain's answers, recorded (JSON)")
+    chain_source.add_argument(
+        "--chain-daemon", default=None, help="ask this monerod instead of reading a record"
+    )
+    verify_attestation.add_argument(
+        "--allow-remote-daemon", action="store_true", help="with --chain-daemon, allow a remote address"
+    )
+    verify_attestation.add_argument("--json", action="store_true", help="emit JSON")
 
     describe = sub.add_parser("describe", help="read a container's header, without a key")
     describe.add_argument("--in", dest="source", required=True, help="the container to read")
@@ -421,6 +457,98 @@ def _restore_check(args: argparse.Namespace) -> int:
     return 0 if report.status == restorecheck.PASS else 1
 
 
+def _attest_keygen(args: argparse.Namespace) -> int:
+    from .. import attestation
+
+    secret_key = os.urandom(attestation.KEY_LENGTH)
+    public_key = attestation.public_key_of(secret_key)
+    attestation.write_secret_key(args.out, secret_key)
+    if args.public_out:
+        Path(args.public_out).write_bytes(attestation.encode_key(public_key, public=True))
+    result = {
+        "key_file": args.out,
+        "key_file_bytes": attestation.KEY_FILE_LENGTH,
+        "public_key_file": args.public_out,
+        "public_key": public_key.hex(),
+        "scheme": "ed25519",
+    }
+    if args.json:
+        print(json.dumps(result, indent=2))
+        return 0
+    print(f"secret key file: {result['key_file']} ({result['key_file_bytes']} bytes, keep it offline)")
+    if args.public_out:
+        print(f"public key file: {result['public_key_file']}")
+    print(f"public key: {result['public_key']}")
+    print()
+    print("This key signs restore attestations. It signs files, not transactions: Monero")
+    print("mainnet verifies Ed25519 for spends, and an attestation is a statement about a")
+    print("wallet, not a payment.")
+    return 0
+
+
+def _attest(args: argparse.Namespace) -> int:
+    import time
+
+    from .. import attestation
+
+    secret_key = key_file.decode_secret_key(Path(args.key).read_bytes())
+    signing_key = attestation.decode_key(Path(args.signing_key).read_bytes(), public=False)
+    container = container_module.read_container_file(Path(args.container))
+    claim = attestation.claim_from_container(container, secret_key)
+    document = attestation.attest(
+        claim,
+        signing_key,
+        software=f"xzprv {XZPRV_VERSION}",
+        created_at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    )
+    Path(args.out).write_text(json.dumps(document, indent=2, sort_keys=True), encoding="utf-8")
+    if args.json:
+        print(json.dumps({"written": args.out, "scheme": document["scheme"],
+                          "claim_digest": document["claim_digest"],
+                          "anchor": document["anchor"], "receipts": len(document["receipts"])}, indent=2))
+        return 0
+    print(f"attestation written to {args.out}")
+    print(f"  scheme: {document['scheme']}, signed over {len(attestation.canonical_bytes(document))} canonical bytes")
+    print(f"  claim digest: {document['claim_digest']}")
+    print(f"  anchor: height {document['anchor']['height']} {document['anchor']['hash']}")
+    print(f"  {len(document['addresses'])} address(es), {len(document['receipts'])} receipt(s), {document['total_piconero']} piconero")
+    return 0
+
+
+def _verify_attestation(args: argparse.Namespace) -> int:
+    from .. import attestation, restorecheck
+
+    document = json.loads(Path(args.attestation).read_text(encoding="utf-8"))
+    expect = None
+    if args.public_key:
+        expect = attestation.decode_key(Path(args.public_key).read_bytes(), public=True)
+    claim = None
+    if args.container:
+        if not args.key:
+            raise BackupError("--container needs --key: the claim is inside the container")
+        secret_key = key_file.decode_secret_key(Path(args.key).read_bytes())
+        claim = attestation.claim_from_container(
+            container_module.read_container_file(Path(args.container)), secret_key
+        )
+    chain = None
+    if args.chain_daemon:
+        from ..chainfacts import DaemonChain
+
+        chain = DaemonChain(args.chain_daemon, allow_remote=args.allow_remote_daemon)
+    elif args.chain:
+        chain = restorecheck.RecordedChain.from_dict(json.loads(Path(args.chain).read_text(encoding="utf-8")))
+    report = attestation.verify(document, expect_public_key=expect, claim=claim, chain=chain)
+    if args.json:
+        print(json.dumps(report.as_dict(), indent=2))
+        return 0 if report.status == attestation.PASS else 1
+    print(f"attestation: {report.status}")
+    for check in report.checks:
+        print(f"  [{'ok' if check.ok else 'FAIL'}] {check.name}: {check.detail}")
+    for note in report.notes:
+        print(f"  note: {note}")
+    return 0 if report.status == attestation.PASS else 1
+
+
 def _describe(args: argparse.Namespace) -> int:
     # Describing reads the file too, and it is the command someone runs first on
     # a file a stranger sent, so it gets the same size guard as `open`.
@@ -448,6 +576,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         "open": _open,
         "describe": _describe,
         "restore-check": _restore_check,
+        "attest-keygen": _attest_keygen,
+        "attest": _attest,
+        "verify-attestation": _verify_attestation,
     }[args.backup_command]
     try:
         return handler(args)
