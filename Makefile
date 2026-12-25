@@ -25,7 +25,7 @@ live-xmr:
 	$(PYTHON) -m xzprv live-xmr --monero-bin "$(MONERO_BIN)" --blocks 70
 
 # The same recovery check with RingCT active (hidden amounts). Needs the
-# v0.18.1.0 wallet, see docs/status.md.
+# v0.18.5.5 wallet, see docs/status.md.
 live-ringct:
 	$(PYTHON) -m xzprv live-ringct --monero-bin "$(MONERO_BIN)"
 
