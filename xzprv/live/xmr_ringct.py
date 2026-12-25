@@ -310,7 +310,10 @@ class RingCtChain:
         for name in ("monerod", "monero-wallet-rpc"):
             if not (self.bin / name).is_file():
                 raise RingCtHarnessError(f"{name} not found in {self.bin}")
-        self.wallet_dir.mkdir(parents=True, exist_ok=True)
+        # 0700, because the daemon refuses a wallet directory other local users can
+        # enter and a throwaway wallet still holds throwaway keys.
+        self.wallet_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+        os.chmod(self.wallet_dir, 0o700)
         self.daemon_port, zmq_port, p2p_port, self.wallet_port = (
             _free_port(),
             _free_port(),
