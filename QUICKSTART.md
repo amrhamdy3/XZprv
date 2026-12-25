@@ -6,7 +6,7 @@ the package in a throwaway environment and run the checks the project claims.
 XZprv is a test-only prototype: stagenet by default, mainnet only with an
 explicit opt-in. Nothing below touches real money.
 
-You need: Linux, Python 3.10 or newer (`python3 --version`), `git`, and network
+You need: Linux, Python 3.11 or newer (`python3 --version`), `git`, and network
 access the first time, so `pip` can fetch the build backend.
 
 ## Or: a prebuilt archive, no Python at all

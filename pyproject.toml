@@ -6,7 +6,15 @@ build-backend = "setuptools.build_meta"
 name = "xzprv"
 version = "0.4.3"
 description = "XZprv: a self-custody Monero (XMR) wallet. Recovery, receive and send on stagenet; mainnet only with an explicit opt-in. Test-only: no release claims."
-requires-python = ">=3.10"
+requires-python = ">=3.11"
+classifiers = [
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+]
 authors = [{ name = "Amr Hamdy" }]
 maintainers = [{ name = "Amr Hamdy" }]
 license = "MIT"
