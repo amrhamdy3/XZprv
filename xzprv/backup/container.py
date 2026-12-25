@@ -54,8 +54,12 @@ def _too_large(what: str, size: int) -> BackupError:
     )
 
 
-def _read_container_file(path: Path) -> bytes:
+def read_container_file(path: Path) -> bytes:
     """Read a container from a path, refusing an oversized file before reading it.
+
+    Public because a caller that needs the container's bytes rather than the file
+    inside it - the restore check does - must go through the same guard, and a
+    second copy of the guard is a second place for it to drift.
 
     ``read_bytes`` allocates the whole file and only then meets the size check in
     ``open_container``, so a file of any size that reached this machine would be
@@ -223,7 +227,7 @@ def open_file(
     cannot cost this process more memory than the limit in ``MAX_CONTAINER_SIZE``.
     """
 
-    return open_container(_read_container_file(Path(path)), recipient, expect_kind)
+    return open_container(read_container_file(Path(path)), recipient, expect_kind)
 
 
 __all__ = [
@@ -233,6 +237,7 @@ __all__ = [
     "KIND_WALLET",
     "open_container",
     "open_file",
+    "read_container_file",
     "seal",
     "seal_file",
 ]
