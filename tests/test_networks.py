@@ -91,7 +91,7 @@ class GateTests(unittest.TestCase):
         self.assertEqual(warning_lines(Network.STAGENET), ())
         self.assertEqual(warning_lines(Network.MAINNET), MAINNET_WARNING)
 
-    def test_the_warning_says_the_four_things_it_has_to_say(self):
+    def test_the_warning_says_the_five_things_it_has_to_say(self):
         text = " ".join(MAINNET_WARNING).lower()
         self.assertIn("real money", text)
         self.assertIn("cannot be recalled", text)
