@@ -648,6 +648,16 @@ def run(args) -> int:
         return 2
     try:
         return handlers[command](args)
+    except send.SendUncertain as exc:
+        # A transfer call was made. Whatever else is true, "nothing was sent" is
+        # not something this command can say, so it does not say it.
+        print(f"xzprv {command}: {exc}")
+        print(
+            "state unknown: a transfer call was made and its result was not a transaction this "
+            "command can name, so it may already be on the network. Check the wallet's history "
+            "before sending again; nothing here retries it."
+        )
+        return 2
     except XzprvError as exc:
         print(f"xzprv {command}: {exc}")
         if command == "send":
