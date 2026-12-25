@@ -197,7 +197,25 @@ class RecordedChain:
         raw_blocks = data.get("blocks", {})
         if not isinstance(raw_blocks, Mapping):
             raise BackupError("a recorded chain's blocks are an object keyed by height")
-        return cls(str(data.get("network", "")), raw_blocks)
+        blocks: dict[int, dict] = {}
+        for height, block in raw_blocks.items():
+            # A record is a file someone edits, so a height that is not a number
+            # and a block that is not an object are refusals with the offending
+            # height named, not a ValueError out of int() and a traceback.
+            if isinstance(height, bool):
+                raise BackupError(f"a recorded chain's block height {height!r} is not a number")
+            try:
+                number = int(height)
+            except (TypeError, ValueError):
+                raise BackupError(
+                    f"a recorded chain's block height {height!r} is not a whole number"
+                ) from None
+            if number < 0:
+                raise BackupError(f"a recorded chain's block height {number} is negative")
+            if not isinstance(block, Mapping):
+                raise BackupError(f"the block recorded at height {number} is not an object")
+            blocks[number] = dict(block)
+        return cls(str(data.get("network", "")), blocks)
 
     def block_hash(self, height: int) -> str | None:
         block = self._blocks.get(int(height))
@@ -372,8 +390,13 @@ def check_container(
     )
 
     unanchored = []
+    # One read per height, not one per receipt: against a node the second shape
+    # is one RPC for every receipt a claim lists.
+    txids_by_height: dict[int, Sequence[str]] = {}
     for output in claim.outputs:
-        txids = chain.block_txids(output.height)
+        if output.height not in txids_by_height:
+            txids_by_height[output.height] = chain.block_txids(output.height)
+        txids = txids_by_height[output.height]
         if output.txid not in txids:
             unanchored.append(f"{output.txid} is not in the block at height {output.height}")
     record(

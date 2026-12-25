@@ -17,8 +17,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping
 
-from importlib import resources
-
 from .errors import FixtureError
 from .models import AddressBalance, Asset, Balance, Direction, ExpectedWallet, HistoryEntry
 
@@ -76,7 +74,9 @@ class Fixture:
     @property
     def restore_height(self) -> int | None:
         value = self.wallet.get("restore_height")
-        return value if isinstance(value, int) else None
+        if isinstance(value, bool) or not isinstance(value, int):
+            return None
+        return value
 
     @property
     def scenario(self) -> str:
@@ -184,6 +184,16 @@ def fixture_from_dict(data: Mapping[str, Any], path: Path | None = None) -> Fixt
     unknown_wallet = set(wallet) - ALLOWED_WALLET_KEYS
     if unknown_wallet:
         raise FixtureError(f"{where}.wallet: unknown keys {sorted(unknown_wallet)}")
+
+    restore_height = wallet.get("restore_height")
+    if restore_height is not None and (
+        isinstance(restore_height, bool) or not isinstance(restore_height, int) or restore_height < 0
+    ):
+        # True is an int in Python, and a fixture carrying "restore_height": true
+        # used to restore from block 1 instead of being refused.
+        raise FixtureError(
+            f"{where}.wallet.restore_height: must be a non-negative block height, not {restore_height!r}"
+        )
 
     expected_raw = _require(data, "expected", where)
     if not isinstance(expected_raw, dict):

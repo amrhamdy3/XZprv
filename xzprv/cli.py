@@ -219,7 +219,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     support.add_argument("--no-qr", action="store_true", help="print the address without the QR code")
     support.add_argument("--png", default=None, help="also write the QR code to this PNG path")
-    support.add_argument("--scale", type=int, default=8, help="pixels per module in the PNG (default 8)")
+    from . import qr as _qr
+
+    support.add_argument(
+        "--scale", type=_qr.scale_type, default=8, help="pixels per module in the PNG (default 8)"
+    )
     support.add_argument("--json", action="store_true", help="emit JSON")
 
     scheme = subparsers.add_parser(
@@ -459,7 +463,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             # A missing module is a missing display stack, not a crash: say so in
             # one line, the same way a missing display is reported.
             print(f"xzprv ui: the console needs GTK 3 through PyGObject, which is not installed ({exc}).")
-            print("The harness and the CLI need nothing beyond Python 3.11; only the console needs GTK.")
+            print("The harness and the CLI need nothing beyond Python 3.10; only the console needs GTK.")
             print("On Debian/Ubuntu: apt install python3-gi gir1.2-gtk-3.0")
             return 2
 

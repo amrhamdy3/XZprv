@@ -20,6 +20,7 @@ through zlib, which is the only writer the standard library offers.
 
 from __future__ import annotations
 
+import argparse
 import struct
 import zlib
 from typing import Iterable, Sequence
@@ -380,6 +381,25 @@ def write_png(path: str, matrix: Sequence[Sequence[bool]], scale: int = 8, quiet
     with open(path, "wb") as handle:
         handle.write(data)
     return len(data)
+
+
+def scale_type(value: str) -> int:
+    """argparse type for --scale: whole pixels per module, at least one.
+
+    Without this a `--scale 0` reached png_bytes, which raised ValueError out of
+    a command that had already opened a wallet, so the user saw a traceback
+    instead of a refusal.
+    """
+
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        raise argparse.ArgumentTypeError(
+            f"{value!r} is not a whole number of pixels per module"
+        ) from None
+    if number < 1:
+        raise argparse.ArgumentTypeError("a QR code needs at least one pixel per module")
+    return number
 
 
 def describe(matrix: Iterable[Sequence[bool]]) -> dict:

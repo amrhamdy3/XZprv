@@ -87,22 +87,41 @@ def probe_chain(address: str, network: Network, *, timeout: float = 5.0) -> Chai
             f"HOST:PORT; without one, a wallet's birth height would come from the engine's own "
             f"hard-fork table and would not be a chain fact."
         ) from exc
-    result = payload.get("result") or {}
-    nettype = str(result.get("nettype", ""))
+    if not isinstance(payload, dict):
+        raise NoReachableNode(
+            f"the node at {address} answered with a JSON {type(payload).__name__}, not a JSON-RPC "
+            "object, so there is no height to record. Point --daemon-address at a monerod."
+        )
+    result = payload.get("result")
+    if not isinstance(result, dict):
+        raise NoReachableNode(
+            f"the node at {address} answered without a JSON-RPC result object, so there is no "
+            "height to record. Check that it is a monerod and that it has finished starting."
+        )
+    nettype = str(result.get("nettype", "") or "")
     height = result.get("height")
     if not isinstance(height, int) or height < 0:
         raise NoReachableNode(
             f"the node at {address} answered without a usable height, so there is nothing to record. "
             f"Check that it is a monerod and that it has finished starting."
         )
-    if nettype and nettype != wanted.network.value:
+    if not nettype:
+        # A node that does not say which network it is on cannot have its height
+        # recorded as a fact about this one: an impostor that answered without a
+        # nettype used to be trusted, which is the confusion this module exists
+        # to prevent.
+        raise NoReachableNode(
+            f"the node at {address} did not say which network it is on, so its height cannot be "
+            f"called a fact about {wanted.label}. Point --daemon-address at a {wanted.label} node."
+        )
+    if nettype != wanted.network.value:
         raise NoReachableNode(
             f"the node at {address} is on {nettype}, not {wanted.network.value}: its height would be "
             f"a fact about another chain. Point --daemon-address at a {wanted.label} node."
         )
     return ChainHeight(
         height=height,
-        nettype=nettype or wanted.network.value,
+        nettype=nettype,
         synchronized=bool(result.get("synchronized", False)),
         address=address,
     )
