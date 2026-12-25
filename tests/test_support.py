@@ -20,6 +20,7 @@ from unittest import mock
 
 from xzprv import qr, support
 from xzprv.cli import build_parser, main
+from xzprv.ui import console
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -185,20 +186,38 @@ class CommandTests(unittest.TestCase):
 
 
 class ConsoleWiringTests(unittest.TestCase):
+    """What the console shows in the panel, checked by behaviour, without GTK."""
+
     def setUp(self) -> None:
-        self.source = (ROOT / "xzprv" / "ui" / "app.py").read_text(encoding="utf-8")
+        self.panel = console.support_panel()
 
     def test_the_console_shows_the_panel_from_the_module(self) -> None:
-        self.assertIn("support.ADDRESS", self.source)
-        self.assertNotIn(VERIFIED_ADDRESS, self.source, "the console must not carry its own copy")
+        self.assertEqual(self.panel.address, VERIFIED_ADDRESS)
+        self.assertIn(support.WHAT_IT_IS, self.panel.note)
+        self.assertIn(support.WHAT_IT_IS_NOT, self.panel.note)
+        self.assertIn(support.CHECKED_ON, self.panel.status)
+        for source in support.SOURCES:
+            self.assertIn(source, self.panel.status)
+
+    def test_the_panel_reads_the_address_instead_of_carrying_a_copy(self) -> None:
+        # A copy of the address inside the console would not follow this.
+        with mock.patch.object(support, "ADDRESS", "4" + "A" * 94):
+            self.assertEqual(console.support_panel().address, "4" + "A" * 94)
 
     def test_the_console_offers_copy_and_a_saved_png(self) -> None:
-        self.assertIn('label="Copy address"', self.source)
-        self.assertIn('label="Save QR code as PNG"', self.source)
-        self.assertIn("support.write_qr_png(", self.source)
+        self.assertIn("Copy address", self.panel.buttons)
+        self.assertIn("Save QR code as PNG", self.panel.buttons)
+        self.assertIn("Address copied", console.copied_message())
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / "fund.png")
+            written = console.write_qr_png(path)
+            self.assertTrue(Path(path).exists())
+            message = console.qr_saved_message(path, written)
+            self.assertIn(path, message)
+            self.assertIn(f"{written} bytes", message)
 
     def test_the_address_field_cannot_be_edited(self) -> None:
-        self.assertIn("self.support_entry.set_editable(False)", self.source)
+        self.assertFalse(self.panel.address_editable)
 
 
 class ScaleTests(unittest.TestCase):
