@@ -108,6 +108,25 @@ the existing seam so the caller does not change.
 the signer is a person rather than a key, or that any signature scheme is chosen
 on Monero.
 
+**Done, 25 December 2026.** `xzprv/attestation.py` is the document and the
+verifier, `backup attest-keygen`, `backup attest` and `backup verify-attestation`
+are the way in, `docs/restore-attestation.md` is the write-up, and
+`scripts/restore_attestation_demo.py` records nine cases in
+`evidence/restore-attestation-demo.json` - two passes and seven failures, each at
+the check named for it. Two corrections to this stage as planned:
+
+- "the same tests over two schemes through the existing seam" cannot be done
+  honestly today. The second scheme is a research identifier this build does not
+  implement, and writing one to satisfy the test would pick a primitive the
+  research has not picked. The seam is shown by signing and verifying through
+  `xzprv.crypto.authorise`, and the tests hold the refusal of `ml-dsa-65`,
+  `sphincs+-sha2-128s` and an unknown name, each with the message
+  `xzprv.crypto` gives.
+- A chain on another network is refused rather than used: the anchoring check
+  fails with "nothing is compared across networks" instead of comparing a
+  testnet claim against a mainnet record. That was not in the plan and is the
+  obvious hole in it.
+
 ### Stage 4 - the key agreement is a slot, not a choice
 
 **Deliverable.** A second post-quantum KEM identifier behind the composite
