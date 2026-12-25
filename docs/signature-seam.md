@@ -40,7 +40,9 @@ anything in this repository.
 ## 3. The one call
 
 ```python
-result = signing.authorise(scheme, message, secret_key, public_key)
+from xzprv import crypto
+
+result = crypto.authorise(scheme, message, secret_key, public_key)
 result.scheme_id     # which scheme signed
 result.signature     # exactly scheme.signature_bytes long
 ```
@@ -59,9 +61,9 @@ and checks the result.
 
 ## 4. The refusal
 
-`signing.require_mainnet_scheme(scheme)` returns the scheme when Monero mainnet
-verifies it today, and otherwise raises `SchemeError` naming the scheme, the
-consequence and the source:
+`crypto.require(scheme_id, Asset.XMR)` returns the scheme when Monero mainnet
+verifies it today, and otherwise raises `SchemeUnavailable` naming the scheme,
+the consequence and the source:
 
 > ml-dsa-65 is not a scheme Monero mainnet verifies: mainnet authorises spends
 > with ed25519, and a transaction carrying another signature is rejected as
@@ -72,11 +74,11 @@ consequence and the source:
 
 1. Implement `sign` and `verify` over the scheme's own library, and declare
    `scheme_id`, `name` and `signature_bytes`.
-2. Pass it to `signing.authorise`. The caller does not change; nothing else in
+2. Pass it to `crypto.authorise`. The caller does not change; nothing else in
    the wallet needs to know which scheme it is.
-3. Keep `require_mainnet_scheme` in front of anything that would reach a network,
-   and change `MAINNET_SCHEME` only when a network actually verifies the new
-   scheme.
+3. Keep `crypto.require` in front of anything that would reach a network, and
+   change what `crypto.accepted_by` reports for an asset only when a network
+   actually verifies the new scheme.
 
 What has to happen outside this repository before step 3 can change:
 
