@@ -116,6 +116,36 @@ def restore_hiding_a_funded_address() -> dict:
     }
 
 
+# What each case must do for the demonstration to have demonstrated anything.
+# The agreeing restore passes; every other case must fail, at the check named for
+# it. A run that does not match this is a run that says nothing.
+EXPECTED_CASES: dict[str, tuple[int, tuple[str, ...]]] = {
+    "agreeing_restore": (0, ()),
+    "tampered_container": (1, ("container_authenticates",)),
+    "wrong_offset_restore": (
+        1,
+        ("addresses_recovered", "outputs_recovered", "restored_balances_match_claim"),
+    ),
+    "unlisted_balance": (1, ("no_unclaimed_balance",)),
+    "container_without_claim": (1, ("claim_present",)),
+}
+
+
+def surprises(cases: dict) -> list[str]:
+    """Every way this run did not do what the demonstration is supposed to show."""
+
+    problems: list[str] = []
+    for name, (expected_code, expected_failed) in EXPECTED_CASES.items():
+        case = cases.get(name) or {}
+        report = case.get("report") or {}
+        if case.get("exit_code") != expected_code:
+            problems.append(f"{name}: exited {case.get('exit_code')}, expected {expected_code}")
+        failed = tuple(report.get("failed_checks") or ())
+        if failed != expected_failed:
+            problems.append(f"{name}: failed checks {failed}, expected {list(expected_failed)}")
+    return problems
+
+
 def run_cli(*args: str) -> tuple[int, dict | None]:
     completed = subprocess.run(
         [sys.executable, "-m", "xzprv", *args],
@@ -211,8 +241,11 @@ def main(argv: list[str] | None = None) -> int:
         )
         cases["container_without_claim"] = {"exit_code": code, "report": payload}
 
+        problems = surprises(cases)
         evidence = {
             "what": "the sealed restore claim, checked against a restore and a recorded chain",
+            "verified": not problems,
+            "surprises": problems,
             "synthetic": True,
             "funds": "none: every address and receipt here is made up",
             "chain": "a record of what a node would answer, not a node: no network was contacted",
@@ -256,6 +289,12 @@ def main(argv: list[str] | None = None) -> int:
         if args.json_out:
             Path(args.json_out).write_text(text, encoding="utf-8")
         print(text)
+        if problems:
+            # The evidence is written either way, so a failed run leaves behind
+            # what actually happened; the exit code is what says it failed.
+            for problem in problems:
+                print(f"this run did not demonstrate what it says it does: {problem}", file=sys.stderr)
+            return 1
         return 0
 
 
