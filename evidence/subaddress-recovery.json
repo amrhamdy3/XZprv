@@ -5,17 +5,17 @@
     "offline": true,
     "peers": 0,
     "hard_fork_version": 16,
-    "daemon_version": "0.18.1.0-release"
+    "daemon_version": "0.18.5.5-release"
   },
   "created_subaddresses": [
     {
       "label": "invoice-1",
-      "address": "8BYs5N43sceMCCez8jdYQr9GMpgiSwVPqNYxbnBtsA4f3de5Qntq83hawAeuZdTyGugSA2NXHdKvASNS8hn6Lqiy4Lv6QP8",
+      "address": "89ej769LzUjenCBMAtpbkz61jyYTncgRgcWZLUU7mHR7e3DHEcwg32AT4R6Q2JRZsW78g4oUgjBLg6tSyujutrxDVDbxfjy",
       "index": 1
     },
     {
       "label": "invoice-2",
-      "address": "84YxEGXnA6jJRBkCPetdwZdA52MCJcxGdRFcbAzQyEbcexaFHbgBSfv8jsDQRVsDF3JnZ9v5rk5HxDZq24tH4EUj6vwWTw6",
+      "address": "8ACHzojX7YNULKr97zqoDjZCsbEbE6oLDWxE2SNUSuBn82397y9fK8k6tsADqmmMwE1ZVTvaJmnJM2qvDcZWaP12QrZspFx",
       "index": 2
     }
   ],
@@ -42,21 +42,21 @@
     }
   },
   "wallet_before_restore": {
-    "primary": "46UswMSy3tEHKo4jGpwQJKPQbyJBYFcjnSQhGa3SRtDegZaydUkMRYEWgeBWCg7eq4ZyNN9casaVMVFLqvyyfaMu3CAJrcu",
+    "primary": "47x63p2SHFyhNtgY3o5cqWTWkttocMQ9z9rFBtohAPBx1RGABQSrWDibzYR8RXkgEPVmibj1bWM2g1apsoKYiFFSSvoxd6D",
     "addresses": {
-      "0": "46UswMSy3tEHKo4jGpwQJKPQbyJBYFcjnSQhGa3SRtDegZaydUkMRYEWgeBWCg7eq4ZyNN9casaVMVFLqvyyfaMu3CAJrcu",
-      "1": "8BYs5N43sceMCCez8jdYQr9GMpgiSwVPqNYxbnBtsA4f3de5Qntq83hawAeuZdTyGugSA2NXHdKvASNS8hn6Lqiy4Lv6QP8",
-      "2": "84YxEGXnA6jJRBkCPetdwZdA52MCJcxGdRFcbAzQyEbcexaFHbgBSfv8jsDQRVsDF3JnZ9v5rk5HxDZq24tH4EUj6vwWTw6"
+      "0": "47x63p2SHFyhNtgY3o5cqWTWkttocMQ9z9rFBtohAPBx1RGABQSrWDibzYR8RXkgEPVmibj1bWM2g1apsoKYiFFSSvoxd6D",
+      "1": "89ej769LzUjenCBMAtpbkz61jyYTncgRgcWZLUU7mHR7e3DHEcwg32AT4R6Q2JRZsW78g4oUgjBLg6tSyujutrxDVDbxfjy",
+      "2": "8ACHzojX7YNULKr97zqoDjZCsbEbE6oLDWxE2SNUSuBn82397y9fK8k6tsADqmmMwE1ZVTvaJmnJM2qvDcZWaP12QrZspFx"
     },
     "balances": {
-      "0": 2955030258873685,
+      "0": 2955030246873685,
       "1": 10000000000000
     },
     "unlocked_by_index": {
       "0": 879521226246241,
       "1": 10000000000000
     },
-    "total": 2965030258873685,
+    "total": 2965030246873685,
     "unlocked": 889521226246241
   },
   "incoming_before_restore": {
@@ -64,9 +64,9 @@
     "1": 2
   },
   "spend": {
-    "txid": "6e2e725ce53d4845deec2c57583b25590a5439cf59c659ed524c483e0df99cf3",
+    "txid": "46f6ba314e98de89e7facb4190e54956d1ba6b1ee97bf8bd5a8f3d9a3cd120ee",
     "height": 111,
-    "fee_piconero": 2605200000,
+    "fee_piconero": 2599200000,
     "inputs": 2,
     "outputs": 2,
     "amounts_visible_on_chain": false,
@@ -75,34 +75,34 @@
   },
   "emission": {
     "blocks": 84,
-    "total_piconero": 2955030258873685
+    "total_piconero": 2955030246873685
   },
   "payment": {
-    "txid": "6e2e725ce53d4845deec2c57583b25590a5439cf59c659ed524c483e0df99cf3",
+    "txid": "46f6ba314e98de89e7facb4190e54956d1ba6b1ee97bf8bd5a8f3d9a3cd120ee",
     "height": 111,
     "amount_piconero": 5000000000000,
-    "fee_piconero": 2605200000
+    "fee_piconero": 2599200000
   },
   "labels_before_restore": [
     "invoice-1",
     "invoice-2"
   ],
-  "restored_primary_address": "46UswMSy3tEHKo4jGpwQJKPQbyJBYFcjnSQhGa3SRtDegZaydUkMRYEWgeBWCg7eq4ZyNN9casaVMVFLqvyyfaMu3CAJrcu",
+  "restored_primary_address": "47x63p2SHFyhNtgY3o5cqWTWkttocMQ9z9rFBtohAPBx1RGABQSrWDibzYR8RXkgEPVmibj1bWM2g1apsoKYiFFSSvoxd6D",
   "wallet_after_restore": {
-    "primary": "46UswMSy3tEHKo4jGpwQJKPQbyJBYFcjnSQhGa3SRtDegZaydUkMRYEWgeBWCg7eq4ZyNN9casaVMVFLqvyyfaMu3CAJrcu",
+    "primary": "47x63p2SHFyhNtgY3o5cqWTWkttocMQ9z9rFBtohAPBx1RGABQSrWDibzYR8RXkgEPVmibj1bWM2g1apsoKYiFFSSvoxd6D",
     "addresses": {
-      "0": "46UswMSy3tEHKo4jGpwQJKPQbyJBYFcjnSQhGa3SRtDegZaydUkMRYEWgeBWCg7eq4ZyNN9casaVMVFLqvyyfaMu3CAJrcu",
-      "1": "8BYs5N43sceMCCez8jdYQr9GMpgiSwVPqNYxbnBtsA4f3de5Qntq83hawAeuZdTyGugSA2NXHdKvASNS8hn6Lqiy4Lv6QP8"
+      "0": "47x63p2SHFyhNtgY3o5cqWTWkttocMQ9z9rFBtohAPBx1RGABQSrWDibzYR8RXkgEPVmibj1bWM2g1apsoKYiFFSSvoxd6D",
+      "1": "89ej769LzUjenCBMAtpbkz61jyYTncgRgcWZLUU7mHR7e3DHEcwg32AT4R6Q2JRZsW78g4oUgjBLg6tSyujutrxDVDbxfjy"
     },
     "balances": {
-      "0": 2955030258873685,
+      "0": 2955030246873685,
       "1": 10000000000000
     },
     "unlocked_by_index": {
       "0": 879521226246241,
       "1": 10000000000000
     },
-    "total": 2965030258873685,
+    "total": 2965030246873685,
     "unlocked": 889521226246241
   },
   "incoming_after_restore": {
@@ -129,7 +129,7 @@
       2
     ],
     "addresses": [
-      "84YxEGXnA6jJRBkCPetdwZdA52MCJcxGdRFcbAzQyEbcexaFHbgBSfv8jsDQRVsDF3JnZ9v5rk5HxDZq24tH4EUj6vwWTw6"
+      "8ACHzojX7YNULKr97zqoDjZCsbEbE6oLDWxE2SNUSuBn82397y9fK8k6tsADqmmMwE1ZVTvaJmnJM2qvDcZWaP12QrZspFx"
     ]
   },
   "checks": {
@@ -185,7 +185,7 @@
       {
         "name": "primary_address_recovered",
         "ok": true,
-        "detail": "got '46UswMSy3tEHKo4jGpwQJKPQbyJBYFcjnSQhGa3SRtDegZaydUkMRYEWgeBWCg7eq4ZyNN9casaVMVFLqvyyfaMu3CAJrcu', expected '46UswMSy3tEHKo4jGpwQJKPQbyJBYFcjnSQhGa3SRtDegZaydUkMRYEWgeBWCg7eq4ZyNN9casaVMVFLqvyyfaMu3CAJrcu'"
+        "detail": "got '47x63p2SHFyhNtgY3o5cqWTWkttocMQ9z9rFBtohAPBx1RGABQSrWDibzYR8RXkgEPVmibj1bWM2g1apsoKYiFFSSvoxd6D', expected '47x63p2SHFyhNtgY3o5cqWTWkttocMQ9z9rFBtohAPBx1RGABQSrWDibzYR8RXkgEPVmibj1bWM2g1apsoKYiFFSSvoxd6D'"
       },
       {
         "name": "address_set_matches",
@@ -210,12 +210,12 @@
       {
         "name": "balance_total_matches",
         "ok": true,
-        "detail": "got 2965030258873685, expected 2965030258873685 piconero"
+        "detail": "got 2965030246873685, expected 2965030246873685 piconero"
       },
       {
         "name": "balance_split_matches",
         "ok": true,
-        "detail": "got spendable=889521226246241 pending=2075509032627444, expected spendable=889521226246241 pending=2075509032627444"
+        "detail": "got spendable=889521226246241 pending=2075509020627444, expected spendable=889521226246241 pending=2075509020627444"
       },
       {
         "name": "balance_split_adds_up",
@@ -277,12 +277,12 @@
   ],
   "workdir": "deleted",
   "timings_seconds": {
-    "start": 3.41,
-    "mine": 10.16,
-    "spend_to_subaddress": 2.33,
-    "restore": 0.97,
-    "acceptance": 2.57,
-    "teardown": 6.22
+    "start": 5.92,
+    "mine": 15.55,
+    "spend_to_subaddress": 6.57,
+    "restore": 2.47,
+    "acceptance": 9.02,
+    "teardown": 6.32
   },
-  "total_seconds": 25.8
+  "total_seconds": 45.9
 }
