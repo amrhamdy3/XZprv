@@ -1,0 +1,470 @@
+{
+  "what": "the sealed restore claim, checked against a restore and a recorded chain",
+  "synthetic": true,
+  "funds": "none: every address and receipt here is made up",
+  "chain": "a record of what a node would answer, not a node: no network was contacted",
+  "node_contacted": false,
+  "monero_binaries_used": false,
+  "steps": {
+    "keygen": 0,
+    "seal": 0,
+    "open": 0
+  },
+  "container": {
+    "format": "xzprv-sealed-v1",
+    "format_version": 1,
+    "container_bytes": 3191,
+    "plaintext_bytes": 779
+  },
+  "open": {
+    "exit_code": 0,
+    "recovered_bytes": 74,
+    "claim": {
+      "anchor_height": 75,
+      "anchor_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "network": "stagenet",
+      "addresses": 2,
+      "receipts": 2,
+      "claim_file": "claim.out.json"
+    },
+    "recovered_matches_the_sealed_file": true
+  },
+  "cases": {
+    "agreeing_restore": {
+      "exit_code": 0,
+      "report": {
+        "status": "pass",
+        "checks": [
+          {
+            "name": "container_authenticates",
+            "ok": true,
+            "detail": "the container opened under this key and every byte authenticated",
+            "meaning": "the container opens under this key and nothing in it was altered; a claim is only worth checking when the bytes around it are the bytes that were sealed"
+          },
+          {
+            "name": "claim_present",
+            "ok": true,
+            "detail": "the claim names 2 address(es) and 2 receipt(s)",
+            "meaning": "the container carries a restore claim; a container that carries none is reported as such rather than treated as a claim that happens to be empty"
+          },
+          {
+            "name": "claim_well_formed",
+            "ok": true,
+            "detail": "schema xzprv-restore-claim-v1, anchored at height 75, written by xzprv 0.4.3 (synthetic demo)",
+            "meaning": "the claim parses as a version 1 claim: known network, whole-number amounts, no address or output listed twice, and no receipt newer than the block it is anchored to"
+          },
+          {
+            "name": "network_agrees",
+            "ok": true,
+            "detail": "claim stagenet, chain stagenet, restored wallet stagenet",
+            "meaning": "the claim, the chain and the restored wallet all name the same network, so nothing is compared across chains"
+          },
+          {
+            "name": "anchor_block_is_on_chain",
+            "ok": true,
+            "detail": "the chain shows a block at height 75",
+            "meaning": "the chain shows a block at the height the claim is anchored to; a claim about a height this chain does not have is not a claim about this chain"
+          },
+          {
+            "name": "anchor_hash_matches",
+            "ok": true,
+            "detail": "chain hash aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, claim hash aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "meaning": "the hash the chain reports at that height is the hash the claim names, so the claim is about a block that exists here and not about a height someone picked"
+          },
+          {
+            "name": "addresses_recovered",
+            "ok": true,
+            "detail": "every claimed address came back at the index the claim gives it",
+            "meaning": "the restored wallet derives every address the claim lists, at the index the claim gives it"
+          },
+          {
+            "name": "outputs_recovered",
+            "ok": true,
+            "detail": "all 2 claimed receipt(s) came back with the same height and amount",
+            "meaning": "the restored wallet reports every receipt the claim lists, with the same transaction, index, height and amount"
+          },
+          {
+            "name": "receipts_are_anchored",
+            "ok": true,
+            "detail": "every claimed receipt's transaction is in the block the chain shows at its height",
+            "meaning": "each claimed receipt's transaction is in the block the chain shows at the height the claim gives it, so the receipt is a chain fact and not only a wallet's memory"
+          },
+          {
+            "name": "restored_balances_match_claim",
+            "ok": true,
+            "detail": "the restored balance behind all 2 claimed address(es) is the claimed sum",
+            "meaning": "the restored wallet's balance behind each claimed address is the sum the claim lists for it"
+          },
+          {
+            "name": "no_unclaimed_balance",
+            "ok": true,
+            "detail": "the restored wallet holds nothing outside the claim",
+            "meaning": "the restored wallet reports no balance outside the claim, so a claim that leaves a funded address out is a failed check rather than a smaller claim"
+          },
+          {
+            "name": "scan_reaches_anchor",
+            "ok": true,
+            "detail": "restored wallet scanned to 75, claim anchored at 75",
+            "meaning": "the restored wallet scanned at least to the anchor height, so a balance it reports is a balance at or after the block the claim describes"
+          }
+        ],
+        "failed_checks": [],
+        "claim": {
+          "schema": "xzprv-restore-claim-v1",
+          "network": "stagenet",
+          "software": "xzprv 0.4.3 (synthetic demo)",
+          "anchor": {
+            "height": 75,
+            "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "sealed_at": "2026-12-24T21:00:00Z",
+          "total_piconero": 800,
+          "addresses": [
+            {
+              "index": 0,
+              "address": "SYNTH-PRIMARY-0001",
+              "outputs": [
+                {
+                  "txid": "1111111111111111111111111111111111111111111111111111111111111111",
+                  "index": 0,
+                  "height": 60,
+                  "amount_piconero": 500,
+                  "amount_source": "visible-on-chain"
+                }
+              ]
+            },
+            {
+              "index": 1,
+              "address": "SYNTH-SUBADDRESS-0001-1",
+              "outputs": [
+                {
+                  "txid": "2222222222222222222222222222222222222222222222222222222222222222",
+                  "index": 0,
+                  "height": 70,
+                  "amount_piconero": 300,
+                  "amount_source": "wallet-decryption"
+                }
+              ]
+            }
+          ]
+        },
+        "notes": [
+          "2 receipt(s) claimed: 1 carry an amount the chain shows, 1 carry an amount the wallet decrypted. The chain check anchors the transaction and the block; it does not confirm a decrypted amount, and this report does not call one a chain fact."
+        ]
+      }
+    },
+    "tampered_container": {
+      "exit_code": 1,
+      "report": {
+        "status": "fail",
+        "checks": [
+          {
+            "name": "container_authenticates",
+            "ok": false,
+            "detail": "the container did not open: the container did not authenticate: it was altered, or it was sealed to another key",
+            "meaning": "the container opens under this key and nothing in it was altered; a claim is only worth checking when the bytes around it are the bytes that were sealed"
+          }
+        ],
+        "failed_checks": [
+          "container_authenticates"
+        ],
+        "claim": null,
+        "notes": [
+          "nothing was checked, because the bytes are not the bytes that were sealed"
+        ]
+      }
+    },
+    "wrong_offset_restore": {
+      "exit_code": 1,
+      "report": {
+        "status": "fail",
+        "checks": [
+          {
+            "name": "container_authenticates",
+            "ok": true,
+            "detail": "the container opened under this key and every byte authenticated",
+            "meaning": "the container opens under this key and nothing in it was altered; a claim is only worth checking when the bytes around it are the bytes that were sealed"
+          },
+          {
+            "name": "claim_present",
+            "ok": true,
+            "detail": "the claim names 2 address(es) and 2 receipt(s)",
+            "meaning": "the container carries a restore claim; a container that carries none is reported as such rather than treated as a claim that happens to be empty"
+          },
+          {
+            "name": "claim_well_formed",
+            "ok": true,
+            "detail": "schema xzprv-restore-claim-v1, anchored at height 75, written by xzprv 0.4.3 (synthetic demo)",
+            "meaning": "the claim parses as a version 1 claim: known network, whole-number amounts, no address or output listed twice, and no receipt newer than the block it is anchored to"
+          },
+          {
+            "name": "network_agrees",
+            "ok": true,
+            "detail": "claim stagenet, chain stagenet, restored wallet stagenet",
+            "meaning": "the claim, the chain and the restored wallet all name the same network, so nothing is compared across chains"
+          },
+          {
+            "name": "anchor_block_is_on_chain",
+            "ok": true,
+            "detail": "the chain shows a block at height 75",
+            "meaning": "the chain shows a block at the height the claim is anchored to; a claim about a height this chain does not have is not a claim about this chain"
+          },
+          {
+            "name": "anchor_hash_matches",
+            "ok": true,
+            "detail": "chain hash aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, claim hash aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "meaning": "the hash the chain reports at that height is the hash the claim names, so the claim is about a block that exists here and not about a height someone picked"
+          },
+          {
+            "name": "addresses_recovered",
+            "ok": false,
+            "detail": "missing ['SYNTH-PRIMARY-0001', 'SYNTH-SUBADDRESS-0001-1']",
+            "meaning": "the restored wallet derives every address the claim lists, at the index the claim gives it"
+          },
+          {
+            "name": "outputs_recovered",
+            "ok": false,
+            "detail": "absent ['1111111111111111111111111111111111111111111111111111111111111111:0', '2222222222222222222222222222222222222222222222222222222222222222:0']; differing none",
+            "meaning": "the restored wallet reports every receipt the claim lists, with the same transaction, index, height and amount"
+          },
+          {
+            "name": "receipts_are_anchored",
+            "ok": true,
+            "detail": "every claimed receipt's transaction is in the block the chain shows at its height",
+            "meaning": "each claimed receipt's transaction is in the block the chain shows at the height the claim gives it, so the receipt is a chain fact and not only a wallet's memory"
+          },
+          {
+            "name": "restored_balances_match_claim",
+            "ok": false,
+            "detail": "compared 0 of 2 claimed address(es)",
+            "meaning": "the restored wallet's balance behind each claimed address is the sum the claim lists for it"
+          },
+          {
+            "name": "no_unclaimed_balance",
+            "ok": true,
+            "detail": "the restored wallet holds nothing outside the claim",
+            "meaning": "the restored wallet reports no balance outside the claim, so a claim that leaves a funded address out is a failed check rather than a smaller claim"
+          },
+          {
+            "name": "scan_reaches_anchor",
+            "ok": true,
+            "detail": "restored wallet scanned to 75, claim anchored at 75",
+            "meaning": "the restored wallet scanned at least to the anchor height, so a balance it reports is a balance at or after the block the claim describes"
+          }
+        ],
+        "failed_checks": [
+          "addresses_recovered",
+          "outputs_recovered",
+          "restored_balances_match_claim"
+        ],
+        "claim": {
+          "schema": "xzprv-restore-claim-v1",
+          "network": "stagenet",
+          "software": "xzprv 0.4.3 (synthetic demo)",
+          "anchor": {
+            "height": 75,
+            "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "sealed_at": "2026-12-24T21:00:00Z",
+          "total_piconero": 800,
+          "addresses": [
+            {
+              "index": 0,
+              "address": "SYNTH-PRIMARY-0001",
+              "outputs": [
+                {
+                  "txid": "1111111111111111111111111111111111111111111111111111111111111111",
+                  "index": 0,
+                  "height": 60,
+                  "amount_piconero": 500,
+                  "amount_source": "visible-on-chain"
+                }
+              ]
+            },
+            {
+              "index": 1,
+              "address": "SYNTH-SUBADDRESS-0001-1",
+              "outputs": [
+                {
+                  "txid": "2222222222222222222222222222222222222222222222222222222222222222",
+                  "index": 0,
+                  "height": 70,
+                  "amount_piconero": 300,
+                  "amount_source": "wallet-decryption"
+                }
+              ]
+            }
+          ]
+        },
+        "notes": [
+          "2 receipt(s) claimed: 1 carry an amount the chain shows, 1 carry an amount the wallet decrypted. The chain check anchors the transaction and the block; it does not confirm a decrypted amount, and this report does not call one a chain fact."
+        ]
+      }
+    },
+    "unlisted_balance": {
+      "exit_code": 1,
+      "report": {
+        "status": "fail",
+        "checks": [
+          {
+            "name": "container_authenticates",
+            "ok": true,
+            "detail": "the container opened under this key and every byte authenticated",
+            "meaning": "the container opens under this key and nothing in it was altered; a claim is only worth checking when the bytes around it are the bytes that were sealed"
+          },
+          {
+            "name": "claim_present",
+            "ok": true,
+            "detail": "the claim names 2 address(es) and 2 receipt(s)",
+            "meaning": "the container carries a restore claim; a container that carries none is reported as such rather than treated as a claim that happens to be empty"
+          },
+          {
+            "name": "claim_well_formed",
+            "ok": true,
+            "detail": "schema xzprv-restore-claim-v1, anchored at height 75, written by xzprv 0.4.3 (synthetic demo)",
+            "meaning": "the claim parses as a version 1 claim: known network, whole-number amounts, no address or output listed twice, and no receipt newer than the block it is anchored to"
+          },
+          {
+            "name": "network_agrees",
+            "ok": true,
+            "detail": "claim stagenet, chain stagenet, restored wallet stagenet",
+            "meaning": "the claim, the chain and the restored wallet all name the same network, so nothing is compared across chains"
+          },
+          {
+            "name": "anchor_block_is_on_chain",
+            "ok": true,
+            "detail": "the chain shows a block at height 75",
+            "meaning": "the chain shows a block at the height the claim is anchored to; a claim about a height this chain does not have is not a claim about this chain"
+          },
+          {
+            "name": "anchor_hash_matches",
+            "ok": true,
+            "detail": "chain hash aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, claim hash aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "meaning": "the hash the chain reports at that height is the hash the claim names, so the claim is about a block that exists here and not about a height someone picked"
+          },
+          {
+            "name": "addresses_recovered",
+            "ok": true,
+            "detail": "every claimed address came back at the index the claim gives it",
+            "meaning": "the restored wallet derives every address the claim lists, at the index the claim gives it"
+          },
+          {
+            "name": "outputs_recovered",
+            "ok": true,
+            "detail": "all 2 claimed receipt(s) came back with the same height and amount",
+            "meaning": "the restored wallet reports every receipt the claim lists, with the same transaction, index, height and amount"
+          },
+          {
+            "name": "receipts_are_anchored",
+            "ok": true,
+            "detail": "every claimed receipt's transaction is in the block the chain shows at its height",
+            "meaning": "each claimed receipt's transaction is in the block the chain shows at the height the claim gives it, so the receipt is a chain fact and not only a wallet's memory"
+          },
+          {
+            "name": "restored_balances_match_claim",
+            "ok": true,
+            "detail": "the restored balance behind all 2 claimed address(es) is the claimed sum",
+            "meaning": "the restored wallet's balance behind each claimed address is the sum the claim lists for it"
+          },
+          {
+            "name": "no_unclaimed_balance",
+            "ok": false,
+            "detail": "the restored wallet reports balance the claim does not list: SYNTH-UNLISTED-0002 holds 7000",
+            "meaning": "the restored wallet reports no balance outside the claim, so a claim that leaves a funded address out is a failed check rather than a smaller claim"
+          },
+          {
+            "name": "scan_reaches_anchor",
+            "ok": true,
+            "detail": "restored wallet scanned to 75, claim anchored at 75",
+            "meaning": "the restored wallet scanned at least to the anchor height, so a balance it reports is a balance at or after the block the claim describes"
+          }
+        ],
+        "failed_checks": [
+          "no_unclaimed_balance"
+        ],
+        "claim": {
+          "schema": "xzprv-restore-claim-v1",
+          "network": "stagenet",
+          "software": "xzprv 0.4.3 (synthetic demo)",
+          "anchor": {
+            "height": 75,
+            "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "sealed_at": "2026-12-24T21:00:00Z",
+          "total_piconero": 800,
+          "addresses": [
+            {
+              "index": 0,
+              "address": "SYNTH-PRIMARY-0001",
+              "outputs": [
+                {
+                  "txid": "1111111111111111111111111111111111111111111111111111111111111111",
+                  "index": 0,
+                  "height": 60,
+                  "amount_piconero": 500,
+                  "amount_source": "visible-on-chain"
+                }
+              ]
+            },
+            {
+              "index": 1,
+              "address": "SYNTH-SUBADDRESS-0001-1",
+              "outputs": [
+                {
+                  "txid": "2222222222222222222222222222222222222222222222222222222222222222",
+                  "index": 0,
+                  "height": 70,
+                  "amount_piconero": 300,
+                  "amount_source": "wallet-decryption"
+                }
+              ]
+            }
+          ]
+        },
+        "notes": [
+          "2 receipt(s) claimed: 1 carry an amount the chain shows, 1 carry an amount the wallet decrypted. The chain check anchors the transaction and the block; it does not confirm a decrypted amount, and this report does not call one a chain fact."
+        ]
+      }
+    },
+    "container_without_claim": {
+      "exit_code": 1,
+      "report": {
+        "status": "fail",
+        "checks": [
+          {
+            "name": "container_authenticates",
+            "ok": true,
+            "detail": "the container opened under this key and every byte authenticated",
+            "meaning": "the container opens under this key and nothing in it was altered; a claim is only worth checking when the bytes around it are the bytes that were sealed"
+          },
+          {
+            "name": "claim_present",
+            "ok": false,
+            "detail": "this container carries no restore claim, so there is nothing to check against",
+            "meaning": "the container carries a restore claim; a container that carries none is reported as such rather than treated as a claim that happens to be empty"
+          }
+        ],
+        "failed_checks": [
+          "claim_present"
+        ],
+        "claim": null,
+        "notes": [
+          "the payload is 74 bytes and begins with no claim"
+        ]
+      }
+    }
+  },
+  "claims": {
+    "what_it_proves": [
+      "the container opens only under its key, and the claim inside it is the claim that was sealed",
+      "the restored wallet derives the claimed addresses and reports the claimed receipts",
+      "each claimed receipt's transaction sits in the block the chain shows at the claimed height"
+    ],
+    "what_it_does_not_prove": [
+      "when the container was sealed: the anchor proves which block the claim is about, not when it was written",
+      "an amount on a mature chain: amounts there are the wallet's decryption, and the report says so",
+      "that the wallet held nothing else, beyond the check that the restore reports no balance outside the claim",
+      "anything about a live node: the chain here is a record"
+    ]
+  }
+}

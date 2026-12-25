@@ -1,0 +1,196 @@
+# The quantum phase: plan, stages, and what each one refuses to claim
+
+A plan for the post-quantum track of this project, written 24 Dec 2026. It says
+what "quantum-ready" can mean for a wallet that cannot make a chain post-quantum,
+what each stage delivers, what each stage does not claim, and how the work is
+arranged so a change of cryptographic direction costs the smallest part of it.
+
+It has no dates. Monero's own research has none either, and a plan that invents
+them would be the first thing to go stale.
+
+## 0. The fact the whole plan is built on
+
+Monero mainnet verifies Ed25519 and rejects a post-quantum signature. No wallet
+can sign a post-quantum transaction today, and no wallet work changes that. So
+"quantum-ready" here cannot mean "resists a quantum computer". It means:
+
+> the parts of a wallet that do not need a consensus change are ready, tested and
+> honest, and the parts that do need one are named, with the seam that takes them
+> in built and proven.
+
+Everything below follows from that sentence. Three things are in that first
+group and only three: a backup sealed to a key that is not broken by Shor, a
+restore that can be checked against the chain instead of against itself, and a
+signature seam that refuses what mainnet does not verify.
+
+## 1. What exists today, and what it is worth
+
+| asset | state | what it is worth |
+| --- | --- | --- |
+| hybrid primitives (`xzprv-pq`) | X25519 with ML-KEM-768, Ed25519 with ML-DSA-65, spec, conformance vectors, mutation evidence, benchmarks | the measurements and the failure behaviour are reusable; the primitives are the most disposable thing in the project |
+| sealed container v1 | shipped in this repository at v0.3.1 and later, `docs/backup-format.md`; the hybrid layer was hardened after v0.4.3 (an oversized file is refused before it is read, and a key file's stored public half is checked against the one inside the secret key) | real: a copy of a backup taken today does not open later against a machine that breaks X25519 alone |
+| signature seam | shipped, `docs/signature-seam.md` | real: the refusal for a scheme mainnet does not verify is code, not a sentence |
+| restore harness | proven on throwaway local chains, `docs/restore-matrix.md` | the actual differentiator: a restore is checked against chain facts, not against the wallet's report |
+| restore claim (this phase's first milestone) | `docs/restore-claim.md`, twelve named checks, synthetic evidence | the link between the backup and the harness: a sealed backup that says what the wallet held, and a restore that is checked against it |
+
+The honest competitive note, recorded on 18 Dec 2026: a sealed container is not a
+differentiator, because Skylight Wallet 2.2.0 already advertises quantum-resistant
+backups on FHSE. What is not commoditised is the restore check - a restored wallet
+proving what it held and when, against the chain. That is why the milestones are
+ordered the way they are, and why the primitives are not the centre of the plan.
+
+## 2. The stages
+
+### Stage 1 - a bound restore (this milestone)
+
+**Deliverable.** A container carries an authenticated claim of what the wallet
+held: its addresses, the receipts it knew about, the anchor height and that
+block's hash. A check compares the claim, a restored wallet and a chain, and fails
+at the check named for the thing that disagrees. Twelve checks, each with a
+sentence saying what it proves.
+
+**Showable.** `python3 -m xzprv backup restore-check` over a container, a restore
+report and a chain record. `evidence/restore-claim-demo.json` records a pass and
+four failures, each at its own check.
+
+**Testable.** 54 tests: the claim's refusals, and one negative control per check -
+a tampered container, another key, a wrong-offset restore, an address at the wrong
+index, a receipt at another amount, a receipt that is not in the block at its
+height, a chain that shows another hash, a restore scanned short of the anchor, a
+claim that omits a funded address, a network mismatch.
+
+**Does not claim.** A live node (the chain is a record), mainnet, an amount on a
+mature chain, the sealing time, completeness of the wallet's history, or anything
+post-quantum.
+
+### Stage 2 - the same checks against a node
+
+**Deliverable.** One adapter from `ChainFacts` to a daemon: a block's hash by
+height and the transactions in it. The twelve checks run unchanged on a local
+chain this build mined, so the claim is checked against a node instead of a
+record.
+
+**Showable.** A run on a throwaway local chain, with the claim sealed before the
+run, and the negative controls repeated against it.
+
+**Testable.** The adapter's refusal paths - a daemon on another network, a height
+it does not have, a block whose hash does not match - and the same negative
+controls, now against real bytes.
+
+**Does not claim.** Mainnet, a public testnet, a third-party verifier, or that a
+receipt's amount is a chain fact on a chain where amounts are hidden.
+
+### Stage 3 - a proof someone else can check
+
+**Deliverable.** A detached restore attestation: the claim's digest, the anchor,
+and a signature over both, published without the container. Someone holding the
+public key can check what the wallet held at a block, without the secret key and
+without the wallet file.
+
+**Showable.** Two files: a private container and a public attestation; a verifier
+that accepts the attestation against a chain and refuses a changed anchor.
+
+**Testable.** A signature over the claim digest, refusal on a changed digest or
+anchor, refusal under another key, and the same tests run over two schemes through
+the existing seam so the caller does not change.
+
+**Does not claim.** That the attestation proves the wallet's whole history, that
+the signer is a person rather than a key, or that any signature scheme is chosen
+on Monero.
+
+### Stage 4 - the key agreement is a slot, not a choice
+
+**Deliverable.** A second post-quantum KEM identifier behind the composite
+encoding, so the hybrid half of the container is a slot: an isogeny-based
+construction of the MIKE shape, or an NTRU-family KEM, plugs in as a new
+algorithm identifier and a new format version, with containers written today still
+opening.
+
+**Showable.** Two containers, one per KEM identifier, opening under the same
+reader, and a claim and a check that are byte-identical across them.
+
+**Testable.** One conformance vector per identifier, the refusal of an unknown
+identifier, and the unchanged claim and verifier tests as the proof that nothing
+above the container moved.
+
+**Does not claim.** That either scheme is safe, reviewed, or chosen. It claims
+only that changing the choice is a small change.
+
+### Stage 5 - knowing which protocol a receipt belongs to
+
+**Deliverable.** A claim field naming the protocol generation a receipt belongs to
+(classical RingCT, FCMP++/Carrot, Jamtis), and a check that refuses to compare
+across generations. When Jamtis-383 or a post-quantum protocol lands, the claim
+says which world a receipt came from, and a restore is checked inside that world.
+
+**Does not claim.** Migration, a turnstile, or support for a protocol that does
+not exist.
+
+## 3. The direction risk, and what it costs us
+
+There is no binding decision on Monero's post-quantum primitives, and the live
+direction has moved since the track started. Read on 24 Dec 2026:
+
+- research-lab **#167** (tevador, 5 Dec 2026) sketches a fully post-quantum
+  protocol: FRI zk-STARKs, SPHINCS+ spend signatures proven inside the proof,
+  and **X448 with MIKE** - an isogeny-based key exchange - for amounts and payment
+  IDs. Its list of pros says "No lattices".
+- research-lab **#171** (6 Dec 2026) argues the other way: against isogenies for
+  the long term, for NTRU, and against Kyber specifically on patent grounds.
+- research-lab **#172** (8 Dec 2026) proposes **Raccoon** rather than ML-DSA for
+  spend authorisation, for its abort-free signer and multisig behaviour.
+- The MRL discussion on #167 records tevador's answer to "I do not trust
+  isogenies": "FWIW, I do not trust lattices." Neither side has won.
+- The research moved on to a classical hedge: tevador's **Jamtis-383** spec
+  (first version 15 Dec 2026, described as "basically completed" on 18 Dec and
+  revised again on 22 Dec) sits on new 383-bit curves, described as a hedge
+  against a faster classical attack, not against a quantum computer. It commits
+  to a future post-quantum migration and does not carry a post-quantum key
+  exchange. `docs/pq-roadmap.md` is this repository's record of the research,
+  with the sources and the contested choices; this plan does not restate it.
+
+Two conclusions, and they shape the plan:
+
+1. **ML-KEM-768 is the least durable choice in the project**, and ML-DSA-65 more
+   so: #172 proposes a different signature family outright, and the patent
+   objection in #171 is aimed at Kyber by name. The plan therefore never lets a
+   claim, a check or a format depend on either.
+2. **The wallet-side work does not depend on which primitive wins.** A claim names
+   a network, a height, a hash, addresses and receipts. A verifier compares three
+   things. Neither contains a KEM or a signature. Whichever way Monero goes -
+   MIKE, NTRU, Raccoon, SPHINCS+, Jamtis-383 - Stages 1, 2, 3 and 5 are unchanged,
+   and Stage 4 is the only one that touches a primitive, behind an identifier.
+
+What a change of direction would cost today: the ML-KEM-768 and ML-DSA-65 code,
+their vectors and their benchmarks in `xzprv-pq`. That is deliberate. It is the
+cheapest part to lose, it is already labelled a placeholder in that repository's
+own README and spec, and nothing in this repository imports it.
+
+## 4. What this phase will not claim, in any stage
+
+- No claim of post-quantum transactions. Mainnet rejects them.
+- No claim of audit or production readiness. No audit exists.
+- No claim that a backup protects chain data that is already recorded. That
+  exposure is retroactive and no wallet work reaches it.
+- No claim that a primitive is the direction Monero will take, and no document
+  that reads as if the direction were chosen.
+- Nothing published that overstates what the code does. The standard is the
+  README of `xzprv-pq`: what is measured, what is not, and what the tests cover.
+
+## 5. If time is short, what to cut
+
+In order, first to last:
+
+1. **Stage 5.** It becomes useful only when a new protocol generation exists.
+2. **Stage 4.** Valuable as insurance, but it buys nothing a person can see until
+   a direction is chosen, and its cost is a second set of vectors and a format
+   version.
+3. **Stage 3.** A detached attestation is the most persuasive artifact of the
+   three, but Stages 1 and 2 already give the owner the check; the attestation
+   gives it to someone else. It is also where the signature scheme enters, which
+   is the most contested primitive of all.
+
+What must not be cut: **Stages 1 and 2**. A claim and a check that run against a
+record prove the design; a check that runs against a node proves the product. If
+only one thing is finished this phase, it is the check against a node, because
+that is the sentence no other wallet can write.

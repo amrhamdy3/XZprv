@@ -1,0 +1,159 @@
+# The restore claim: a sealed backup that says what the wallet held
+
+A sealed container protects a backup from being read. It says nothing about what
+is inside it. This document is the other half: a container can carry an
+authenticated statement of what the wallet held when it was sealed, and a restore
+can be checked against that statement and against a chain, instead of against the
+restored wallet's own report.
+
+Status: experimental, synthetic, not audited. The checks run against a **recorded
+chain** - a written-down set of a node's answers - and no node or Monero binary is
+contacted by anything described here. Nothing here signs, spends, or talks to a
+network. `docs/quantum-readiness.md` still governs what the project claims.
+
+## 1. Why this exists
+
+Two facts together:
+
+- A hybrid-sealed backup is no longer a differentiator. Skylight Wallet 2.2.0
+  advertises quantum-resistant backups built on FHSE. "Our backup is
+  post-quantum" is a sentence another wallet already says.
+- The restore harness in this repository already proves the thing that is harder
+  to copy: a restored wallet is compared against values read from the chain, not
+  against itself (`docs/restore-matrix.md`, `docs/status.md`). A wrong seed
+  offset restores a valid, empty wallet and is caught because the addresses are
+  compared first.
+
+What was missing is the link between the two. A sealed backup that carries the
+restore harness's expectations becomes a backup that can be *checked* after it is
+opened: it says what the wallet held, at which block, and the check confirms that
+statement against the chain and against the wallet that came back.
+
+## 2. The claim
+
+The claim travels inside the container's plaintext, in an envelope the same AEAD
+seals, so any change to it is a container that does not authenticate:
+
+```
+magic "XZPRVCLM1" (9) | version 0x01 (1) | claim length (4) | claim, canonical JSON | payload
+```
+
+The container format does not change. `xzprv.backup.format` stays version 1 of
+the format `xzprv-pq/docs/vault.md` specifies, containers written by other
+implementations still open, and a container with no envelope is reported as
+carrying no claim rather than as carrying an empty one.
+
+A claim names:
+
+| field | meaning |
+| --- | --- |
+| `schema` | `xzprv-restore-claim-v1` |
+| `network` | `mainnet`, `stagenet`, `testnet` or `regtest`; nothing is compared across networks |
+| `software` | what wrote the claim, for a person reading it later |
+| `anchor.height`, `anchor.hash` | the block the statement is about: a height and that block's hash |
+| `sealed_at` | the time the sealer wrote down. **Informational only**: it is inside the AEAD, so it cannot be changed, and nothing proves it is true |
+| `addresses[]` | `index`, `address`, and the receipts the wallet attributes to it |
+| `addresses[].outputs[]` | `txid`, `index`, `height`, `amount_piconero`, `amount_source` |
+
+`amount_source` is `visible-on-chain` or `wallet-decryption`, and it is not
+decoration: on a young local chain the amounts are readable from the chain, and on
+a mature chain they are encrypted to the wallet's keys and no daemon can read
+them. Every amount says where it came from, and the report repeats it.
+
+A claim is refused when it contradicts itself: the same address, index or output
+twice, a negative amount, an unknown network, a hash that is not 64 lower-case hex
+characters, or **a receipt at a height above the anchor**. That last rule is the
+one that keeps a claim honest about its own anchor: a receipt the anchor block
+cannot contain is a claim written later than it says.
+
+## 3. The check
+
+`python3 -m xzprv backup restore-check --container C --key K --restored R --chain X`
+
+It opens the container, reads the claim out of the authenticated plaintext, and
+runs twelve named checks. Each one has a sentence saying what it proves, held in
+`xzprv/restorecheck.py:CHECK_MEANINGS`, and the test suite fails if a check runs
+without a sentence or a sentence outlives its check - the same rule the acceptance
+harness holds.
+
+| check | what it proves |
+| --- | --- |
+| `container_authenticates` | the bytes are the bytes that were sealed, under this key |
+| `claim_present` | the container carries a claim; one that carries none is reported as such |
+| `claim_well_formed` | the claim parses and does not contradict itself |
+| `network_agrees` | claim, chain and restored wallet name the same network |
+| `anchor_block_is_on_chain` | the chain shows a block at the claimed height |
+| `anchor_hash_matches` | that block's hash is the one the claim names |
+| `addresses_recovered` | the restored wallet derives every claimed address, at the claimed index |
+| `outputs_recovered` | the restored wallet reports every claimed receipt, with the same transaction, height and amount |
+| `receipts_are_anchored` | each claimed receipt's transaction is in the block the chain shows at the claimed height |
+| `restored_balances_match_claim` | the restored balance behind each address is the claimed sum; it fails when the restore returned fewer addresses than the claim lists, so it cannot pass vacuously |
+| `no_unclaimed_balance` | the restore reports no balance outside the claim, so a claim cannot quietly omit a funded address |
+| `scan_reaches_anchor` | the restored wallet scanned at least to the anchor height |
+
+A run passes only when all twelve pass. The first failure does not stop the
+others: the report says every way the three disagree, because a person reading it
+needs all of them.
+
+## 4. What this proves, and what it does not
+
+It proves:
+
+- the container was sealed to this key by someone who held the wallet, and the
+  statement inside it is the statement that was sealed;
+- a wallet restored from those bytes derives the claimed addresses and reports
+  the claimed receipts;
+- each claimed receipt sits in a block the chain shows, at the height claimed,
+  in a block whose hash is the one claimed.
+
+It does not prove:
+
+- **when the container was sealed.** A height and a hash prove which block the
+  claim is about. A sealer can write a claim about block 75 tomorrow, and this
+  check will pass. Timestamping it needs something outside this repository.
+- **an amount on a mature chain.** Amounts there are encrypted to the wallet's
+  keys. The chain check anchors the transaction and the block; it does not
+  confirm a decrypted amount, and the report never calls one a chain fact.
+- **that the wallet held nothing else.** Only the claim's addresses are checked.
+  `no_unclaimed_balance` catches a restore that shows money the claim omits, and
+  it cannot catch an address the restore does not derive either - the seed offset
+  case is caught by `addresses_recovered`, not by completeness.
+- **anything about a live node.** The chain here is a record. Wiring the same
+  interface to a daemon is the next milestone, and until it runs, "checked
+  against a chain" means "checked against a written-down chain".
+- **anything post-quantum.** The claim and the check contain no primitive. They
+  survive a change of direction; they do not deliver one.
+
+## 5. Running it
+
+```
+python3 -m xzprv backup keygen --out backup.key --public-out backup.pub
+python3 -m xzprv backup seal --to backup.pub --in wallet.json --out wallet.xzprv --claim claim.json
+python3 -m xzprv backup open --key backup.key --in wallet.xzprv --out wallet.recovered.json --claim-out claim.out.json
+python3 -m xzprv backup restore-check --container wallet.xzprv --key backup.key \
+    --restored restored.json --chain chain.json
+```
+
+`restored.json` is what a restored wallet reports (network, scanned height,
+addresses with balances and receipts). `chain.json` is what a node answered
+(`{"network": ..., "blocks": {"75": {"hash": ..., "txids": [...]}}}`).
+
+The container is read through the same guard `backup open` uses: a file larger
+than the limit is refused from its directory entry, before anything reads it, so
+`restore-check` is not a second way to make this process read a hostile file.
+
+`scripts/restore_claim_demo.py --json-out evidence/restore-claim-demo.json` runs
+the whole flow over a synthetic wallet and writes the evidence down: the agreeing
+restore passes, and a tampered container, a wrong-offset restore, a claim that
+hides a funded address and a container without a claim each fail at the check
+named for them. The evidence file says in its own fields that it is synthetic,
+that no funds exist and that no node was contacted.
+
+## 6. What the next milestone adds
+
+`ChainFacts` is the whole interface to a chain: a block's hash by height, and the
+transactions in it. A daemon answers both (`get_block_header_by_height`,
+`get_block`). The next step is one adapter from that interface to a local node and
+a run of the same twelve checks on a chain this build mined, so the claim stops
+being checked against a record and starts being checked against a node. Until
+that run exists, this document claims a record.

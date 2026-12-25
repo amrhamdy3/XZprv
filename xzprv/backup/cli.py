@@ -21,6 +21,7 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
+from . import claim as claim_module
 from . import container as container_module
 from . import format as container_format
 from . import keys as key_file
@@ -63,7 +64,8 @@ def build_parser() -> argparse.ArgumentParser:
         prog="xzprv backup",
         description=(
             "Seal a wallet file or a backup to a hybrid key (X25519 with ML-KEM-768), "
-            "and open it again. Needs the 'backup' extra: pip install 'xzprv[backup]'."
+            "open it again, and check a restore against what the sealed claim says. "
+            "Needs the 'backup' extra: pip install 'xzprv[backup]'."
         ),
     )
     sub = parser.add_subparsers(dest="backup_command")
@@ -92,6 +94,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=KIND_BACKUP,
         help="what the container holds: backup (default) or wallet",
     )
+    seal.add_argument(
+        "--claim",
+        default=None,
+        help="a restore claim (JSON) to seal around the file, so a restore can be checked against a chain",
+    )
     seal.add_argument("--json", action="store_true", help="emit JSON")
 
     open_command = sub.add_parser("open", help="recover the file inside a container")
@@ -114,7 +121,22 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="overwrite the output file if one is already there",
     )
+    open_command.add_argument(
+        "--claim-out",
+        default=None,
+        help="write the restore claim carried inside the container here, if it carries one",
+    )
     open_command.add_argument("--json", action="store_true", help="emit JSON")
+
+    check = sub.add_parser(
+        "restore-check",
+        help="check a sealed claim against a restored wallet and a chain record",
+    )
+    check.add_argument("--container", required=True, help="the sealed container to open")
+    check.add_argument("--key", required=True, help="path of the secret key file")
+    check.add_argument("--restored", required=True, help="what the restored wallet reports (JSON)")
+    check.add_argument("--chain", required=True, help="the chain's answers, recorded (JSON)")
+    check.add_argument("--json", action="store_true", help="emit JSON")
 
     describe = sub.add_parser("describe", help="read a container's header, without a key")
     describe.add_argument("--in", dest="source", required=True, help="the container to read")
@@ -180,6 +202,10 @@ def _pubkey(args: argparse.Namespace) -> int:
 def _seal(args: argparse.Namespace) -> int:
     public_key = _read_public_key(args.to)
     plaintext = Path(args.source).read_bytes()
+    claim = None
+    if args.claim:
+        claim = claim_module.claim_from_json(Path(args.claim).read_text(encoding="utf-8"))
+        plaintext = claim_module.wrap(plaintext, claim)
     written = container_module.seal_file(args.out, plaintext, public_key, args.kind)
     if args.json:
         print(json.dumps(written, indent=2))
@@ -193,6 +219,11 @@ def _seal(args: argparse.Namespace) -> int:
         f"{written['overhead_bytes']} bytes of overhead"
     )
     print(f"sealed to: {container_format.fingerprint(public_key)}")
+    if claim is not None:
+        print(
+            f"restore claim: {len(claim.addresses)} address(es), {len(claim.outputs)} receipt(s), "
+            f"anchored at height {claim.anchor_height} on {claim.network}"
+        )
     return 0
 
 
@@ -230,7 +261,12 @@ def _open(args: argparse.Namespace) -> int:
     # and the whole point of the file is that it is the copy that survives.
     if target.exists() and not args.force:
         raise BackupError(f"{target} already exists; pass --force to overwrite it")
-    plaintext = container_module.open_container(container, secret_key, args.expect_kind)
+    envelope = container_module.open_container(container, secret_key, args.expect_kind)
+    claim, plaintext = claim_module.unwrap(envelope)
+    if args.claim_out and claim is not None:
+        Path(args.claim_out).write_text(
+            json.dumps(claim.as_dict(), indent=2, sort_keys=True), encoding="utf-8"
+        )
     _write_owner_only(target, plaintext)
     result = {
         "container": args.source,
@@ -240,6 +276,16 @@ def _open(args: argparse.Namespace) -> int:
         "recovered_bytes": len(plaintext),
         "written": str(target),
         "sealed_to": sealed_to,
+        "claim": None
+        if claim is None
+        else {
+            "anchor_height": claim.anchor_height,
+            "anchor_hash": claim.anchor_hash,
+            "network": claim.network,
+            "addresses": len(claim.addresses),
+            "receipts": len(claim.outputs),
+            "claim_file": args.claim_out,
+        },
     }
     if args.json:
         print(json.dumps(result, indent=2))
@@ -250,7 +296,39 @@ def _open(args: argparse.Namespace) -> int:
     )
     print(f"written to {result['written']}")
     print(f"sealed to: {result['sealed_to']}")
+    if result["claim"] is None:
+        print("restore claim: none, so a restore cannot be checked against a chain")
+    else:
+        print(
+            f"restore claim: anchored at height {result['claim']['anchor_height']} on "
+            f"{result['claim']['network']}, {result['claim']['addresses']} address(es)"
+        )
     return 0
+
+
+def _restore_check(args: argparse.Namespace) -> int:
+    from .. import restorecheck
+
+    secret_key = key_file.decode_secret_key(Path(args.key).read_bytes())
+    restored = restorecheck.RestoredWallet.from_dict(
+        json.loads(Path(args.restored).read_text(encoding="utf-8"))
+    )
+    chain = restorecheck.RecordedChain.from_dict(json.loads(Path(args.chain).read_text(encoding="utf-8")))
+    report = restorecheck.check_files(args.container, secret_key, restored, chain)
+    if args.json:
+        print(json.dumps(report.as_dict(), indent=2))
+        return 0 if report.status == restorecheck.PASS else 1
+    print(f"restore check: {report.status}")
+    for check in report.checks:
+        print(f"  [{'ok' if check.ok else 'FAIL'}] {check.name}: {check.detail}")
+    for note in report.notes:
+        print(f"  note: {note}")
+    if report.claim is not None:
+        print(
+            f"  claim: {len(report.claim.addresses)} address(es), {len(report.claim.outputs)} receipt(s), "
+            f"{report.claim.total_piconero} piconero, anchored at height {report.claim.anchor_height}"
+        )
+    return 0 if report.status == restorecheck.PASS else 1
 
 
 def _describe(args: argparse.Namespace) -> int:
@@ -279,6 +357,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "seal": _seal,
         "open": _open,
         "describe": _describe,
+        "restore-check": _restore_check,
     }[args.backup_command]
     try:
         return handler(args)

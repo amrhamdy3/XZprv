@@ -3,6 +3,59 @@
 Entries are written from the commits, grouped by release. XZprv is a test-only
 prototype: a release records what the tree does, and carries no support promise.
 
+## Unreleased - the restore claim, 24 December 2026
+
+Not tagged and not released. This section describes what is on main after v0.4.3.
+
+### Added
+
+- `xzprv/backup/claim.py`: a restore claim sealed around a backup's bytes, in an
+  envelope inside the container's authenticated plaintext. The container format
+  does not change: it stays version 1 of the format other implementations write,
+  a container with no envelope opens as before, and a changed claim is a container
+  that does not authenticate. A claim that contradicts itself is refused, including
+  a receipt at a height above the anchor it is anchored to.
+- `xzprv/restorecheck.py`: twelve named checks comparing a sealed claim, a
+  restored wallet and a chain, each with a sentence saying what it proves. The
+  chain interface is a block's hash by height and the transactions in it; no
+  balance is asked of a chain, because a chain does not have one to give.
+- `xzprv backup seal --claim`, `xzprv backup open --claim-out`, and a new
+  `xzprv backup restore-check` command over a container, a restore report and a
+  recorded chain. The command reads its container through
+  `container.read_container_file`, the guard `open` and `describe` use, so a
+  hostile file is refused from its directory entry here too; that reader was
+  private and is now public for the second caller.
+- `docs/restore-claim.md`: the claim, the checks, and what the whole thing proves
+  and does not. `docs/quantum-phase-plan.md`: the phase plan for the track, with
+  each stage's deliverable, what it refuses to claim, and what to cut first.
+- `scripts/restore_claim_demo.py` and `evidence/restore-claim-demo.json`: the flow
+  end to end over a synthetic wallet and a recorded chain. The evidence file says
+  in its own fields that it is synthetic, that no funds exist and that no node was
+  contacted.
+
+### Tests
+
+- `tests/test_restore_claim.py` and `tests/test_restorecheck.py`, 54 tests: the
+  claim's refusals, the envelope's, and one negative control per check - a
+  tampered container, another key, a wrong-offset restore, an address at the wrong
+  index, a receipt at another amount, a receipt that is not in the block at its
+  height, a chain that shows another hash, a restore scanned short of the anchor, a
+  claim that omits a funded address, and a network mismatch. The suite fails if a
+  check runs without a sentence saying what it proves, or a sentence outlives its
+  check.
+
+### Not claimed
+
+- No live node: the chain in the tests and in the evidence is a record. Wiring the
+  same interface to a daemon is the next step.
+- No amount on a mature chain: amounts there are the wallet's decryption, every
+  claim entry says where its amount came from, and the report never calls a
+  decrypted amount a chain fact.
+- No sealing time: the anchor proves which block a claim is about, not when it was
+  written.
+- Nothing post-quantum: the claim and the check contain no primitive, which is why
+  a change of cryptographic direction does not reach them.
+
 ## v0.4.3 - 22 December 2026
 
 v0.4.3 fixes the polyseed mask salt and the three security findings the December
