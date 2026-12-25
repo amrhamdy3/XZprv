@@ -146,6 +146,17 @@ jobs:
             echo "===== exit 0 =====" | tee -a transcript/transcript.txt
           done
 
+      - name: The restore claim, checked against the node this runner mined
+        run: |
+          set -euo pipefail
+          BIN="$PWD/monero-x86_64-linux-gnu-v0.18.5.5"
+          # The claim is sealed with the backup extra, so its libraries are
+          # installed here rather than assumed from the job above.
+          python -m pip install -e '.[backup]'
+          echo "===== scripts/restore_claim_live.py =====" | tee -a transcript/transcript.txt
+          python scripts/restore_claim_live.py --monero-bin "$BIN" \
+            --json-out evidence/restore-claim-live.json 2>&1 | tee -a transcript/transcript.txt
+
       - name: Put the verdict on the run summary
         if: always()
         run: |
@@ -169,5 +180,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: native-xmr-transcript
-          path: transcript/
+          path: |
+            transcript/
+            evidence/restore-claim-live.json
           if-no-files-found: warn

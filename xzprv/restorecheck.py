@@ -46,6 +46,7 @@ from .backup import claim as claim_module
 from .backup import container as container_module
 from .backup import hybrid
 from .backup.errors import BackupError
+from .errors import XzprvError
 
 PASS = "pass"
 FAIL = "fail"
@@ -103,8 +104,16 @@ CHECK_MEANINGS: dict[str, str] = {
 }
 
 
-class ChainUnavailable(RuntimeError):
-    """The chain reader could not answer, which is never a pass."""
+class ChainUnavailable(XzprvError, RuntimeError):
+    """The chain reader could not answer, which is never a pass.
+
+    An ``XzprvError`` because it is a refusal this build makes, and the command
+    line answers every one of those the same way: a line saying what was refused
+    and a non-zero exit, not a traceback. It is a ``RuntimeError`` as well, which
+    is what it was before that: a caller written against the first version catches
+    it either way, and a class that stopped being one would silently stop being
+    caught.
+    """
 
 
 class ChainFacts(Protocol):

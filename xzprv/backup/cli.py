@@ -25,6 +25,7 @@ from . import claim as claim_module
 from . import container as container_module
 from . import format as container_format
 from . import keys as key_file
+from ..errors import XzprvError
 from .errors import BackupError, BackupUnavailable
 from .format import KIND_BACKUP, KIND_WALLET
 from .hybrid import kem_generate, public_key_of
@@ -166,12 +167,23 @@ def build_parser() -> argparse.ArgumentParser:
 
     check = sub.add_parser(
         "restore-check",
-        help="check a sealed claim against a restored wallet and a chain record",
+        help="check a sealed claim against a restored wallet and a chain",
     )
     check.add_argument("--container", required=True, help="the sealed container to open")
     check.add_argument("--key", required=True, help="path of the secret key file")
     check.add_argument("--restored", required=True, help="what the restored wallet reports (JSON)")
-    check.add_argument("--chain", required=True, help="the chain's answers, recorded (JSON)")
+    source = check.add_mutually_exclusive_group(required=True)
+    source.add_argument("--chain", help="the chain's answers, recorded (JSON)")
+    source.add_argument(
+        "--chain-daemon",
+        default=None,
+        help="ask this monerod instead of reading a record, such as 127.0.0.1:38081",
+    )
+    check.add_argument(
+        "--allow-remote-daemon",
+        action="store_true",
+        help="with --chain-daemon, allow an address that is not on this machine",
+    )
     check.add_argument("--json", action="store_true", help="emit JSON")
 
     describe = sub.add_parser("describe", help="read a container's header, without a key")
@@ -380,12 +392,23 @@ def _restore_check(args: argparse.Namespace) -> int:
     restored = restorecheck.RestoredWallet.from_dict(
         json.loads(Path(args.restored).read_text(encoding="utf-8"))
     )
-    chain = restorecheck.RecordedChain.from_dict(json.loads(Path(args.chain).read_text(encoding="utf-8")))
+    if args.chain_daemon:
+        # The live half: the same twelve checks, with a node answering instead of
+        # a record. The adapter refuses a remote node unless the caller says so.
+        from ..chainfacts import DaemonChain
+
+        chain = DaemonChain(args.chain_daemon, allow_remote=args.allow_remote_daemon)
+        source = args.chain_daemon
+    else:
+        chain = restorecheck.RecordedChain.from_dict(
+            json.loads(Path(args.chain).read_text(encoding="utf-8"))
+        )
+        source = args.chain
     report = restorecheck.check_files(args.container, secret_key, restored, chain)
     if args.json:
         print(json.dumps(report.as_dict(), indent=2))
         return 0 if report.status == restorecheck.PASS else 1
-    print(f"restore check: {report.status}")
+    print(f"restore check: {report.status} (chain: {source})")
     for check in report.checks:
         print(f"  [{'ok' if check.ok else 'FAIL'}] {check.name}: {check.detail}")
     for note in report.notes:
@@ -432,6 +455,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"unavailable: {exc}", file=sys.stderr)
         return 3
     except BackupError as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        return 1
+    except XzprvError as exc:
+        # A refusal from the chain side: no node answered, the node is on another
+        # machine, or it answered something this build will not use. It is the same
+        # kind of answer as a container that does not open, so it reads the same.
         print(f"refused: {exc}", file=sys.stderr)
         return 1
     except FileNotFoundError as exc:
