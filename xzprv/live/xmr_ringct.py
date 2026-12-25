@@ -71,7 +71,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Mapping
+from typing import IO, Any, Mapping
 
 from ..acceptance import FAIL, PASS, run_acceptance
 from ..engines.xmr_rpc import MoneroWalletRpcEngine
@@ -137,16 +137,48 @@ def _free_port() -> int:
         sock.close()
 
 
+# Only these are retried. Everything else either moves money or changes the
+# wallet's state, and a call whose answer was lost may already have happened:
+# repeating a transfer is a second payment on a throwaway chain today, and the
+# same pattern in the real client is the defect this harness was written around.
+READ_ONLY_METHODS = frozenset(
+    {
+        "get_height",
+        "get_info",
+        "get_address",
+        "get_balance",
+        "get_accounts",
+        "get_transfers",
+        "get_transfer_by_txid",
+        "get_bulk_payments",
+        "get_payments",
+        "get_version",
+        "getblockcount",
+        "getblocktemplate",
+        "get_connections",
+        "get_transaction_pool_hashes",
+        "get_coinbase_tx_sum",
+        "incoming_transfers",
+        "query_key",
+        "refresh",
+    }
+)
+
+
 def _rpc(port: int, method: str, params: Mapping[str, Any] | None = None, timeout: float = 20.0) -> dict:
     """One JSON-RPC call to a loopback daemon or wallet, with a short retry.
 
     The daemon resets a keep-alive connection occasionally while the miner
-    starts, which is not an error worth failing a run over.
+    starts, which is not an error worth failing a run over. That reasoning only
+    holds for a call that changes nothing: a read-only call is retried, and a
+    call that moves money or changes the wallet is sent once and its failure is
+    reported as the unknown outcome it is.
     """
 
     body = json.dumps({"jsonrpc": "2.0", "id": "0", "method": method, "params": dict(params or {})}).encode()
+    attempts = 3 if method in READ_ONLY_METHODS else 1
     last: Exception | None = None
-    for attempt in range(3):
+    for attempt in range(attempts):
         request = urllib.request.Request(
             f"http://127.0.0.1:{port}/json_rpc",
             data=body,
@@ -158,7 +190,12 @@ def _rpc(port: int, method: str, params: Mapping[str, Any] | None = None, timeou
             break
         except (urllib.error.URLError, ConnectionResetError, TimeoutError) as exc:
             last = exc
-            if attempt == 2:
+            if attempt == attempts - 1:
+                if method not in READ_ONLY_METHODS:
+                    raise RingCtHarnessError(
+                        f"{method} did not complete ({exc.__class__.__name__}), so whether it took "
+                        "effect is not known, and it was not repeated"
+                    ) from exc
                 raise RingCtHarnessError(f"{method} failed: {exc}") from exc
             time.sleep(0.6)
     else:  # pragma: no cover - the loop always breaks or raises
@@ -289,6 +326,8 @@ class RingCtChain:
         self.wallet_port = 0
         self.wallet_dir = self.workdir / "wallet"
         self.seed = ""
+        self._daemon_log: IO[bytes] | None = None
+        self._wallet_log: IO[bytes] | None = None
 
     # -- lifecycle ---------------------------------------------------------
     def __enter__(self) -> "RingCtChain":
@@ -299,10 +338,15 @@ class RingCtChain:
         self.stop()
 
     def start(self) -> None:
+        self._daemon_log = (self.workdir / "monerod.console.log").open("wb")
+        self._wallet_log = (self.workdir / "wallet-rpc.console.log").open("wb")
         for name in ("monerod", "monero-wallet-rpc"):
             if not (self.bin / name).is_file():
                 raise RingCtHarnessError(f"{name} not found in {self.bin}")
-        self.wallet_dir.mkdir(parents=True, exist_ok=True)
+        # 0700, because the daemon refuses a wallet directory other local users can
+        # enter and a throwaway wallet still holds throwaway keys.
+        self.wallet_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+        os.chmod(self.wallet_dir, 0o700)
         self.daemon_port, zmq_port, p2p_port, self.wallet_port = (
             _free_port(),
             _free_port(),
@@ -338,7 +382,7 @@ class RingCtChain:
                 "1",
             ],
             stdin=subprocess.PIPE,
-            stdout=open(self.workdir / "monerod.console.log", "wb"),
+            stdout=self._daemon_log,
             stderr=subprocess.STDOUT,
         )
         _wait_for(
@@ -370,7 +414,7 @@ class RingCtChain:
                 "--non-interactive",
             ],
             stdin=subprocess.DEVNULL,
-            stdout=open(self.workdir / "wallet-rpc.console.log", "wb"),
+            stdout=self._wallet_log,
             stderr=subprocess.STDOUT,
         )
         _wait_for("monero-wallet-rpc", lambda: _rpc(self.wallet_port, "get_version"), timeout=90)
@@ -398,6 +442,14 @@ class RingCtChain:
                     process.kill()
                     process.wait(timeout=4)
         self.seed = ""
+        for handle in (self._daemon_log, self._wallet_log):
+            if handle is not None:
+                try:
+                    handle.close()
+                except OSError:  # shutting down anyway
+                    pass
+        self._daemon_log = None
+        self._wallet_log = None
         if self._owns_workdir:
             shutil.rmtree(self.workdir, ignore_errors=True)
 
