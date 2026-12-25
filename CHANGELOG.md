@@ -3,6 +3,56 @@
 Entries are written from the commits, grouped by release. XZprv is a test-only
 prototype: a release records what the tree does, and carries no support promise.
 
+## Unreleased - the restore check against a node, 25 December 2026
+
+Not tagged and not released.
+
+### Added
+
+- `xzprv/chainfacts.py`: `DaemonChain`, the live half of the restore claim. It
+  asks a `monerod` two questions - the hash of the block at a height, and the
+  transactions in it - and turns everything else into a refusal. Loopback by
+  default; the node's own `nettype` is the network the checks compare against; a
+  height past the tip is `None` and every other error is `ChainUnavailable`.
+- `backup restore-check --chain-daemon HOST:PORT`, with `--allow-remote-daemon`
+  as the opt-in for a node on another machine. `--chain FILE` still reads a
+  record; the two are mutually exclusive and one is required.
+- `scripts/restore_claim_live.py`: the run end to end on a throwaway
+  `monerod --testnet --offline` and its wallet RPC, from the pinned Monero
+  v0.18.5.5 binaries. It mines, seals a claim over what the wallet held with the
+  anchor read from the node, restores the wallet from its seed, runs the twelve
+  checks, and then runs five controls that must each fail at the check named for
+  them. `evidence/restore-claim-live.json` is one run: 80 coinbase receipts,
+  anchor height 80, twelve of twelve checks passing, five of five controls as
+  expected, 12 seconds.
+- The `native XMR proofs` CI job runs the same script on the runner and keeps the
+  evidence as an artifact.
+
+### Changed
+
+- `ChainUnavailable` is now an `XzprvError`, so the command line answers a chain
+  refusal the way it answers every other refusal - a line saying what was refused
+  and a non-zero exit - instead of a traceback.
+- A block's transactions now include its coinbase. monerod answers the coinbase
+  in `miner_tx_hash` and the rest in `tx_hashes`; without putting the two back
+  together, every mined receipt read as unanchored. A test holds it.
+
+### Tests
+
+- `tests/test_chainfacts.py` (19 tests): the adapter's answers and refusals
+  against a fake node on loopback, and the twelve checks run over the adapter.
+- `tests/test_restore_check_cli.py` (7 tests): both chain sources through the
+  command line, a disagreeing node, a node on another machine, a node that does
+  not answer, and the argparse rules.
+
+### Not claimed
+
+- No mainnet and no public network: the node in the evidence is a throwaway local
+  testnet node.
+- No third-party verifier and no sealing time.
+- No amount the chain cannot show: every amount in a claim still says whether the
+  chain shows it.
+
 ## Unreleased - the restore claim, 24 December 2026
 
 Not tagged and not released. This section describes what is on main after v0.4.3.
