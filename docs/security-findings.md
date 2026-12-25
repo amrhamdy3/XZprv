@@ -1,8 +1,9 @@
 # Security findings and their dispositions
 
 The review of 17 Dec 2026 read the code as an attacker and reported twelve
-findings. Eight were fixed at the time or were fixed on main afterwards. This
-file closes the remaining five, so the list has an end: three are fixed on this
+findings. Seven were fixed at the time or were fixed on main afterwards, which
+is what the numbering below leaves: the five remaining are 6, 7, 9, 10 and 11.
+This file closes those five, so the list has an end: three are fixed on this
 branch with tests that fail without the fix, and two are not defects in this
 layer and are recorded here with the reason. Nothing is deleted.
 
@@ -18,7 +19,7 @@ layer and are recorded here with the reason. Nothing is deleted.
 
 `xzprv/send.py:send` returns the amount, fee, weight and transaction id that
 `monero-wallet-rpc` put in its response, and the only number it checks is the
-amount, against the request (`send.py:169`). A hostile engine could therefore
+amount, against the request (`send.py:223`). A hostile engine could therefore
 report a transfer that never happened. This is not fixable in this layer and it
 is not a defect in it: the wallet is the only component that knows what it
 built, so a client that did not trust its own wallet's report would have to
@@ -33,7 +34,7 @@ can answer as the engine has already replaced the engine.
 ## 7. `--trusted-daemon` is decided by the host string
 
 `walletd.is_loopback_daemon` compares the host part of the daemon address with a
-fixed set of loopback names and never resolves it (`walletd.py:164`). The check
+fixed set of loopback names and never resolves it (`walletd.py:170`). The check
 fails in the safe direction: an address that is not written as loopback is not
 trusted even when it would resolve to loopback, so the flag can be withheld from
 a daemon that deserved it but not granted to one that did not. The one way to
