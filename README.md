@@ -243,6 +243,8 @@ xzprv/
     mock.py          synthetic engine, always labelled as mock
     xmr_rpc.py       monero-wallet-rpc adapter: restore, scan, read, clean up
   exposure.py        disclosure warnings: address reuse, address export, view keys
+  live/local_chain.py  the daemon, wallet and RPC mechanics both local chains
+                       share
   live/xmr_testnet.py  throwaway local chain: mine, spend, read chain facts
   live/xmr_ringct.py   the same chain with RingCT on: hidden amounts
   live/xmr_subaddress.py  recovery of a wallet funded only through a subaddress

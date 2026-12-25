@@ -259,7 +259,7 @@ class LiveHarnessRetryTests(unittest.TestCase):
         pass
 
     def _calls(self, method):
-        from xzprv.live import xmr_ringct
+        from xzprv.live import local_chain, xmr_ringct
 
         attempts = []
 
@@ -267,8 +267,10 @@ class LiveHarnessRetryTests(unittest.TestCase):
             attempts.append(1)
             raise ConnectionResetError("the connection died")
 
-        with mock.patch.object(xmr_ringct.urllib.request, "urlopen", fake_urlopen), \
-                mock.patch.object(xmr_ringct.time, "sleep", lambda _seconds: None):
+        # The sending and the retry sleep are the shared seam's; the policy that
+        # decides how many attempts a method gets is this harness's own.
+        with mock.patch.object(local_chain.urllib.request, "urlopen", fake_urlopen), \
+                mock.patch.object(local_chain.time, "sleep", lambda _seconds: None):
             with self.assertRaises(xmr_ringct.RingCtHarnessError):
                 xmr_ringct._rpc(1, method, {})
         return len(attempts)
@@ -281,6 +283,50 @@ class LiveHarnessRetryTests(unittest.TestCase):
 
     def test_sweep_all_is_sent_once(self):
         self.assertEqual(self._calls("sweep_all"), 1)
+
+    def test_a_lost_transfer_says_the_outcome_is_not_known(self):
+        from xzprv.live import local_chain, xmr_ringct
+
+        def fake_urlopen(request, timeout=None):
+            raise ConnectionResetError("the connection died")
+
+        with mock.patch.object(local_chain.urllib.request, "urlopen", fake_urlopen):
+            with self.assertRaises(xmr_ringct.RingCtHarnessError) as caught:
+                xmr_ringct._rpc(1, "transfer", {})
+        self.assertIn("not known", str(caught.exception))
+        self.assertIn("not repeated", str(caught.exception))
+
+
+class LiveTestnetNoRetryTests(unittest.TestCase):
+    """The other harness sends every call once, and reports the failure it got.
+
+    Same rule as above, reached from the other side: xmr_testnet does not sort
+    reads from writes at all, it never repeats a call, and it does not rewrap
+    the failure either. Sharing the seam must not smooth that difference away,
+    so it is pinned here: a call that fails is one call, and the failure is the
+    one the socket raised.
+    """
+
+    def _calls(self, method):
+        from xzprv.live import local_chain, xmr_testnet
+
+        attempts = []
+
+        def fake_urlopen(request, timeout=None):
+            attempts.append(1)
+            raise ConnectionResetError("the connection died")
+
+        with mock.patch.object(local_chain.urllib.request, "urlopen", fake_urlopen), \
+                mock.patch.object(local_chain.time, "sleep", lambda _seconds: None):
+            with self.assertRaises(ConnectionResetError):
+                xmr_testnet._rpc(1, method, {})
+        return len(attempts)
+
+    def test_a_read_is_sent_once(self):
+        self.assertEqual(self._calls("get_height"), 1)
+
+    def test_a_transfer_is_sent_once(self):
+        self.assertEqual(self._calls("transfer"), 1)
 
 
 if __name__ == "__main__":

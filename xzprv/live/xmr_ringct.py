@@ -61,23 +61,25 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
-import socket
 import subprocess
 import sys
-import tempfile
 import time
-import urllib.error
-import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import IO, Any, Mapping
+from typing import Any, Mapping
 
 from ..acceptance import FAIL, PASS, run_acceptance
 from ..engines.xmr_rpc import MoneroWalletRpcEngine
-from ..errors import XzprvError
 from ..fixtures import fixture_from_dict
 from ..models import Direction, EngineKind
+from .local_chain import (
+    LocalChain,
+    LocalChainError,
+    RpcPolicy,
+    json_rpc,
+    plain_rpc,
+    wait_for,
+)
 
 SEED_ENV = "XZPRV_XMR_TEST_SEED"
 
@@ -91,17 +93,8 @@ TRANSFER_UNLOCK_BLOCKS = 10
 CHANGE_TARGET = 10**12
 
 
-class RingCtHarnessError(XzprvError):
+class RingCtHarnessError(LocalChainError):
     """The local RingCT chain could not be built or read as expected."""
-
-
-def _free_port() -> int:
-    sock = socket.socket()
-    try:
-        sock.bind(("127.0.0.1", 0))
-        return int(sock.getsockname()[1])
-    finally:
-        sock.close()
 
 
 # Only these are retried. Everything else either moves money or changes the
@@ -132,8 +125,8 @@ READ_ONLY_METHODS = frozenset(
 )
 
 
-def _rpc(port: int, method: str, params: Mapping[str, Any] | None = None, timeout: float = 20.0) -> dict:
-    """One JSON-RPC call to a loopback daemon or wallet, with a short retry.
+class _Rpc(RpcPolicy):
+    """This harness's rule: a read is retried, and a call that changes anything is not.
 
     The daemon resets a keep-alive connection occasionally while the miner
     starts, which is not an error worth failing a run over. That reasoning only
@@ -142,70 +135,49 @@ def _rpc(port: int, method: str, params: Mapping[str, Any] | None = None, timeou
     reported as the unknown outcome it is.
     """
 
-    body = json.dumps({"jsonrpc": "2.0", "id": "0", "method": method, "params": dict(params or {})}).encode()
-    attempts = 3 if method in READ_ONLY_METHODS else 1
-    last: Exception | None = None
-    for attempt in range(attempts):
-        request = urllib.request.Request(
-            f"http://127.0.0.1:{port}/json_rpc",
-            data=body,
-            headers={"Content-Type": "application/json"},
+    error = RingCtHarnessError
+
+    def attempts(self, method: str) -> int:
+        return 3 if method in READ_ONLY_METHODS else 1
+
+    def plain_attempts(self) -> int:
+        return 3
+
+    def lost(self, name: str, exc: Exception, attempts: int) -> Exception | None:
+        if attempts > 1:
+            return self.error(f"{name} failed: {exc}")
+        return self.error(
+            f"{name} did not complete ({exc.__class__.__name__}), so whether it took effect is "
+            "not known, and it was not repeated"
         )
-        try:
-            with urllib.request.urlopen(request, timeout=timeout) as response:
-                payload = json.loads(response.read().decode())
-            break
-        except (urllib.error.URLError, ConnectionResetError, TimeoutError) as exc:
-            last = exc
-            if attempt == attempts - 1:
-                if method not in READ_ONLY_METHODS:
-                    raise RingCtHarnessError(
-                        f"{method} did not complete ({exc.__class__.__name__}), so whether it took "
-                        "effect is not known, and it was not repeated"
-                    ) from exc
-                raise RingCtHarnessError(f"{method} failed: {exc}") from exc
-            time.sleep(0.6)
-    else:  # pragma: no cover - the loop always breaks or raises
-        raise RingCtHarnessError(f"{method} failed: {last}")
-    if payload.get("error"):
-        raise RingCtHarnessError(f"{method}: {payload['error']}")
-    return payload["result"]
+
+    def result_of(self, name: str, payload: Mapping[str, Any]) -> dict:
+        if payload.get("error"):
+            raise self.error(f"{name}: {payload['error']}")
+        return payload["result"]
+
+
+_RPC = _Rpc()
+
+
+def _rpc(port: int, method: str, params: Mapping[str, Any] | None = None, timeout: float = 20.0) -> dict:
+    """One JSON-RPC call to a loopback daemon or wallet, retried only if it changes nothing."""
+
+    return json_rpc(_RPC, port, method, params, timeout=timeout)
 
 
 def _rpc_plain(port: int, path: str, params: Mapping[str, Any] | None = None, timeout: float = 60.0) -> dict:
     """One call to a daemon's non-JSON-RPC endpoint, such as /get_transactions."""
 
-    body = json.dumps(dict(params or {})).encode()
-    last: Exception | None = None
-    for attempt in range(3):
-        request = urllib.request.Request(
-            f"http://127.0.0.1:{port}/{path}",
-            data=body,
-            headers={"Content-Type": "application/json"},
-        )
-        try:
-            with urllib.request.urlopen(request, timeout=timeout) as response:
-                return json.loads(response.read().decode())
-        except (urllib.error.URLError, ConnectionResetError, TimeoutError) as exc:
-            last = exc
-            if attempt == 2:
-                raise RingCtHarnessError(f"{path} failed: {exc}") from exc
-            time.sleep(0.6)
-    raise RingCtHarnessError(f"{path} failed: {last}")  # pragma: no cover
+    return plain_rpc(_RPC, port, path, params, timeout=timeout)
 
 
 def _wait_for(what: str, check, timeout: float, interval: float = 0.5):
-    deadline = time.time() + timeout
-    last: Exception | None = None
-    while time.time() < deadline:
-        try:
-            value = check()
-            if value:
-                return value
-        except Exception as exc:  # not up yet
-            last = exc
-        time.sleep(interval)
-    raise RingCtHarnessError(f"timed out waiting for {what} ({last})")
+    return wait_for(what, check, timeout, interval, error=RingCtHarnessError, detail=_timeout_detail)
+
+
+def _timeout_detail(last: Exception | None) -> str:
+    return f" ({last})"
 
 
 @dataclass
@@ -326,153 +298,41 @@ def _fork_check_args(bin_dir: Path) -> list[str]:
     )
 
 
-class RingCtChain:
+class RingCtChain(LocalChain):
     """A throwaway regtest chain (hidden amounts) plus one wallet RPC."""
 
+    error = RingCtHarnessError
+    # Every call this harness makes goes through its own policy: reads are
+    # retried, and nothing that moves money or changes the wallet is.
+    rpc = staticmethod(_rpc)
+
     def __init__(self, monero_bin: str | Path, workdir: str | Path | None = None) -> None:
-        self.bin = Path(monero_bin)
-        self.workdir = Path(workdir) if workdir else Path(tempfile.mkdtemp(prefix="xzprv-ringct-"))
-        self._owns_workdir = workdir is None
-        self.daemon: subprocess.Popen | None = None
-        self.wallet: subprocess.Popen | None = None
-        self.daemon_port = 0
-        self.wallet_port = 0
-        self.wallet_dir = self.workdir / "wallet"
-        self.seed = ""
-        self._daemon_log: IO[bytes] | None = None
-        self._wallet_log: IO[bytes] | None = None
+        super().__init__(monero_bin, workdir, prefix="xzprv-ringct-")
+        # The fork this run is on, read from the daemon in check_daemon.
+        self.hard_fork: Mapping[str, Any] = {}
 
-    # -- lifecycle ---------------------------------------------------------
-    def __enter__(self) -> "RingCtChain":
-        self.start()
-        return self
+    # -- the chain this harness starts -------------------------------------
+    def daemon_network_args(self) -> list[str]:
+        return ["--regtest"]
 
-    def __exit__(self, *exc_info) -> None:
-        self.stop()
+    def wallet_network_args(self) -> list[str]:
+        # monero-wallet-rpc has no --regtest: it reads the chain from the daemon,
+        # and check_chain below is what refuses a chain that is not this one.
+        return []
 
-    def start(self) -> None:
-        self._daemon_log = (self.workdir / "monerod.console.log").open("wb")
-        self._wallet_log = (self.workdir / "wallet-rpc.console.log").open("wb")
-        for name in ("monerod", "monero-wallet-rpc"):
-            if not (self.bin / name).is_file():
-                raise RingCtHarnessError(f"{name} not found in {self.bin}")
-        # 0700, because the daemon refuses a wallet directory other local users can
-        # enter and a throwaway wallet still holds throwaway keys.
-        self.wallet_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
-        os.chmod(self.wallet_dir, 0o700)
-        self.daemon_port, zmq_port, p2p_port, self.wallet_port = (
-            _free_port(),
-            _free_port(),
-            _free_port(),
-            _free_port(),
-        )
-        # --non-interactive stays OFF: the daemon only reads mining commands
-        # from its console while the interactive console is running.
-        self.daemon = subprocess.Popen(
-            [
-                str(self.bin / "monerod"),
-                "--regtest",
-                "--offline",
-                "--fixed-difficulty",
-                "1",
-                "--data-dir",
-                str(self.workdir / "chain"),
-                "--rpc-bind-port",
-                str(self.daemon_port),
-                "--zmq-rpc-bind-port",
-                str(zmq_port),
-                "--p2p-bind-port",
-                str(p2p_port),
-                "--p2p-bind-ip",
-                "127.0.0.1",
-                "--rpc-bind-ip",
-                "127.0.0.1",
-                "--no-igd",
-                "--hide-my-port",
-                "--log-file",
-                str(self.workdir / "monerod.log"),
-                "--log-level",
-                "1",
-            ],
-            stdin=subprocess.PIPE,
-            stdout=self._daemon_log,
-            stderr=subprocess.STDOUT,
-        )
-        _wait_for(
-            "monerod RPC",
-            lambda: _rpc(self.daemon_port, "get_info")["height"] >= 0,
-            timeout=90,
-        )
+    def wallet_extra_args(self) -> list[str]:
+        return _fork_check_args(self.bin)
+
+    def check_daemon(self) -> None:
         info = _rpc(self.daemon_port, "get_info")
         fork = _rpc(self.daemon_port, "hard_fork_info")
         check_chain(info, fork)
         self.hard_fork = fork
 
-        self.wallet = subprocess.Popen(
-            [
-                str(self.bin / "monero-wallet-rpc"),
-                "--rpc-bind-port",
-                str(self.wallet_port),
-                "--daemon-address",
-                f"127.0.0.1:{self.daemon_port}",
-                "--trusted-daemon",
-                "--wallet-dir",
-                str(self.wallet_dir),
-                "--disable-rpc-login",
-                *_fork_check_args(self.bin),
-                "--log-file",
-                str(self.workdir / "wallet-rpc.log"),
-                "--log-level",
-                "1",
-                "--non-interactive",
-            ],
-            stdin=subprocess.DEVNULL,
-            stdout=self._wallet_log,
-            stderr=subprocess.STDOUT,
-        )
-        _wait_for("monero-wallet-rpc", lambda: _rpc(self.wallet_port, "get_version"), timeout=90)
-
-    def stop(self) -> None:
-        """Shut the throwaway chain down, bounded: ask nicely, then insist."""
-
-        for process, quit_rpc in ((self.wallet, "stop_wallet"), (self.daemon, None)):
-            if process is None or process.poll() is not None:
-                continue
-            try:
-                if quit_rpc:
-                    _rpc(self.wallet_port, quit_rpc, timeout=3)
-                else:
-                    self._console("exit")
-            except Exception:  # shutting down anyway
-                pass
-            try:
-                process.wait(timeout=6)
-            except subprocess.TimeoutExpired:
-                process.terminate()
-                try:
-                    process.wait(timeout=4)
-                except subprocess.TimeoutExpired:
-                    process.kill()
-                    process.wait(timeout=4)
-        self.seed = ""
-        for handle in (self._daemon_log, self._wallet_log):
-            if handle is not None:
-                try:
-                    handle.close()
-                except OSError:  # shutting down anyway
-                    pass
-        self._daemon_log = None
-        self._wallet_log = None
-        if self._owns_workdir:
-            shutil.rmtree(self.workdir, ignore_errors=True)
+    def timeout_detail(self, last: Exception | None) -> str:
+        return f" ({last})"
 
     # -- console and wallets ----------------------------------------------
-    def _console(self, line: str) -> None:
-        if self.daemon is None or self.daemon.stdin is None:
-            raise RingCtHarnessError("daemon console is not available")
-        self.daemon.stdin.write((line + "\n").encode())
-        self.daemon.stdin.flush()
-
     def create_wallet(self, name: str) -> str:
         _rpc(
             self.wallet_port,
