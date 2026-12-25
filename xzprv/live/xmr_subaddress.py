@@ -388,7 +388,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--monero-bin",
         default=os.environ.get("XZPRV_MONERO_BIN", ""),
-        help="directory holding monerod and monero-wallet-rpc (v0.18.1.0 wallet, see docs/status.md)",
+        help="directory holding monerod and monero-wallet-rpc (v0.18.5.5 wallet, see docs/status.md)",
     )
     parser.add_argument("--blocks", type=int, default=70)
     parser.add_argument("--decoy-blocks", type=int, default=40)
