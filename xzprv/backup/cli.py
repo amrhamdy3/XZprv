@@ -115,7 +115,18 @@ def build_parser() -> argparse.ArgumentParser:
             "a key file is refused, because replacing it makes every container sealed to it unopenable"
         ),
     )
+    keygen.add_argument(
+        "--suite",
+        default=None,
+        help=(
+            "the key agreement suite to generate for, by name; default "
+            "x25519-ml-kem-768, the suite the shipped container uses. `suites` lists them"
+        ),
+    )
     keygen.add_argument("--json", action="store_true", help="emit JSON")
+
+    suites = sub.add_parser("suites", help="list the key-agreement suites this build knows")
+    suites.add_argument("--json", action="store_true", help="emit JSON")
 
     pubkey = sub.add_parser("pubkey", help="print the public key of a key file")
     pubkey.add_argument("--key", required=True, help="path of the secret key file")
@@ -234,16 +245,23 @@ def _read_public_key(path: str):
 
 
 def _keygen(args: argparse.Namespace) -> int:
+    from ..backup import kems
+
     target = Path(args.out)
     _refuse_to_replace_a_key_file(target, force=bool(getattr(args, "force", False)))
-    public_key, secret_key = kem_generate()
-    _write_owner_only(target, key_file.encode_secret_key(secret_key))
+    suite = (
+        kems.suite_by_name(args.suite) if getattr(args, "suite", None) else kems.suite_for(kems.DEFAULT_SUITE)
+    )
+    public_key, secret_key = kems.keygen(suite.suite_id)
+    encoded = key_file.encode_secret_key(secret_key)
+    _write_owner_only(target, encoded)
     public_text = key_file.export_public_key(public_key)
     if args.public_out:
         Path(args.public_out).write_text(public_text, encoding="utf-8")
     result = {
         "key_file": str(target),
-        "key_file_bytes": key_file.SECRET_FILE_LENGTH,
+        "key_file_bytes": len(encoded),
+        "suite": suite.name,
         "public_key_file": args.public_out,
         "public_key": public_text.splitlines()[1],
         "fingerprint": container_format.fingerprint(public_key),
@@ -251,7 +269,10 @@ def _keygen(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps(result, indent=2))
         return 0
-    print(f"secret key file: {result['key_file']} ({result['key_file_bytes']} bytes, keep it offline)")
+    print(
+        f"secret key file: {result['key_file']} ({result['key_file_bytes']} bytes, "
+        f"suite {result['suite']}, keep it offline)"
+    )
     print("This command never replaces an existing key file: move the old one aside first.")
     if args.public_out:
         print(f"public key file: {result['public_key_file']}")
@@ -259,6 +280,20 @@ def _keygen(args: argparse.Namespace) -> int:
     print()
     print("The secret key file opens every container sealed to this key.")
     print("Anyone with the public key can seal a backup to you and cannot open one.")
+    return 0
+
+
+def _suites(args: argparse.Namespace) -> int:
+    from ..backup import kems
+
+    rows = kems.catalogue()
+    if args.json:
+        print(json.dumps(rows, indent=2))
+        return 0
+    for row in rows:
+        print(f"suite {row['suite_id']}: {row['display']} ({row['name']})")
+        print(f"  {row['status']}")
+        print(f"  {row['note']}")
     return 0
 
 
@@ -586,6 +621,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
     handler = {
         "keygen": _keygen,
+        "suites": _suites,
         "pubkey": _pubkey,
         "seal": _seal,
         "open": _open,
