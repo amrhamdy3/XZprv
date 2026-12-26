@@ -9,27 +9,26 @@ structured, authenticated statement of what the wallet held when the container
 was sealed - its addresses, the receipts the wallet knew about, the chain height
 the statement was written against, and that block's hash.
 
-Why it lives inside the payload rather than in the container header: the format
-in ``format.py`` is version 1 of a container that other implementations write and
-read, and adding a field to it would be a new version of a reviewed format. The
-claim instead travels as an envelope around the plaintext, sealed by the same
-AEAD, so a container written by any implementation still opens here and is
-reported as carrying no claim, and a container written with a claim is version 1
-on the wire. A changed claim is a container that does not authenticate.
+Why it lives inside the payload rather than in the container header: the format in
+format.py is version 1 of a container that other implementations write and read,
+and adding a field to it would be a new version of a reviewed format. The claim
+instead travels as an envelope around the plaintext, sealed by the same AEAD, so a
+container written by any implementation still opens here and is reported as
+carrying no claim, and a container written with a claim is version 1 on the wire.
+A changed claim is a container that does not authenticate.
 
-What a claim is not: it is not proof. It is the sealer's statement, made with
-the key that sealed the container, and the verifier in ``xzprv.restorecheck``
-checks it against a chain and against a restored wallet. A claim that says the
-wallet held something the chain does not show is a claim that fails.
+What a claim is not: it is not proof. It is the sealer's statement, made with the
+key that sealed the container, and the verifier in xzprv.restorecheck checks it
+against a chain and against a restored wallet. A claim that says the wallet held
+something the chain does not show is a claim that fails.
 
 Layout of an envelope, all integers big-endian:
 
-    offset  field                                  bytes
-    0       magic "XZPRVCLM1"                         9
-    9       envelope version, 0x01                    1
-    10      claim length                              4
-    14      claim, canonical JSON (UTF-8)
-    14+n    payload, the bytes the container would otherwise hold
+  - 9 bytes: magic "XZPRVCLM1"
+  - 1 byte: envelope version, 0x01
+  - 4 bytes: claim length
+  - the claim, canonical JSON in UTF-8
+  - the payload, the bytes the container would otherwise hold
 """
 
 from __future__ import annotations
