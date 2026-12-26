@@ -15,7 +15,7 @@
       "overhead_bytes": 2893,
       "key_file_bytes": 3628,
       "key_file_version": 1,
-      "sealed_to_fingerprint": "4EF6 901C 4558 380E F5E5 6E80 B617 8B4B 8EA9 F078 D976 D82A F45F A856 8BF1 0EF0",
+      "sealed_to_fingerprint": "4AAD 2DC6 6997 C63C F5E6 DFFA 6667 6103 B115 74AC C488 BE31 6EAC 1F14 E485 9868",
       "payload_is_the_wallet": true,
       "claim_bytes": 467,
       "claim_digest": "8fa744dfd0fe8a84fd735f98acdbb886b050d0f47fcc764990442834197d0dea",
@@ -83,7 +83,7 @@
       "overhead_bytes": 7296,
       "key_file_bytes": 4607,
       "key_file_version": 2,
-      "sealed_to_fingerprint": "3910 CA76 26D1 CFB3 BC2C 65EE F1F7 5F7D F3F4 3C39 B422 6C8A E449 1D48 32EC B492",
+      "sealed_to_fingerprint": "3947 C651 6258 85AC DEBB DF51 6A8D E093 6B64 6A06 274A 60E4 821A 7161 A988 D268",
       "payload_is_the_wallet": true,
       "claim_bytes": 467,
       "claim_digest": "8fa744dfd0fe8a84fd735f98acdbb886b050d0f47fcc764990442834197d0dea",
@@ -146,18 +146,20 @@
       "opened": false,
       "key_suite": 2,
       "container_suite": 1,
-      "reason": "this container is suite 1 (x25519-ml-kem-768) and the key is suite 2 (x25519-hqc-128): a key from one suite never opens a container from another"
+      "reason": "this container is suite 1 (x25519-ml-kem-768) and the key is suite 2 (x25519-hqc-128): a key from one suite never opens a container from another",
+      "names_both_suites": true
     },
     {
       "opened": false,
       "key_suite": 1,
       "container_suite": 2,
-      "reason": "this container is suite 2 (x25519-hqc-128) and the key is suite 1 (x25519-ml-kem-768): a key from one suite never opens a container from another"
+      "reason": "this container is suite 2 (x25519-hqc-128) and the key is suite 1 (x25519-ml-kem-768): a key from one suite never opens a container from another",
+      "names_both_suites": true
     }
   ],
   "claim_digests_identical_across_suites": true,
   "restore_check_identical_across_suites": true,
-  "seconds": 0.02,
+  "seconds": 0.04,
   "claims": {
     "what_it_proves": [
       "a second post-quantum key agreement plugs in as a suite identifier and a container version, without changing the reader above it",
