@@ -26,6 +26,15 @@ from xzprv.backup import claim as claim_module
 from xzprv.backup import container as container_module
 from xzprv.backup import encoding, format as container_format, hybrid, kems, keys
 from xzprv.backup.errors import BackupError
+from xzprv.backup.errors import BackupUnavailable
+
+try:
+    kems.keygen(kems.SUITE_X25519_ML_KEM_768)
+    HAVE_LIBRARIES = True
+except BackupUnavailable:  # pragma: no cover - a checkout without the backup extra
+    HAVE_LIBRARIES = False
+
+NEEDS_EXTRA = "needs the backup extra: python3 -m pip install 'xzprv[backup]'"
 
 SUITE_1 = kems.SUITE_X25519_ML_KEM_768
 SUITE_2 = kems.SUITE_X25519_HQC_128
@@ -90,6 +99,7 @@ class SuiteRegistryTests(unittest.TestCase):
             kems.suite_by_name("kyber")
 
 
+@unittest.skipUnless(HAVE_LIBRARIES, NEEDS_EXTRA)
 class CompatibilityTests(unittest.TestCase):
     """Suite 1 has to keep doing exactly what it did before the slot existed."""
 
@@ -128,6 +138,7 @@ class CompatibilityTests(unittest.TestCase):
         self.assertEqual(read_back.post_quantum, secret_key.post_quantum)
 
 
+@unittest.skipUnless(HAVE_LIBRARIES, NEEDS_EXTRA)
 class SecondSuiteTests(unittest.TestCase):
     def test_suite_2_seals_and_opens_through_the_same_reader(self):
         public_key, secret_key = kems.keygen(SUITE_2)
@@ -165,6 +176,7 @@ class SecondSuiteTests(unittest.TestCase):
         self.assertEqual(read_back.post_quantum, public_key.post_quantum)
 
 
+@unittest.skipUnless(HAVE_LIBRARIES, NEEDS_EXTRA)
 class CrossSuiteTests(unittest.TestCase):
     def test_a_suite_2_key_does_not_open_a_suite_1_container(self):
         public_key_1, _ = kems.keygen(SUITE_1)
@@ -209,6 +221,68 @@ class CrossSuiteTests(unittest.TestCase):
         self.assertIn("unknown key-agreement suite 9", str(caught.exception))
 
 
+@unittest.skipUnless(HAVE_LIBRARIES, NEEDS_EXTRA)
+@unittest.skipUnless(HAVE_LIBRARIES, NEEDS_EXTRA)
+class RefusalTests(unittest.TestCase):
+    """The refusals a reviewer asked for, each held by a test."""
+
+    def test_a_secret_key_repr_does_not_print_its_secrets(self):
+        _public_key, secret_key = kems.keygen(SUITE_1)
+        printed = repr(secret_key)
+        self.assertNotIn("classical=", printed)
+        self.assertNotIn("post_quantum=", printed)
+        self.assertIn("post_quantum_public=", printed)
+        # The secret bytes themselves are not in the text either.
+        self.assertNotIn(secret_key.classical.decode("latin-1"), printed)
+
+    def test_a_key_file_that_stops_after_its_magic_is_refused_not_crashed(self):
+        with self.assertRaises(BackupError) as caught:
+            keys.decode_secret_key(keys.MAGIC)
+        self.assertIn("truncated", str(caught.exception))
+
+    def test_a_suite_number_with_a_non_ascii_digit_is_refused(self):
+        text = keys.PUBLIC_KEY_HEADER_2 + " suite=\u00b2 name=x\nAAAA\n"
+        with self.assertRaises(BackupError):
+            keys.import_public_key(text)
+
+    def test_a_version_1_container_cut_short_of_its_tag_is_refused(self):
+        public_key, _ = kems.keygen(SUITE_1)
+        container = container_module.seal(b"wallet bytes", public_key, container_module.KIND_BACKUP)
+        with self.assertRaises(BackupError) as caught:
+            container_format.parse_header(container[:-16])
+        self.assertIn("too short", str(caught.exception))
+
+    def test_a_version_2_container_cut_short_of_its_tag_is_refused(self):
+        public_key, _ = kems.keygen(SUITE_2)
+        container = container_module.seal(b"wallet bytes", public_key, container_module.KIND_BACKUP)
+        with self.assertRaises(BackupError) as caught:
+            container_format.parse_header(container[:-16])
+        self.assertIn("too short", str(caught.exception))
+
+    def test_a_zero_x25519_ciphertext_half_is_a_refusal_not_a_crash(self):
+        public_key, secret_key = kems.keygen(SUITE_1)
+        ciphertext, _ = kems.encapsulate(public_key)
+        broken = kems.Ciphertext(
+            suite_id=SUITE_1, classical=b"\x00" * 32, post_quantum=ciphertext.post_quantum
+        )
+        with self.assertRaises(BackupError):
+            kems.decapsulate(secret_key, broken)
+
+    def test_decapsulate_refuses_a_key_whose_stored_public_half_is_not_its_own(self):
+        public_key, secret_key = kems.keygen(SUITE_1)
+        ciphertext, _ = kems.encapsulate(public_key)
+        other_public, _ = kems.keygen(SUITE_1)
+        broken = kems.SecretKey(
+            suite_id=SUITE_1,
+            classical=secret_key.classical,
+            post_quantum=secret_key.post_quantum,
+            post_quantum_public=other_public.post_quantum,
+        )
+        with self.assertRaises(BackupError):
+            kems.decapsulate(broken, ciphertext)
+
+
+@unittest.skipUnless(HAVE_LIBRARIES, NEEDS_EXTRA)
 class ConformanceTests(unittest.TestCase):
     """One vector per suite: the identifiers and lengths its encoding must carry."""
 
@@ -255,6 +329,7 @@ class ConformanceTests(unittest.TestCase):
                 self.assertEqual(container_module.open_container(container, secret_key), b"wallet bytes")
 
 
+@unittest.skipUnless(HAVE_LIBRARIES, NEEDS_EXTRA)
 class NothingAboveTheSuiteMovesTests(unittest.TestCase):
     def test_the_claim_is_byte_identical_inside_both_suites(self):
         claim = a_claim()
