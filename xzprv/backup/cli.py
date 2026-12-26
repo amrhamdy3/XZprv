@@ -74,10 +74,13 @@ def _refuse_to_replace_a_key_file(target: Path, *, force: bool) -> None:
     if force or not target.exists():
         return
     try:
-        if target.stat().st_size != key_file.SECRET_FILE_LENGTH:
-            return
         existing = target.read_bytes()
     except OSError:
+        return
+    # The file is recognised by what it is, not by its length: a suite 2 key file
+    # is a different size, and a length test would have let this replace one
+    # without --force, which is the whole thing this guard exists to stop.
+    if not existing.startswith(key_file.MAGIC):
         return
     try:
         key_file.decode_secret_key(existing)
@@ -93,8 +96,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="xzprv backup",
         description=(
-            "Seal a wallet file or a backup to a hybrid key (X25519 with ML-KEM-768), "
-            "open it again, and check a restore against what the sealed claim says. "
+            "Seal a wallet file or a backup to a hybrid key (X25519 with a post-quantum "
+            "KEM; `xzprv backup suites` lists the ones this build knows), open it again, and "
+            "check a restore against what the sealed claim says. "
             "Needs the 'backup' extra: pip install 'xzprv[backup]'."
         ),
     )
