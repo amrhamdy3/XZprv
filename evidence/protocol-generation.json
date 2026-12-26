@@ -1,0 +1,66 @@
+{
+  "what": "a claim that says which protocol generation each receipt belongs to, and a check that refuses across them",
+  "synthetic": true,
+  "funds": "none: every address and receipt here is made up",
+  "node_contacted": false,
+  "protocols_this_build_names": [
+    "ringct",
+    "fcmp++",
+    "jamtis"
+  ],
+  "cases": [
+    {
+      "case": "same_generation",
+      "claim_schema": "xzprv-restore-claim-v2",
+      "claim_protocol": "ringct",
+      "restore_protocol": "ringct",
+      "status": "pass",
+      "outputs_recovered_ok": true,
+      "outputs_recovered_detail": "all 1 claimed receipt(s) came back with the same height and amount, inside the ringct generation"
+    },
+    {
+      "case": "across_generations",
+      "claim_schema": "xzprv-restore-claim-v2",
+      "claim_protocol": "fcmp++",
+      "restore_protocol": "ringct",
+      "status": "fail",
+      "outputs_recovered_ok": false,
+      "outputs_recovered_detail": "nothing was compared across protocol generations: claim fcmp++, restore ringct. A receipt from one generation is not the receipt of another"
+    },
+    {
+      "case": "restore_states_no_generation",
+      "claim_schema": "xzprv-restore-claim-v2",
+      "claim_protocol": "ringct",
+      "restore_protocol": null,
+      "status": "pass",
+      "outputs_recovered_ok": true,
+      "outputs_recovered_detail": "all 1 claimed receipt(s) came back with the same height and amount; the restore report does not say which protocol generation it is, so that was not compared"
+    },
+    {
+      "case": "version_1_claim_unchanged",
+      "claim_schema": "xzprv-restore-claim-v1",
+      "claim_protocol": null,
+      "restore_protocol": null,
+      "status": "pass",
+      "outputs_recovered_ok": true,
+      "outputs_recovered_detail": "all 1 claimed receipt(s) came back with the same height and amount"
+    }
+  ],
+  "as_expected": true,
+  "seconds": 0.02,
+  "claims": {
+    "what_it_proves": [
+      "a version 2 claim carries a protocol generation per receipt, and a claim that names one this build does not know is refused at parse",
+      "the receipt check passes inside one generation and names the generation it compared inside",
+      "a claim and a restore that name different generations are refused, with both named, instead of being compared",
+      "a version 1 claim still parses, still encodes to the same bytes, and still checks exactly as it did"
+    ],
+    "what_it_does_not_prove": [
+      "that FCMP++ or Jamtis is supported, activated, or understood here: naming a generation is not implementing it",
+      "that a receipt's generation is true: the claim states it, and the check compares statements, not protocols",
+      "migration, a turnstile, or any conversion between generations",
+      "that the twelve checks grew: the refusal lives inside the receipt check, which is why the count is unchanged"
+    ]
+  },
+  "verdict": "pass"
+}
