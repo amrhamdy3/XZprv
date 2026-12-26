@@ -9,7 +9,12 @@ gate. Nothing here is production software and the release notes say so.
 - a git tag named `v<version>` on `main`;
 - `xzprv-<version>-py3-none-any.whl`, the installable artifact;
 - `xzprv-<version>.tar.gz`, the source archive;
-- `SHA256SUMS.txt`, the checksums of both, attached to the same release.
+- four desktop archives, one per platform: `xzprv-linux-x86_64.tar.gz`,
+  `xzprv-windows-x64.zip`, `xzprv-macos-arm64.tar.gz` and
+  `xzprv-macos-x86_64.tar.gz`, each built and then run on its own runner;
+- `SHA256SUMS.txt` over all six payloads, attached to the same release.
+
+Seven files in all.
 
 No signing key is used and none belongs in this repository. The only credential
 involved is the token GitHub gives a workflow for its own repository, which

@@ -200,8 +200,8 @@ binaries; blocks mined to a throwaway wallet; a claim sealed over what that wall
 held, with the anchor height and its block hash read from the node; a restore of
 the same wallet from its seed; the twelve checks against the node; then five
 controls that must each fail at the check named for them. `evidence/restore-claim-live.json`
-is one run of it: 80 coinbase receipts, anchor height 80 with its hash, twelve of
-twelve checks passing, five of five controls failing where they should, in 12
+is one run of it: 75 coinbase receipts, anchor height 75 with its hash, twelve of
+twelve checks passing, five of five controls failing where they should, in 17.3
 seconds. The CI job `native XMR proofs` runs the same script on the runner and
 keeps the evidence as an artifact.
 

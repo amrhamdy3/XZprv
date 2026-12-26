@@ -41,7 +41,7 @@ tar xjf monero.tar.bz2
 XZPRV_MONERO_BIN="$PWD/monero-x86_64-linux-gnu-v0.18.5.5" python3 -m xzprv demo-wrong-offset
 ```
 
-The hash check prints `monero.tar.bz2: OK`. The demo takes about 30 seconds. It
+The hash check prints `monero.tar.bz2: OK`. The demo takes about 45 seconds. It
 prints the following, in this order, and exits 0 when every step behaved the way
 this document says it does.
 
@@ -173,5 +173,5 @@ the captured run, so a change to the four lines fails offline. The native job in
 
 The captured run is `evidence/wrong-offset-demo.json`: the same transcript, each
 step's facts read from the daemon, the tool's own stdout and exit code at step 4,
-and the seed and offset named only as fingerprints. The run that produced it took about half a
-minute, mined 86 blocks and left nothing behind.
+and the seed and offset named only as fingerprints. The run that produced it took 43.7 seconds,
+mined 86 blocks and left nothing behind.

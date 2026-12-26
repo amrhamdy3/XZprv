@@ -248,6 +248,13 @@ off or guessed at.
   into categories. Which three of the twelve were meant to be excluded is not
   recorded anywhere, so the count in `docs/status.md` is now the one the file
   shows: 12.
+- **The matrix summary's cell count.** `evidence/restore-matrix.json` carries
+  `cells_proven: 4` and labels the polyseed cell `proven`, because the run it
+  records is from 18 December, before the report learned to tell a proven restore
+  from a proven refusal (commit `be01e71`, 22 December). The code at the head
+  labels that cell `refusal recorded` and counts three cells proven, which is
+  what the rows above say. The file has not been re-run since, so the two
+  disagree until it is.
 
 ## What this does not claim
 

@@ -123,7 +123,7 @@ XZPRV_MONERO_BIN=/path/to/monero-x86_64-linux-gnu-v0.18.5.5 xzprv live-subaddres
 
 This starts a local `monerod --regtest --offline` chain on loopback, with no
 network peers, mines a throwaway wallet, pays a derived subaddress, restores the
-wallet from its seed and compares. It takes about half a minute.
+wallet from its seed and compares. It takes about 45 seconds.
 
 Without the binaries the command prints
 `set --monero-bin or XZPRV_MONERO_BIN to the directory with the Monero binaries`

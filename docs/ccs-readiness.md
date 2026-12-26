@@ -1,8 +1,12 @@
 # CCS readiness
 
 The proposal is drafted at `ccs/amr-hamdy-xzprv-pq-wallet-hardening.md`. It has
-not been submitted, and it is not submittable yet: two of its front-matter fields
-are empty because they are Amr's decisions, not mine.
+not been submitted, and it is not submittable yet: `date:` and the payouts are
+empty because they are Amr's decisions, not mine. The file in this repository
+still carries the earlier three-milestone figures (an amount of 260 XMR and funds
+of 104, 104 and 52); the proposal being prepared is 16 XMR over two milestones of
+8 each, at 210 hours, so the draft has to be rewritten to that shape before it is
+submitted.
 
 Checked on 15 Dec 2026 against:
 
@@ -22,9 +26,12 @@ Checked on 15 Dec 2026 against:
 
 ## What is still missing
 
-1. **The amount, in XMR.** `amount:` is empty, and each milestone's `funds:` is
-   empty. This is a money decision and Amr's to make. Nothing in the repository
-   can supply it.
+1. **The amount, and the milestones it is split across.** The proposal being
+   prepared is 16 XMR over two milestones of 8 each, at 210 hours; the draft in
+   this repository still reads `amount: 260` with three milestones of 104, 104 and
+   52, and has to be rewritten to the two-milestone shape. The number is Amr's
+   decision and nothing in the repository can supply it, so it needs his word
+   before submission.
 2. **The date.** `date:` is filled at submission, in the CCS's own format
    (`January 31, 2019`).
 3. **His confirmation of scope and timeline.** The three milestones and the
@@ -53,6 +60,8 @@ Checked on 15 Dec 2026 against:
 
 ## What a reviewer of this repository should check
 
-`docs/f-droid.md` is the parallel gap list for the Android part of milestone 2,
-and it says plainly that no Android build exists today. If that work is funded,
-milestone 2 starts from nothing rather than from a port.
+`docs/f-droid.md` is the parallel gap list for the Android part of milestone 2.
+It records that no Android build is on `main`, and that the `android-vault`
+branch carries an experimental one, tagged `android-v0.1.1`, which seals and
+opens files and is not a wallet. If that work is funded, milestone 2 starts from
+that branch rather than from nothing.

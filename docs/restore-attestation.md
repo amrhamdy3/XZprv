@@ -24,12 +24,12 @@ So an attestation is a small JSON document, detached from the container, carryin
 | `schema` | `xzprv-restore-attestation-v1` (`xzprv/attestation.py:49`) |
 | `scheme` | the signature scheme; `ed25519` is the only one implemented (`:55`) |
 | `public_key` | the key that signed, hex |
-| `claim_digest` | `sha256` over the claim's canonical bytes (`:244`) |
+| `claim_digest` | `sha256` over the claim's canonical bytes (`:264`) |
 | `software`, `created_at` | what wrote it and when the signer says it did. **Informational**: nothing proves either |
-| `network`, `anchor`, `addresses`, `receipts`, `total_piconero` | the claim's own summary, copied (`:257`) |
+| `network`, `anchor`, `addresses`, `receipts`, `total_piconero` | the claim's own summary, copied (`:277`) |
 | `signature` | over the canonical bytes of everything above |
 
-`canonical_bytes` (`:250`) is sorted keys, compact separators, the signature field
+`canonical_bytes` (`:270`) is sorted keys, compact separators, the signature field
 removed. Two implementations that follow it sign and verify the same bytes; a
 signature over a differently-serialised document does not verify, which is the
 intended outcome rather than a bug.
@@ -41,8 +41,8 @@ the claim, signed, in a form that leaves the container behind.
 
 Signing goes through `xzprv.crypto.authorise`, the seam the repository already
 uses for spend authorisation, so the caller does not change when the scheme does
-(`:272`, `:300`). `scheme_for` (`:177`) resolves a document's scheme against
-`xzprv.crypto.SCHEMES`: a name this build knows but does not implement is refused
+(`attest` at `:292`, the `authorise` call at `:320`). `scheme_for` (`:177`)
+resolves a document's scheme against `xzprv.crypto.SCHEMES`: a name this build knows but does not implement is refused
 with **that module's** reason, and an unknown name is refused as unknown. The
 verifier does not invent an opinion about ML-DSA or SPHINCS+; it reports the one
 the project already holds.
@@ -79,7 +79,7 @@ check - the rule the restore check already holds.
 | `anchor_hash_matches` | that block's hash is the hash the attestation names |
 | `receipts_are_anchored` | each attested receipt's transaction is in the block at its height |
 
-**A check that was not asked for is not a pass.** `verify` (`:390`) runs what it
+**A check that was not asked for is not a pass.** `verify` (`:440`) runs what it
 can from what it was given, and every check it skipped becomes a note saying so:
 no expected key means the signer was not pinned; no claim means the digest was not
 compared; no chain means nothing was anchored. A report that says `pass` with two
@@ -88,7 +88,7 @@ more than it is. The report always ends with the Ed25519 note.
 
 **Nothing is compared across networks.** If the chain's network is not the
 attestation's, the anchoring check fails with that sentence instead of comparing a
-testnet claim against a mainnet record (`:480`).
+testnet claim against a mainnet record (`:538`).
 
 ## 4. Keys
 
@@ -149,6 +149,8 @@ against a real `monerod` on every push rather than only in a local demo.
 recorded chain, and writes `evidence/restore-attestation-demo.json`:
 
 - `everything_supplied` - pass, nine of nine;
+- `the_container_holds_the_attested_claim` - pass, with the claim read back out of
+  the sealed container rather than supplied by hand;
 - `stranger_with_only_the_attestation` - pass, with the two absent checks named;
 - `tampered_signature` - fails at `signature_verifies`;
 - `anchor_of_another_block` - fails at `signature_verifies`, `claim_summary_matches`
