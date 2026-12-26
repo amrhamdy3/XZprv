@@ -88,20 +88,29 @@ class ThePublishedAnchorTest(unittest.TestCase):
             "A reader cannot check what the count was measured on.",
         )
 
-    def test_the_anchor_is_on_a_remote_when_this_clone_knows_one(self):
-        refs = [
-            line.strip()
-            for line in git(ROOT, "for-each-ref", "--format=%(refname)", "refs/remotes").stdout.splitlines()
-            if line.strip()
-        ]
-        if not refs:
-            self.skipTest("this clone has no remote-tracking refs to check the anchor against")
-        for ref in refs:
-            if git(ROOT, "merge-base", "--is-ancestor", self.anchor, ref).returncode == 0:
+    def test_the_anchor_is_published_when_the_remote_can_be_asked(self):
+        # The stronger claim, and the one the bug was about. It needs the remote
+        # to answer, so a machine without network skips rather than fails: the
+        # local history check above still runs everywhere.
+        remotes = [line.strip() for line in git(ROOT, "remote").stdout.splitlines() if line.strip()]
+        if not remotes:
+            self.skipTest("this clone has no remote to check the anchor against")
+        tips = []
+        for remote in remotes:
+            listed = git(ROOT, "ls-remote", "--heads", remote)
+            if listed.returncode != 0:
+                self.skipTest(f"could not reach {remote} to check the anchor")
+            for line in listed.stdout.splitlines():
+                parts = line.split("\t")
+                if len(parts) == 2:
+                    tips.append(parts[0].strip())
+        self.assertTrue(tips, "the remotes reported no branch tips")
+        for tip in tips:
+            if git(ROOT, "merge-base", "--is-ancestor", self.anchor, tip).returncode == 0:
                 return
         self.fail(
-            f"docs/status.md names {self.anchor}, which no remote-tracking ref contains "
-            f"({', '.join(refs)}). Push the commit the count was measured on, then measure again."
+            f"docs/status.md names {self.anchor}, which no branch on any remote contains. "
+            "Push the commit the count was measured on, then measure again."
         )
 
 
@@ -121,7 +130,7 @@ class TheAnchorRefusalTest(unittest.TestCase):
         commit_a_file(self.root)
         with self.assertRaises(self.module.CountError) as caught:
             self.module.anchor_of(self.root)
-        self.assertIn("on no remote-tracking ref", str(caught.exception))
+        self.assertIn("is on no remote", str(caught.exception))
 
     def test_a_commit_is_accepted_once_a_remote_holds_it(self):
         origin = Path(self.temporary.name) / "origin.git"

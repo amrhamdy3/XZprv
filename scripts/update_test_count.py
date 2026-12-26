@@ -18,8 +18,7 @@ each time it is run.
 That commit also has to be one a reader can reach. A local commit that was never
 pushed looks verifiable and is not: the line named `4d6e298` for a day, and that
 commit has never existed in this repository. So the script checks the commit it is
-about to write against the remote-tracking refs and refuses when no remote holds
-it. The order that follows from that check is: push the tree, run this script, then
+about to write against the remotes themselves and refuses when no remote holds it. The order that follows from that check is: push the tree, run this script, then
 commit and push the line it writes. Running it before the push is refused rather
 than quietly anchoring the line to a SHA nobody else can fetch.
 
@@ -113,28 +112,45 @@ def git(worktree: Path, *args: str) -> subprocess.CompletedProcess:
     )
 
 
-def remote_refs(worktree: Path) -> list[str]:
-    """Every remote-tracking ref this clone knows, in a stable order."""
+def remote_tips(worktree: Path) -> list[tuple[str, str, str]]:
+    """Every branch tip the configured remotes report, as (remote, sha, ref).
 
-    listing = git(worktree, "for-each-ref", "--format=%(refname)", "refs/remotes")
-    if listing.returncode != 0:
-        raise CountError(f"git for-each-ref failed in {worktree}: {listing.stderr.strip()}")
-    return [line.strip() for line in listing.stdout.splitlines() if line.strip()]
+    Asked of the remote rather than read off the local remote-tracking refs: a
+    clone whose fetch refspec covers one branch would otherwise call a pushed
+    commit unreachable. A remote that cannot be asked raises, because "could not
+    ask" and "not there" must not come out as the same answer.
+    """
+
+    remotes = git(worktree, "remote")
+    if remotes.returncode != 0:
+        raise CountError(f"git remote failed in {worktree}: {remotes.stderr.strip()}")
+    tips: list[tuple[str, str, str]] = []
+    for remote in [line.strip() for line in remotes.stdout.splitlines() if line.strip()]:
+        listed = git(worktree, "ls-remote", "--heads", remote)
+        if listed.returncode != 0:
+            raise CountError(
+                f"git ls-remote {remote} failed, so whether the commit is published cannot be "
+                f"established: {listed.stderr.strip()}"
+            )
+        for line in listed.stdout.splitlines():
+            parts = line.split("\t")
+            if len(parts) == 2:
+                tips.append((remote, parts[0].strip(), parts[1].strip()))
+    return tips
 
 
 def is_on_a_remote(worktree: Path, commit: str) -> bool:
-    """Whether any remote-tracking ref contains this commit.
+    """Whether a branch on some remote has this commit in its history."""
 
-    A ref that does not contain it is not an answer, so a git that cannot walk the
-    history raises rather than returning False: "not reachable" and "could not
-    tell" must not end up as the same value here.
-    """
-
-    refs = remote_refs(worktree)
-    if not refs:
-        return False
-    for ref in refs:
-        contained = git(worktree, "merge-base", "--is-ancestor", commit, ref)
+    for remote, sha, ref in remote_tips(worktree):
+        if git(worktree, "cat-file", "-e", f"{sha}^{{commit}}").returncode != 0:
+            fetched = git(worktree, "fetch", "-q", remote, ref)
+            if fetched.returncode != 0:
+                raise CountError(
+                    f"could not fetch {ref} from {remote} to check whether {commit} is on it: "
+                    f"{fetched.stderr.strip()}"
+                )
+        contained = git(worktree, "merge-base", "--is-ancestor", commit, sha)
         if contained.returncode == 0:
             return True
         if contained.returncode != 1:
@@ -168,9 +184,8 @@ def anchor_of(worktree: Path) -> str:
     commit = rev.stdout.strip()
     if not is_on_a_remote(worktree, commit):
         raise CountError(
-            f"{commit[:7]} is on no remote-tracking ref, so a reader of the line could not "
-            "fetch it and check what the count was measured on. Push this commit first, "
-            "then run this again"
+            f"{commit[:7]} is on no remote, so a reader of the line could not fetch it and "
+            "check what the count was measured on. Push this commit first, then run this again"
         )
     short = git(worktree, "rev-parse", "--short", "HEAD")
     if short.returncode != 0 or not short.stdout.strip():
