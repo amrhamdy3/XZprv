@@ -145,6 +145,26 @@ above the container moved.
 **Does not claim.** That either scheme is safe, reviewed, or chosen. It claims
 only that changing the choice is a small change.
 
+**Done, 26 December 2026.** `xzprv/backup/kems.py` is the suite registry,
+container version 2 carries the suite and its own component lengths, the key file
+carries the suite, and `backup suites` lists what the build knows.
+`scripts/suite_slot_demo.py` records `evidence/suite-slot.json`: two containers
+over one claim, 2,967 bytes at version 1 and 7,370 bytes at version 2, the claim's
+bytes and digest identical inside both (8fa744df...), the twelve restore checks
+reporting the same result for both, and both cross-suite attempts refused by name.
+
+Three things worth keeping from the work:
+
+- Suite 2 is **HQC-128**, which is code-based, not lattice-based. A second
+  lattice KEM would have left open whether the slot is a slot or an alias.
+- Suite 1 keeps writing version 1, not version 2. A container sealed today still
+  opens in the implementations that already read it, which is the whole point of
+  "containers written today still open".
+- The old key-file check that refused a secret key whose stored public half was
+  not the one inside it had to move with the key: the suite registry now validates
+  it, so a damaged key file is still refused as damaged rather than failing later
+  as "wrong key". Two tests caught that when the slot was introduced.
+
 ### Stage 5 - knowing which protocol a receipt belongs to
 
 **Deliverable.** A claim field naming the protocol generation a receipt belongs to
