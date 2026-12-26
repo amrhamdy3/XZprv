@@ -201,6 +201,11 @@ def parse_header_v2(data: bytes) -> dict:
     if len(nonce) != NONCE_SIZE:
         raise BackupError("truncated nonce")
     position += NONCE_SIZE
+    if len(data) < position + TAG_SIZE:
+        raise BackupError(
+            f"too short to be a version {FORMAT_VERSION_2} container: {len(data)} bytes, at "
+            f"least {position + TAG_SIZE} needed for the header and the tag"
+        )
     try:
         public_key = encoding.decode_public(encoded_public, suite.suite_id)
         kem_ciphertext = encoding.decode_ciphertext(encoded_ciphertext, suite.suite_id)
@@ -253,6 +258,11 @@ def parse_header(container: bytes) -> dict:
 
     if version == FORMAT_VERSION_2:
         return parse_header_v2(data)
+    if len(data) < HEADER_LENGTH + TAG_SIZE:
+        raise BackupError(
+            f"too short to be a version {FORMAT_VERSION} container: {len(data)} bytes, at least "
+            f"{HEADER_LENGTH + TAG_SIZE} needed"
+        )
 
     position = 12
     public_length = int.from_bytes(data[position : position + 4], "big")
