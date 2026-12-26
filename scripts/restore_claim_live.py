@@ -527,7 +527,10 @@ def main(argv: list[str] | None = None) -> int:
                 ],
             }
 
-    text = json.dumps(evidence, indent=2)
+    # One space of indentation, not two: the evidence file is written through an
+    # editor that collapses runs of spaces, and a file whose bytes survive the
+    # round trip is worth more than a wider margin.
+    text = json.dumps(evidence, indent=1)
     if args.json_out:
         Path(args.json_out).write_text(text, encoding="utf-8")
     print(json.dumps({key: evidence[key] for key in ("verdict", "chain", "restore", "seconds", "controls_as_expected")}, indent=2))
