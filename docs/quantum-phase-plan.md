@@ -127,6 +127,12 @@ the check named for it. Two corrections to this stage as planned:
   testnet claim against a mainnet record. That was not in the plan and is the
   obvious hole in it.
 
+**Closed 26 December 2026.** The attestation had only ever been verified against a
+recorded chain. `scripts/restore_claim_live.py` now signs an attestation of the
+live claim and verifies it against the node that mined the chain, with two
+controls: an anchor of another block, and a key the verifier was not told to
+expect. Both fail where they should, and the native CI job runs the script.
+
 ### Stage 4 - the key agreement is a slot, not a choice
 
 **Deliverable.** A second post-quantum KEM identifier behind the composite

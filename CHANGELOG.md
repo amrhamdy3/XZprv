@@ -3,6 +3,28 @@
 Entries are written from the commits, grouped by release. XZprv is a test-only
 prototype: a release records what the tree does, and carries no support promise.
 
+## Unreleased - the attestation against a node, 26 December 2026
+
+Not tagged and not released.
+
+### Added
+
+- `scripts/restore_claim_live.py` signs an attestation of the live claim and
+  verifies it against the node that mined the chain, so the attestation is no
+  longer only checked against a recorded chain. Two controls: an attestation whose
+  anchor names another block fails at `anchor_hash_matches`, and one checked
+  against a key the verifier was not told to expect fails at
+  `public_key_is_the_expected_one`.
+- `evidence/restore-claim-live.json` now carries that run: twelve of twelve checks
+  against the node, five of five restore controls, the attestation passing all
+  nine of its checks, and two of two attestation controls as expected.
+
+### Not claimed
+
+- No mainnet and no public network: the chain is a throwaway local testnet chain.
+- Nothing about who a key belongs to: the pin is the verifier's own expectation.
+
+
 ## Unreleased - which protocol generation a receipt belongs to, 26 December 2026
 
 Not tagged and not released.
