@@ -29,7 +29,6 @@ from .. import __version__ as XZPRV_VERSION
 from ..errors import XzprvError
 from .errors import BackupError, BackupUnavailable
 from .format import KIND_BACKUP, KIND_WALLET
-from .hybrid import kem_generate, public_key_of
 
 _KIND_BY_NAME = {"wallet": KIND_WALLET, "backup": KIND_BACKUP}
 
@@ -303,7 +302,13 @@ def _suites(args: argparse.Namespace) -> int:
 
 def _pubkey(args: argparse.Namespace) -> int:
     secret_key = key_file.decode_secret_key(Path(args.key).read_bytes())
-    public_key = public_key_of(secret_key)
+    # The suite-aware helper: a suite 2 key file is one `keygen --suite` writes,
+    # and the suite 1 helper would read its 2,241-byte public half as a damaged
+    # ML-KEM-768 one and raise a ValueError out of a command whose job is to
+    # print a public key.
+    from . import kems
+
+    public_key = kems.public_key_of(secret_key)
     text = key_file.export_public_key(public_key)
     if args.out:
         Path(args.out).write_text(text, encoding="utf-8")
