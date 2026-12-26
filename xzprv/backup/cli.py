@@ -45,19 +45,26 @@ def _write_owner_only(path: Path, data: bytes) -> None:
 
     descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, SECRET_FILE_MODE)
     # os.open's mode applies only to a file it creates, so a file that was here
-    # before keeps whatever mode it had. It is set on the open descriptor, before
-    # any of the secret is written: a chmod after the write leaves the secret
+    # before keeps whatever mode it had. The mode is set before any of the secret
+    # is written: on the descriptor where the platform has an fchmod for it, and
+    # by path where it does not. A chmod after the write leaves the secret
     # readable to anyone who can list the directory until it runs, and for good
-    # if the write stops part-way.
-    tightened = True
+    # if the write stops part-way. The file is empty at either point, so the
+    # fallback is not a window, and a file neither call can tighten is never
+    # written at all.
     try:
         os.fchmod(descriptor, SECRET_FILE_MODE)
-    except OSError:  # pragma: no cover - a platform without fchmod tightens after the write
-        tightened = False
+    except (AttributeError, OSError):
+        # Windows has no fchmod, and a filesystem can refuse one. The path still
+        # names the file that was truncated a moment ago, and nothing has been
+        # written into it yet.
+        try:
+            os.chmod(path, SECRET_FILE_MODE)
+        except OSError:
+            os.close(descriptor)
+            raise
     with os.fdopen(descriptor, "wb") as stream:
         stream.write(data)
-    if not tightened:
-        os.chmod(path, SECRET_FILE_MODE)
 
 
 def _kind(value: str) -> int:
