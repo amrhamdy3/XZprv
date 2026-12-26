@@ -14,7 +14,7 @@ Run it with the official Monero binaries:
 XZPRV_MONERO_BIN=/path/to/monero python3 -m xzprv restore-matrix --json-out evidence/restore-matrix.json
 ```
 
-The run in `evidence/restore-matrix.json` took 48 seconds, mined 75 blocks on a
+The run in `evidence/restore-matrix.json` took 41.7 seconds, mined 75 blocks on a
 peerless local stagenet node, made five throwaway wallets, paid two of them and
 restored six times. 14 checks, all passing, three cells proven by that run, and
 the polyseed cell recording the pinned engine's refusal: a refusal is a proven
@@ -228,33 +228,36 @@ where the seed and the offset appear only as SHA-256 fingerprints.
 
 ## Recorded numbers that do not reconcile
 
-Two numbers in the records disagree with each other or with the code, and
-neither has been explained. They are written down here instead of being rounded
-off or guessed at.
+Some numbers in these records have disagreed with the code or with each other.
+They stay here, written down rather than rounded off, and each says whether it is
+settled or still open.
 
-- **The captured chain record.** `evidence/restore-matrix.json` records
-  `blocks_mined: 75` and `tip: 82`, and then a payment at height 83 and a second
-  at height 95. `tip` is read as the daemon's height minus one straight after
-  the mine, and `blocks_mined` is the number the run asked for, so the two
-  differ by seven blocks: either the chain already held seven blocks when the
-  mine started, or the two fields were captured from different states. A fresh
-  data directory holds only its genesis block. The payment heights fit a tip of
-  82, so the record is internally plausible and still not reproducible from the
-  code as it stands. The run has not been repeated to settle it, and the numbers
-  here are what that capture says, not a claim that this is what a run does now.
+- **The captured chain record.** Still open. `evidence/restore-matrix.json`
+  records `blocks_mined: 75` and `tip: 88`, and then a payment at height 89 and a
+  second at height 104. `tip` is the daemon's height minus one straight after the
+  mine, and `blocks_mined` is the number the run asked for, so the two differ by
+  thirteen blocks. The previous capture of the same command differed by seven,
+  which is what rules out a fixed offset and a chain that already held blocks:
+  `LocalMoneroChain.mine` waits until the polled height reaches `start + blocks`
+  and then stops mining, polling every 0.4 seconds, and the daemon mines on while
+  that poll and the `stop_mining` round trip take effect. Blocks that land in
+  that gap are counted in `tip` and not in `blocks_mined`. The payment heights
+  fit the recorded tip, so the record is one chain and the gap is overshoot; the
+  exact size of the overshoot belongs to the machine and the moment, and it will
+  differ again on the next run.
 - **The subaddress check count.** `docs/status.md` used to say the subaddress run
   has "9 wallet checks". `evidence/subaddress-recovery.json` holds 12 named
   checks, all true, plus the two negative controls, and the run reports no split
   into categories. Which three of the twelve were meant to be excluded is not
   recorded anywhere, so the count in `docs/status.md` is now the one the file
   shows: 12.
-- **The matrix summary's cell count.** `evidence/restore-matrix.json` carries
-  `cells_proven: 4` and labels the polyseed cell `proven`, because the run it
-  records is from 18 December, before the report learned to tell a proven restore
-  from a proven refusal (commit `be01e71`, 22 December). The code at the head
-  labels that cell `refusal recorded` and counts three cells proven, which is
-  what the rows above say. The file has not been re-run since, so the two
-  disagree until it is.
+- **The matrix summary's cell count.** Settled on 26 December 2026 by re-running
+  the command: `evidence/restore-matrix.json` now carries `cells_proven: 3` of
+  four and labels the polyseed cell `refusal recorded`, which is what the rows
+  above say. Before that run the file carried `cells_proven: 4` and called the
+  polyseed cell `proven`, because it was written on 18 December, before the
+  report learned to tell a proven restore from a proven refusal (commit
+  `be01e71`, 22 December).
 
 ## What this does not claim
 
