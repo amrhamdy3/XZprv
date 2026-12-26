@@ -123,6 +123,26 @@ its verdict and every note. `--json` emits the same report as one object. `--cha
 FILE` reads a recorded chain instead of a node, which is what the tests and the
 demo use.
 
+## 5a. Against a node, not only against a record
+
+Stage three was built against a recorded chain, which left the one sentence nobody
+had tested: that a stranger with the attestation, the public key and a node can
+check it. `scripts/restore_claim_live.py` now does exactly that as part of the
+live run: it mines a throwaway testnet chain, seals a claim over what the wallet
+held, restores the wallet from its seed, runs the twelve checks against the node,
+signs an attestation of the same claim, and verifies it with the node's own
+answers as the chain facts - no recorded file anywhere in the path.
+
+`evidence/restore-claim-live.json` is one such run. The attestation verifies with
+all nine of its checks, and two controls fail where they should: an attestation
+whose anchor names another block's hash fails at `anchor_hash_matches` (and, since
+the document was edited after signing, at `signature_verifies`), and the same
+document checked against a key the verifier was not told to expect fails at
+`public_key_is_the_expected_one`.
+
+The `native XMR proofs` CI job runs this script, so the attestation is now checked
+against a real `monerod` on every push rather than only in a local demo.
+
 ## 6. What it shows, and what it does not
 
 `scripts/restore_attestation_demo.py` runs ten cases over a synthetic claim and a
