@@ -7,7 +7,7 @@
     {
       "suite_id": 1,
       "suite": "x25519-ml-kem-768",
-      "key_agreement": "X25519 + ML-KEM-768",
+      "agreement": "X25519 + ML-KEM-768",
       "status": "the suite the shipped container uses",
       "container_version": 1,
       "container_format": "xzprv-sealed-v1",
@@ -15,7 +15,7 @@
       "overhead_bytes": 2893,
       "key_file_bytes": 3628,
       "key_file_version": 1,
-      "sealed_to_fingerprint": "1010 2B0C 3624 17A1 39C0 FF16 0F7A 5F93 3E14 6F73 9711 AFCB 7AD0 A39C 5959 B953",
+      "sealed_to_fingerprint": "4EF6 901C 4558 380E F5E5 6E80 B617 8B4B 8EA9 F078 D976 D82A F45F A856 8BF1 0EF0",
       "payload_is_the_wallet": true,
       "claim_bytes": 467,
       "claim_digest": "8fa744dfd0fe8a84fd735f98acdbb886b050d0f47fcc764990442834197d0dea",
@@ -75,7 +75,7 @@
     {
       "suite_id": 2,
       "suite": "x25519-hqc-128",
-      "key_agreement": "X25519 + HQC-128",
+      "agreement": "X25519 + HQC-128",
       "status": "a second suite, carried to prove the slot is a slot",
       "container_version": 2,
       "container_format": "xzprv-sealed-v2",
@@ -83,7 +83,7 @@
       "overhead_bytes": 7296,
       "key_file_bytes": 4607,
       "key_file_version": 2,
-      "sealed_to_fingerprint": "957B 6B00 9CA8 26D2 78FD F4A9 A2EF 491C 6B12 F000 D1D3 BF6E 059C 2E99 B765 A17B",
+      "sealed_to_fingerprint": "3910 CA76 26D1 CFB3 BC2C 65EE F1F7 5F7D F3F4 3C39 B422 6C8A E449 1D48 32EC B492",
       "payload_is_the_wallet": true,
       "claim_bytes": 467,
       "claim_digest": "8fa744dfd0fe8a84fd735f98acdbb886b050d0f47fcc764990442834197d0dea",
@@ -155,7 +155,7 @@
       "reason": "this container is suite 2 (x25519-hqc-128) and the key is suite 1 (x25519-ml-kem-768): a key from one suite never opens a container from another"
     }
   ],
-  "claim_bytes_identical_across_suites": true,
+  "claim_digests_identical_across_suites": true,
   "restore_check_identical_across_suites": true,
   "seconds": 0.02,
   "claims": {
