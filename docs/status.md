@@ -44,8 +44,10 @@ real funds.
 | the wallet build matters for a local hidden-amount chain | a regtest chain carries the newest fork version on every block, and the wallet checks a block's version against the **mainnet** schedule, where that version starts millions of blocks up. So the wallet calls our own daemon outdated and refuses to refresh: with v0.18.5.5 that was `Unexpected hard fork version v16 at height 40`, the error tracked upstream as monero-project/monero#8600. The harness now passes `--allow-mismatched-daemon-version` to `monero-wallet-rpc` when that binary has the flag, which skips that one check and nothing else; v0.18.1.0 has no such flag and does not need one, so the harness asks the binary instead of comparing version numbers. With that, all four native checks pass on **v0.18.5.5**, whose tarball SHA256 `143522112e46ff2a878e96986302da732fa51a34411e4a3a75e75c3775f82978` is the line on getmonero's signed list: `live-xmr --blocks 70` in 42.8s, `live-ringct` in 61.7s with the chain at hard-fork version 16 (so RingCT is active), `live-subaddress` in 42.5s, and `demo-wrong-offset` exit 0. That pin is a testing detail, not a recommendation |
 | the chain is isolated and leaves nothing behind | `--testnet --offline`, random loopback ports, no peers; the run deletes its data directory and the adapter deletes the wallet file it restored |
 
-805 tests (758 pass with the backup extra installed, 47 skip, of which 45 need
-`XZPRV_MONERO_BIN` set and 2 need GTK and a display), Python 3.10.12, Linux, no
+806 tests (759 pass with the backup extra installed, 47 skip, of which 45 need
+`XZPRV_MONERO_BIN` set and 2 need GTK and a display), measured on Python 3.11.18,
+the floor in `pyproject.toml`, with CI covering 3.11 through 3.15. A run on
+Python 3.10.12 collects the same 806 and skips the same 47. Linux, no
 third-party packages in the harness itself.
 
 ## What this milestone established about the engine
