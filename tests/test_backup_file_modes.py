@@ -110,6 +110,27 @@ class SecretFileModeTests(unittest.TestCase):
                 f"an existing key file stayed at mode {oct(_mode(target))}",
             )
 
+    def test_a_write_that_stops_part_way_leaves_the_file_owner_only(self):
+        """The mode is set before the secret is written, not after it.
+
+        A chmod after the write runs only when the write finished, so a file that
+        was here at 0o644 stays readable to everyone if the write raises, and was
+        readable while it ran. The mode is set on the open descriptor instead,
+        which is before a single byte of the secret lands.
+        """
+
+        with TemporaryDirectory() as raw:
+            target = Path(raw) / "vault.key"
+            target.write_bytes(b"an older key file somebody left here")
+            os.chmod(target, 0o644)
+            with self.assertRaises(TypeError):
+                backup_cli._write_owner_only(target, "not bytes")
+            self.assertEqual(
+                _mode(target),
+                OWNER_ONLY,
+                f"a failed write left the file at mode {oct(_mode(target))}",
+            )
+
 
 
 @unittest.skipUnless(HAVE_LIBRARIES, NEEDS_EXTRA)
