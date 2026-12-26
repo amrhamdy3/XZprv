@@ -19,6 +19,7 @@ import io
 import os
 import unittest
 from pathlib import Path
+from unittest import mock
 from tempfile import TemporaryDirectory
 
 from xzprv import backup
@@ -108,6 +109,42 @@ class SecretFileModeTests(unittest.TestCase):
                 _mode(target),
                 OWNER_ONLY,
                 f"an existing key file stayed at mode {oct(_mode(target))}",
+            )
+
+    def test_a_platform_without_fchmod_still_writes_an_owner_only_file(self):
+        """Windows has no os.fchmod, and a missing attribute is not an OSError.
+
+        A handler that caught only OSError would let AttributeError out of the
+        write, after O_TRUNC had already emptied the file that was here.
+        """
+
+        with TemporaryDirectory() as raw:
+            target = Path(raw) / "vault.key"
+            target.write_bytes(b"an older key file somebody left here")
+            os.chmod(target, 0o644)
+            with mock.patch.object(backup_cli.os, "fchmod", side_effect=AttributeError("no fchmod")):
+                backup_cli._write_owner_only(target, b"the secret")
+            self.assertEqual(target.read_bytes(), b"the secret")
+            self.assertEqual(
+                _mode(target),
+                OWNER_ONLY,
+                f"a platform without fchmod left the file at mode {oct(_mode(target))}",
+            )
+
+    def test_a_write_that_fails_when_fchmod_fails_leaves_the_file_owner_only(self):
+        """The fallback tightens the empty file, not the file holding the secret."""
+
+        with TemporaryDirectory() as raw:
+            target = Path(raw) / "vault.key"
+            target.write_bytes(b"an older key file somebody left here")
+            os.chmod(target, 0o644)
+            with mock.patch.object(backup_cli.os, "fchmod", side_effect=OSError("refused")):
+                with self.assertRaises(TypeError):
+                    backup_cli._write_owner_only(target, "not bytes")
+            self.assertEqual(
+                _mode(target),
+                OWNER_ONLY,
+                f"a failed write left the file at mode {oct(_mode(target))}",
             )
 
     def test_a_write_that_stops_part_way_leaves_the_file_owner_only(self):
