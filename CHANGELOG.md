@@ -61,10 +61,13 @@ Not tagged and not released.
 - `scripts/suite_slot_demo.py` compares claim digests rather than claim lengths,
   and its verdict requires a passing twelve-check restore report for both suites
   rather than two matching reports.
-- A file that already exists is tightened to owner-only on the open descriptor,
-  before the secret is written, rather than by a `chmod` after the write: a write
-  that stopped part-way left the key file, or the recovered wallet, at whatever
-  mode the file had, which is 0o644 on a normal machine.
+- A file that already exists is tightened to owner-only before the secret is
+  written, rather than by a `chmod` after the write: a write that stopped
+  part-way left the key file, or the recovered wallet, at whatever mode the file
+  had, which is 0o644 on a normal machine. The mode is set on the open
+  descriptor, and by path where the platform has no `fchmod` - Windows raises
+  `AttributeError` there, which the old handler did not catch - so the same holds
+  on both.
 - An attestation whose address entries are not address entries - no index, no
   address, no total - is refused as malformed, as a receipt already was, instead
   of passing the shape check and reporting a pass.
