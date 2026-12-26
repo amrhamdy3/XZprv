@@ -111,8 +111,8 @@ on Monero.
 **Done, 25 December 2026.** `xzprv/attestation.py` is the document and the
 verifier, `backup attest-keygen`, `backup attest` and `backup verify-attestation`
 are the way in, `docs/restore-attestation.md` is the write-up, and
-`scripts/restore_attestation_demo.py` records nine cases in
-`evidence/restore-attestation-demo.json` - two passes and seven failures, each at
+`scripts/restore_attestation_demo.py` records ten cases in
+`evidence/restore-attestation-demo.json` - three passes and seven failures, each at
 the check named for it. Two corrections to this stage as planned:
 
 - "the same tests over two schemes through the existing seam" cannot be done

@@ -86,9 +86,14 @@ peers and the wallet RPC only knows that daemon.
   check one against a chain. The one such check is a build of monero master on a
   private chain, recorded in `docs/restore-matrix.md`.
 - **The hybrid backup format.** Sealed containers ship in this build: `python3 -m
-  xzprv backup` has keygen, pubkey, seal, describe and open, and every container
-  is sealed to X25519 and ML-KEM-768 at once, designed so that it opens only if
-  both halves are broken; `tests/test_backup.py` drives the case where the
+  xzprv backup` has keygen, pubkey, seal, describe and open. The key agreement
+  is a suite slot rather than a fixed scheme: suite 1, X25519 with ML-KEM-768, is
+  what the shipped container uses, at container version 1, and suite 2, X25519
+  with HQC-128, is carried at version 2 to show that a second suite is a new
+  identifier and a new version rather than a change to the claim, the check or the
+  reader above it. Neither suite is a claim that a KEM has been chosen. A
+  container opens only if both halves of its own suite are broken;
+  `tests/test_backup.py` drives the case where the
   classical half is rewritten with an attacker-held key, and the container still
   does not open. That is not a verified guarantee: nobody outside has
   reviewed the format, and it seals files rather than making the wallet

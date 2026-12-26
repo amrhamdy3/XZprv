@@ -125,7 +125,7 @@ demo use.
 
 ## 6. What it shows, and what it does not
 
-`scripts/restore_attestation_demo.py` runs nine cases over a synthetic claim and a
+`scripts/restore_attestation_demo.py` runs ten cases over a synthetic claim and a
 recorded chain, and writes `evidence/restore-attestation-demo.json`:
 
 - `everything_supplied` - pass, nine of nine;
