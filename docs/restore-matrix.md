@@ -14,7 +14,7 @@ Run it with the official Monero binaries:
 XZPRV_MONERO_BIN=/path/to/monero python3 -m xzprv restore-matrix --json-out evidence/restore-matrix.json
 ```
 
-The run in `evidence/restore-matrix.json` took 48 seconds, mined 75 blocks on a
+The run in `evidence/restore-matrix.json` took 41.7 seconds, mined 75 blocks on a
 peerless local stagenet node, made five throwaway wallets, paid two of them and
 restored six times. 14 checks, all passing, three cells proven by that run, and
 the polyseed cell recording the pinned engine's refusal: a refusal is a proven
