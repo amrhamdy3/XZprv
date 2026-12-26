@@ -119,7 +119,7 @@ def main(argv: list[str] | None = None) -> int:
             {
                 "suite_id": suite_id,
                 "suite": suite.name,
-                "key_agreement": suite.display,
+                "agreement": suite.display,
                 "status": suite.status,
                 "container_version": parsed["version"],
                 "container_format": parsed["format"],
@@ -156,7 +156,7 @@ def main(argv: list[str] | None = None) -> int:
                 }
             )
 
-    claim_bytes = {row["claim_bytes"] for row in suites}
+    claim_digests = {row["claim_digest"] for row in suites}
     checks = {tuple(row["restore_check_checks"]) for row in suites}
     evidence = {
         "what": "the key agreement as a suite slot: two suites, one reader, one claim",
@@ -165,7 +165,7 @@ def main(argv: list[str] | None = None) -> int:
         "node_contacted": False,
         "suites": suites,
         "cross_suite_attempts": cross,
-        "claim_bytes_identical_across_suites": len(claim_bytes) == 1,
+        "claim_digests_identical_across_suites": len(claim_digests) == 1,
         "restore_check_identical_across_suites": len(checks) == 1,
         "seconds": round(time.time() - started, 2),
         "claims": {
@@ -183,11 +183,21 @@ def main(argv: list[str] | None = None) -> int:
             ],
         },
     }
+    # Every part of the claim has to hold on its own: the payload, the claim read
+    # back, the same digest in both containers, a passing restore check of exactly
+    # twelve checks in both, and both cross-suite attempts refused. Two suites
+    # agreeing on a failure is not a pass.
     evidence["verdict"] = (
         "pass"
         if all(row["payload_is_the_wallet"] and row["claim_read_back_is_the_original"] for row in suites)
-        and evidence["claim_bytes_identical_across_suites"]
+        and evidence["claim_digests_identical_across_suites"]
         and evidence["restore_check_identical_across_suites"]
+        and all(
+            row["restore_check_status"] == restorecheck.PASS
+            and len(row["restore_check_checks"]) == len(restorecheck.CHECK_MEANINGS)
+            and all(ok for _name, ok in row["restore_check_checks"])
+            for row in suites
+        )
         and all(not item["opened"] for item in cross)
         else "fail"
     )
@@ -195,7 +205,7 @@ def main(argv: list[str] | None = None) -> int:
     text = json.dumps(evidence, indent=2)
     if args.json_out:
         Path(args.json_out).write_text(text + "\n", encoding="utf-8")
-    print(json.dumps({key: evidence[key] for key in ("verdict", "claim_bytes_identical_across_suites", "restore_check_identical_across_suites", "seconds")}, indent=2))
+    print(json.dumps({key: evidence[key] for key in ("verdict", "claim_digests_identical_across_suites", "restore_check_identical_across_suites", "seconds")}, indent=2))
     for row in suites:
         print(
             f"  suite {row['suite_id']} {row['suite']}: container v{row['container_version']}, "
