@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Union
 
 from . import format as container_format
-from . import hybrid
+from . import hybrid, kems
 from .errors import BackupError, BackupUnavailable
 from .format import (
     AEAD_AES_256_GCM,
@@ -101,15 +101,48 @@ def aead_library():
     return AESGCM, HKDF, hashes, InvalidTag
 
 
-def _derive_key(secret: bytes, kind: int) -> bytes:
+def _derive_key(secret: bytes, kind: int, version: int = FORMAT_VERSION) -> bytes:
     _, HKDF, hashes, _ = aead_library()
-    info = KDF_LABEL + bytes([FORMAT_VERSION, kind, AEAD_AES_256_GCM])
+    info = KDF_LABEL + bytes([version, kind, AEAD_AES_256_GCM])
     return HKDF(
         algorithm=hashes.SHA256(),
         length=KEY_SIZE,
         salt=b"",
         info=info,
     ).derive(secret)
+
+
+def _as_public(recipient) -> "kems.PublicKey":
+    """A public key as the suite registry sees it, whichever type was handed in.
+
+    ``hybrid.KemPublicKey`` is the suite 1 type every caller uses today; a suite
+    beyond it hands in ``kems.PublicKey``. Both are accepted here so the container
+    code has one path, and a key of any other kind is a type error rather than a
+    later attribute error.
+    """
+
+    if isinstance(recipient, hybrid.KemPublicKey):
+        return kems.PublicKey(
+            suite_id=kems.SUITE_X25519_ML_KEM_768,
+            classical=recipient.classical,
+            post_quantum=recipient.post_quantum,
+        )
+    if isinstance(recipient, kems.PublicKey):
+        return recipient
+    raise TypeError("the recipient is a hybrid KEM public key")
+
+
+def _as_secret(recipient) -> "kems.SecretKey":
+    if isinstance(recipient, hybrid.KemSecretKey):
+        return kems.SecretKey(
+            suite_id=kems.SUITE_X25519_ML_KEM_768,
+            classical=recipient.classical,
+            post_quantum=recipient.post_quantum,
+            post_quantum_public=recipient.post_quantum_public,
+        )
+    if isinstance(recipient, kems.SecretKey):
+        return recipient
+    raise TypeError("the recipient is a hybrid KEM secret key")
 
 
 def seal(
@@ -121,8 +154,7 @@ def seal(
 
     if not isinstance(plaintext, (bytes, bytearray)):
         raise TypeError("the plaintext is bytes")
-    if not isinstance(recipient, hybrid.KemPublicKey):
-        raise TypeError("the recipient is a hybrid KEM public key")
+    recipient = _as_public(recipient)
     container_format.require_kind(kind)
     if len(plaintext) > MAX_PAYLOAD:
         raise BackupError(
@@ -131,7 +163,7 @@ def seal(
         )
     AESGCM, _, _, _ = aead_library()
     try:
-        ciphertext, secret = hybrid.kem_encapsulate(recipient)
+        ciphertext, secret = kems.encapsulate(recipient)
     except ValueError as exc:
         # An all-zero or low-order X25519 half is a well-formed key of the right
         # length, so it reaches the key agreement and is refused there. That is a
@@ -142,8 +174,18 @@ def seal(
             "this build accepts"
         ) from exc
     nonce = os.urandom(NONCE_SIZE)
-    header = build_header(kind, recipient, ciphertext, nonce)
-    sealed = AESGCM(_derive_key(secret, kind)).encrypt(nonce, bytes(plaintext), header)
+    if recipient.suite_id == kems.SUITE_X25519_ML_KEM_768:
+        # Suite 1 keeps writing version 1: a container this build seals today has
+        # to open in the implementations that already read it, so the new version
+        # is written only by a suite those implementations never had.
+        header = build_header(kind, recipient, ciphertext, nonce)
+        version = FORMAT_VERSION
+    else:
+        header = container_format.build_header_v2(
+            kind, recipient.suite_id, recipient, ciphertext, nonce
+        )
+        version = container_format.FORMAT_VERSION_2
+    sealed = AESGCM(_derive_key(secret, kind, version)).encrypt(nonce, bytes(plaintext), header)
     return header + sealed
 
 
@@ -154,8 +196,7 @@ def open_container(
 ) -> bytes:
     """Recover the file inside a container. Any alteration is a refusal."""
 
-    if not isinstance(recipient, hybrid.KemSecretKey):
-        raise TypeError("the recipient is a hybrid KEM secret key")
+    recipient = _as_secret(recipient)
     if len(container) > MAX_CONTAINER_SIZE:
         raise _too_large("that container", len(container))
     AESGCM, _, _, InvalidTag = aead_library()
@@ -165,10 +206,28 @@ def open_container(
             f"this container holds a {parsed['kind_name']}, not a "
             f"{KINDS.get(expect_kind, expect_kind)}"
         )
+    container_suite = parsed.get("suite_id", kems.SUITE_X25519_ML_KEM_768)
+    if container_suite != recipient.suite_id:
+        raise BackupError(
+            f"this container is suite {container_suite} "
+            f"({kems.suite_for(container_suite).name}) and the key is suite "
+            f"{recipient.suite_id} ({kems.suite_for(recipient.suite_id).name}): a key from "
+            "one suite never opens a container from another"
+        )
     if parsed["kem_public"].post_quantum != recipient.post_quantum_public:
         raise BackupError("this container is sealed to a different recipient key")
+    ciphertext = parsed["kem_ciphertext"]
+    if not isinstance(ciphertext, kems.Ciphertext):
+        # A version 1 header parses to the suite 1 types the format module has
+        # always produced; the key agreement wants the registry's, which carries
+        # the suite it belongs to.
+        ciphertext = kems.Ciphertext(
+            suite_id=container_suite,
+            classical=ciphertext.classical,
+            post_quantum=ciphertext.post_quantum,
+        )
     try:
-        secret = hybrid.kem_decapsulate(recipient, parsed["kem_ciphertext"])
+        secret = kems.decapsulate(recipient, ciphertext)
     except ValueError as exc:
         # The X25519 half of a ciphertext is checked nowhere before this point: an
         # all-zero or low-order point is a valid encoding of the right length. The
@@ -178,7 +237,7 @@ def open_container(
             "the key agreement refused this container's key material: the container "
             "was altered, or the key file is damaged"
         ) from exc
-    key = _derive_key(secret, parsed["kind"])
+    key = _derive_key(secret, parsed["kind"], parsed["version"])
     try:
         return AESGCM(key).decrypt(
             parsed["nonce"],
@@ -205,10 +264,15 @@ def seal_file(
     container = seal(plaintext, recipient, kind)
     target = Path(path)
     target.write_bytes(container)
+    # The version is read back out of the header that was just written rather than
+    # assumed: which version a container gets depends on the suite it was sealed
+    # to, and reporting the wrong one is the sort of small untruth this project
+    # keeps having to remove.
+    written = container_format.parse_header(container)
     return {
         "path": str(target),
-        "format": container_format.FORMATS[FORMAT_VERSION],
-        "format_version": FORMAT_VERSION,
+        "format": written["format"],
+        "format_version": written["version"],
         "kind": KINDS[kind],
         "plaintext_bytes": len(plaintext),
         "container_bytes": len(container),
