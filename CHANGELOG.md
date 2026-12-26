@@ -3,6 +3,66 @@
 Entries are written from the commits, grouped by release. XZprv is a test-only
 prototype: a release records what the tree does, and carries no support promise.
 
+## Unreleased - the key agreement as a suite slot, 26 December 2026
+
+Not tagged and not released.
+
+### Added
+
+- `xzprv/backup/kems.py`: the key agreement behind a suite identifier. Suite 1 is
+  X25519 + ML-KEM-768 and derives byte-for-byte the secret the old
+  `hybrid.py` path derived, so every container sealed before this change still
+  opens. Suite 2 is X25519 + HQC-128, code-based rather than lattice-based,
+  carried to prove the slot is a slot. Neither is a recommendation.
+- Container format version 2: one suite byte and key-material lengths read from
+  the file. Suite 1 keeps writing version 1 so containers sealed today still open
+  in the implementations that already read them.
+- Key file version 2, which names the suite, and a public key text form for it
+  that names the suite on its own header line. A version 1 key file is suite 1.
+- `xzprv backup suites`, and `backup keygen --suite NAME`.
+- `scripts/suite_slot_demo.py` and `evidence/suite-slot.json`: two containers over
+  one claim - 2,967 bytes at version 1, 7,370 bytes at version 2 - with the
+  claim's bytes and digest identical inside both, the twelve restore checks the
+  same for both, and both cross-suite attempts refused by name.
+- `tests/test_backup_kems.py` (25 tests): suite compatibility, the second suite
+  end to end, cross-suite refusals, one conformance vector per suite, and the
+  claim and the check byte-identical across the two.
+
+### Changed
+
+- `describe` names the key agreement the header carries instead of the one string
+  the format had when there was only one suite.
+- A secret key whose stored post-quantum public half is not the one inside it is
+  refused as a damaged key file, which the old type used to do in its constructor.
+
+### Fixed
+
+- A secret key no longer prints its secret halves in its `repr`: a traceback or a
+  log line would have carried the two secrets a backup is sealed to.
+- A malformed container whose X25519 half is not a point is a refusal in the key
+  agreement's own error type rather than a `ValueError` from the library.
+- `decapsulate` validates the secret key first, so a key file whose stored public
+  half is not the one inside it is refused as damaged instead of deriving a
+  secret that never matches.
+- A version 1 container cut short of its tag, and a version 2 container cut short
+  of its tag, are refused rather than parsed into a negative payload size.
+- A key file that stops after its magic is a refusal, not an `IndexError`, and a
+  public key whose suite number is not ASCII digits is refused before `int()`.
+- `keygen` recognises an existing suite 2 key file by its magic rather than by its
+  length, so it can no longer replace one without `--force`.
+- `scripts/suite_slot_demo.py` compares claim digests rather than claim lengths,
+  and its verdict requires a passing twelve-check restore report for both suites
+  rather than two matching reports.
+
+### Not claimed
+
+- No scheme is chosen, reviewed or recommended. A suite is a number in a header
+  and a name in a document.
+- No third-party implementation reads version 2: only this build is tested
+  against it.
+- Nothing here makes a wallet post-quantum.
+
+
 ## Unreleased - the restore attestation, 25 December 2026
 
 Not tagged and not released.

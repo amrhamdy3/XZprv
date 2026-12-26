@@ -32,7 +32,7 @@ from __future__ import annotations
 import base64
 import binascii
 
-from . import encoding
+from . import encoding, kems
 from .errors import BackupError
 from .hybrid import (
     ML_KEM_768_PUBLIC_LENGTH,
@@ -44,71 +44,160 @@ from .hybrid import (
 
 MAGIC = b"XZPVAULTKEY"
 VERSION = 1
+VERSION_2 = 2
 
 SECRET_FILE_LENGTH = (
     len(MAGIC) + 1 + X25519_SECRET_LENGTH + ML_KEM_768_SECRET_LENGTH + ML_KEM_768_PUBLIC_LENGTH
 )
 
 PUBLIC_KEY_HEADER = "xzprv-pq KEM public key v1"
+# A public key beyond suite 1 says so on its own header line. A bare base64 or raw
+# encoding of one cannot be told from another suite's by length alone in every
+# case, and guessing the suite would be the kind of quiet wrong answer this
+# project spends its time removing.
+PUBLIC_KEY_HEADER_2 = "xzprv-pq KEM public key v2"
 
 
-def encode_secret_key(secret_key: KemSecretKey) -> bytes:
-    """The bytes of a key file for this secret key."""
+def encode_secret_key(secret_key) -> bytes:
+    """The bytes of a key file for this secret key.
 
-    if not isinstance(secret_key, KemSecretKey):
+    Suite 1 writes version 1, byte-for-byte the file this build has always
+    written and the one the Android build reads. Any other suite writes version 2,
+    which is version 1 plus the suite identifier and the suite's own component
+    lengths: a key file has to say which key agreement it belongs to, or a key of
+    one suite would be read as a damaged key of another.
+    """
+
+    if isinstance(secret_key, KemSecretKey):
+        suite = kems.suite_for(kems.SUITE_X25519_ML_KEM_768)
+        classical = secret_key.classical
+        post_quantum = secret_key.post_quantum
+        post_quantum_public = secret_key.post_quantum_public
+    elif isinstance(secret_key, kems.SecretKey):
+        suite = kems.suite_for(secret_key.suite_id)
+        classical = secret_key.classical
+        post_quantum = secret_key.post_quantum
+        post_quantum_public = secret_key.post_quantum_public
+    else:
         raise TypeError("the secret key is a hybrid KEM secret key")
+    if suite.suite_id == kems.SUITE_X25519_ML_KEM_768:
+        return b"".join((MAGIC, bytes([VERSION]), classical, post_quantum, post_quantum_public))
     return b"".join(
-        (
-            MAGIC,
-            bytes([VERSION]),
-            secret_key.classical,
-            secret_key.post_quantum,
-            secret_key.post_quantum_public,
-        )
+        (MAGIC, bytes([VERSION_2, suite.suite_id]), classical, post_quantum, post_quantum_public)
     )
 
 
-def decode_secret_key(data: bytes) -> KemSecretKey:
-    """Read a key file. A wrong magic, version or length is a refusal."""
+def decode_secret_key(data: bytes) -> "kems.SecretKey":
+    """Read a key file. A wrong magic, version or length is a refusal.
+
+    Returns the suite registry's secret key, which carries the suite it belongs to.
+    A version 1 file is suite 1, because that is the only suite that existed when
+    version 1 was the only version.
+    """
 
     if not isinstance(data, (bytes, bytearray)):
         raise BackupError("a key file is bytes")
     data = bytes(data)
-    if len(data) != SECRET_FILE_LENGTH:
-        raise BackupError(
-            f"this is not an XZprv backup key file: expected {SECRET_FILE_LENGTH} bytes, "
-            f"found {len(data)}"
-        )
     if data[: len(MAGIC)] != MAGIC:
         raise BackupError("this is not an XZprv backup key file")
-    version = data[len(MAGIC)]
-    if version != VERSION:
+    if len(data) <= len(MAGIC):
         raise BackupError(
-            f"this key file is version {version}; this build reads version {VERSION}"
+            "this key file stops after its magic: it carries no version byte, so it is "
+            "truncated rather than a key of another version"
         )
-    offset = len(MAGIC) + 1
+    version = data[len(MAGIC)]
+    if version == VERSION:
+        if len(data) != SECRET_FILE_LENGTH:
+            raise BackupError(
+                f"this is not an XZprv backup key file: expected {SECRET_FILE_LENGTH} bytes, "
+                f"found {len(data)}"
+            )
+        suite = kems.suite_for(kems.SUITE_X25519_ML_KEM_768)
+        offset = len(MAGIC) + 1
+    elif version == VERSION_2:
+        if len(data) < len(MAGIC) + 2:
+            raise BackupError("this key file is truncated")
+        suite = kems.suite_for(data[len(MAGIC) + 1])
+        expected = (
+            len(MAGIC) + 2 + X25519_SECRET_LENGTH + suite.pq_secret_length + suite.pq_public_length
+        )
+        if len(data) != expected:
+            raise BackupError(
+                f"this key file says suite {suite.suite_id} ({suite.name}), which fixes "
+                f"{expected} bytes, and it is {len(data)}"
+            )
+        offset = len(MAGIC) + 2
+    else:
+        raise BackupError(
+            f"this key file is version {version}; this build reads versions {VERSION} and {VERSION_2}"
+        )
     classical = data[offset : offset + X25519_SECRET_LENGTH]
     offset += X25519_SECRET_LENGTH
-    post_quantum = data[offset : offset + ML_KEM_768_SECRET_LENGTH]
-    offset += ML_KEM_768_SECRET_LENGTH
-    post_quantum_public = data[offset : offset + ML_KEM_768_PUBLIC_LENGTH]
+    post_quantum = data[offset : offset + suite.pq_secret_length]
+    offset += suite.pq_secret_length
+    post_quantum_public = data[offset : offset + suite.pq_public_length]
     try:
-        return KemSecretKey(
+        secret_key = kems.SecretKey(
+            suite_id=suite.suite_id,
             classical=classical,
             post_quantum=post_quantum,
             post_quantum_public=post_quantum_public,
         )
-    except ValueError as exc:
+        kems.validate_secret_key(secret_key)
+    except (ValueError, BackupError) as exc:
         raise BackupError(f"this key file is damaged: {exc}") from exc
+    return secret_key
 
 
-def export_public_key(public_key: KemPublicKey) -> str:
+def export_public_key(public_key) -> str:
     """The public key as a small text file: one line saying what it is, then base64."""
 
-    if not isinstance(public_key, KemPublicKey):
+    if isinstance(public_key, KemPublicKey):
+        header = PUBLIC_KEY_HEADER
+        encoded = encoding.encode_kem_public(public_key)
+    elif isinstance(public_key, kems.PublicKey):
+        suite = kems.suite_for(public_key.suite_id)
+        if suite.suite_id == kems.SUITE_X25519_ML_KEM_768:
+            header = PUBLIC_KEY_HEADER
+        else:
+            header = f"{PUBLIC_KEY_HEADER_2} suite={suite.suite_id} name={suite.name}"
+        encoded = encoding.encode_public(public_key)
+    else:
         raise TypeError("the public key is a hybrid KEM public key")
-    body = base64.b64encode(encoding.encode_kem_public(public_key)).decode("ascii")
-    return f"{PUBLIC_KEY_HEADER}\n{body}\n"
+    body = base64.b64encode(encoded).decode("ascii")
+    return f"{header}\n{body}\n"
+
+
+def _import_public_key_v2(text: str) -> "kems.PublicKey":
+    """A suite 2 or later public key: the header names the suite, the body is base64."""
+
+    header, _, rest = text.partition("\n")
+    fields = dict(
+        part.split("=", 1) for part in header[len(PUBLIC_KEY_HEADER_2) :].split() if "=" in part
+    )
+    suite_id = fields.get("suite")
+    # str.isdigit() accepts characters int() refuses, such as a superscript two, so
+    # the check is for ASCII digits and the conversion cannot raise.
+    if not suite_id or not all("0" <= character <= "9" for character in suite_id):
+        raise BackupError(
+            f"that public key says {header!r}, and a version 2 public key names its suite"
+        )
+    suite = kems.suite_for(int(suite_id))
+    named = fields.get("name")
+    if named and named != suite.name:
+        raise BackupError(
+            f"that public key names suite {suite_id} as {named!r}, and this build knows it as "
+            f"{suite.name!r}"
+        )
+    body = "".join(rest.split())
+    try:
+        decoded = base64.b64decode(body, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise BackupError(f"that public key is not base64: {exc}") from exc
+    try:
+        return encoding.decode_public(decoded, suite.suite_id)
+    except ValueError as exc:
+        raise BackupError(f"that public key is not a valid encoding: {exc}") from exc
 
 
 def import_public_key(data: bytes | str) -> KemPublicKey:
@@ -122,6 +211,8 @@ def import_public_key(data: bytes | str) -> KemPublicKey:
     if isinstance(data, str):
         text = data.strip()
         raw = None
+        if text.startswith(PUBLIC_KEY_HEADER_2):
+            return _import_public_key_v2(text)
     elif isinstance(data, (bytes, bytearray)):
         raw = bytes(data)
         if not raw:
@@ -135,6 +226,8 @@ def import_public_key(data: bytes | str) -> KemPublicKey:
     else:
         raise BackupError("a public key is text or bytes")
 
+    if text.startswith(PUBLIC_KEY_HEADER_2):
+        return _import_public_key_v2(text)
     if text.startswith(PUBLIC_KEY_HEADER):
         text = text[len(PUBLIC_KEY_HEADER) :].strip()
     # A base64 body arrives wrapped at 64 or 76 columns from most tools that

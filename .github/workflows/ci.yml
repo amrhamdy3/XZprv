@@ -35,7 +35,7 @@ jobs:
         run: python -m pip install 'cryptography>=50.0.0,<52' 'pqcrypto>=1.0,<2'
 
       - name: Sealed backup tests (the optional extra)
-        run: python -m unittest tests.test_backup -v
+        run: python -m unittest tests.test_backup tests.test_backup_kems -v
 
       - name: Security gate
         run: make security

@@ -79,9 +79,47 @@ an exception escaping the package.
 ## 3. Versions, and why this one is version 1
 
 The container states its version, and `xzprv.backup.FORMATS` is the list of
-versions this build opens. Today that list holds one entry,
-`1: "xzprv-sealed-v1"`. A version that is not on the list is refused with its
-number in the message rather than guessed at.
+versions this build opens: `1: "xzprv-sealed-v1"` and `2: "xzprv-sealed-v2"`. A
+version that is not on the list is refused with its number in the message rather
+than guessed at.
+
+Version 2 exists for one reason: **the key agreement is a slot, not a choice.**
+Version 1's post-quantum half is ML-KEM-768, fixed in the layout and in the
+encoding's algorithm identifiers. Version 2 adds one byte - the key-agreement
+suite - and reads the two key-material lengths from the file, because a suite
+brings its own lengths:
+
+```
+8       magic "XZPQVLT1"                           8
+8       version 0x02, kind, KDF id, AEAD id, suite  5
+13      KEM public key length                      4
+17      KEM public key, composite encoding         n
+21+n    KEM ciphertext length                      4
+25+n    KEM ciphertext, composite encoding         m
+25+n+m  nonce, random                             12
+```
+
+Two suites are carried (`xzprv/backup/kems.py`):
+
+| suite | agreement | container | status |
+| --- | --- | --- | --- |
+| 1 | X25519 + ML-KEM-768 | version 1 | the suite the shipped container uses |
+| 2 | X25519 + HQC-128 | version 2 | carried to prove the slot is a slot |
+
+Suite 2 is code-based rather than lattice-based, which is why it is the one used
+to demonstrate the slot: a second lattice KEM would leave open the question of
+whether the slot is really a slot or an alias. **Neither suite is a
+recommendation.** Monero's research has not chosen a primitive - research-lab
+#167 argues for isogenies, #171 against them and against Kyber on patent
+grounds, #172 proposes Raccoon for signatures - and this repository does not
+choose for it. What is claimed is narrow and testable: a different KEM is a new
+suite number and a new container version, and nothing above the container moves.
+
+Suite 1 keeps writing **version 1**, not version 2, so a container sealed today
+still opens in the implementations that already read it. A container sealed to
+suite 2 is version 2, and this build is the only implementation tested against
+it. A key from one suite does not open a container from another; the refusal
+names both suites rather than saying "wrong key".
 
 The format shipped here is version 1 unchanged, the one `xzprv-pq/docs/vault.md`
 specifies and the Android build in `android-vault` writes. A new number was not
@@ -108,6 +146,9 @@ secret key lives in a file that names itself as this application's:
 ```
 secret key file = magic "XZPVAULTKEY" | version 0x01
                 | X25519 secret (32) | ML-KEM-768 secret (2400)
+
+suite 2 and later: magic "XZPVAULTKEY" | version 0x02 | suite id
+                | X25519 secret (32) | the suite's secret | the suite's public
                 | ML-KEM-768 public (1184)
 ```
 

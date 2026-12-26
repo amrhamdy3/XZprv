@@ -1,0 +1,178 @@
+{
+  "what": "the key agreement as a suite slot: two suites, one reader, one claim",
+  "synthetic": true,
+  "funds": "none: every address and receipt here is made up",
+  "node_contacted": false,
+  "suites": [
+    {
+      "suite_id": 1,
+      "suite": "x25519-ml-kem-768",
+      "agreement": "X25519 + ML-KEM-768",
+      "status": "the suite the shipped container uses",
+      "container_version": 1,
+      "container_format": "xzprv-sealed-v1",
+      "container_bytes": 2967,
+      "overhead_bytes": 2893,
+      "key_file_bytes": 3628,
+      "key_file_version": 1,
+      "sealed_to_fingerprint": "4AAD 2DC6 6997 C63C F5E6 DFFA 6667 6103 B115 74AC C488 BE31 6EAC 1F14 E485 9868",
+      "payload_is_the_wallet": true,
+      "claim_bytes": 467,
+      "claim_digest": "8fa744dfd0fe8a84fd735f98acdbb886b050d0f47fcc764990442834197d0dea",
+      "claim_read_back_is_the_original": true,
+      "restore_check_status": "pass",
+      "restore_check_checks": [
+        [
+          "container_authenticates",
+          true
+        ],
+        [
+          "claim_present",
+          true
+        ],
+        [
+          "claim_well_formed",
+          true
+        ],
+        [
+          "network_agrees",
+          true
+        ],
+        [
+          "anchor_block_is_on_chain",
+          true
+        ],
+        [
+          "anchor_hash_matches",
+          true
+        ],
+        [
+          "addresses_recovered",
+          true
+        ],
+        [
+          "outputs_recovered",
+          true
+        ],
+        [
+          "receipts_are_anchored",
+          true
+        ],
+        [
+          "restored_balances_match_claim",
+          true
+        ],
+        [
+          "no_unclaimed_balance",
+          true
+        ],
+        [
+          "scan_reaches_anchor",
+          true
+        ]
+      ]
+    },
+    {
+      "suite_id": 2,
+      "suite": "x25519-hqc-128",
+      "agreement": "X25519 + HQC-128",
+      "status": "a second suite, carried to prove the slot is a slot",
+      "container_version": 2,
+      "container_format": "xzprv-sealed-v2",
+      "container_bytes": 7370,
+      "overhead_bytes": 7296,
+      "key_file_bytes": 4607,
+      "key_file_version": 2,
+      "sealed_to_fingerprint": "3947 C651 6258 85AC DEBB DF51 6A8D E093 6B64 6A06 274A 60E4 821A 7161 A988 D268",
+      "payload_is_the_wallet": true,
+      "claim_bytes": 467,
+      "claim_digest": "8fa744dfd0fe8a84fd735f98acdbb886b050d0f47fcc764990442834197d0dea",
+      "claim_read_back_is_the_original": true,
+      "restore_check_status": "pass",
+      "restore_check_checks": [
+        [
+          "container_authenticates",
+          true
+        ],
+        [
+          "claim_present",
+          true
+        ],
+        [
+          "claim_well_formed",
+          true
+        ],
+        [
+          "network_agrees",
+          true
+        ],
+        [
+          "anchor_block_is_on_chain",
+          true
+        ],
+        [
+          "anchor_hash_matches",
+          true
+        ],
+        [
+          "addresses_recovered",
+          true
+        ],
+        [
+          "outputs_recovered",
+          true
+        ],
+        [
+          "receipts_are_anchored",
+          true
+        ],
+        [
+          "restored_balances_match_claim",
+          true
+        ],
+        [
+          "no_unclaimed_balance",
+          true
+        ],
+        [
+          "scan_reaches_anchor",
+          true
+        ]
+      ]
+    }
+  ],
+  "cross_suite_attempts": [
+    {
+      "opened": false,
+      "key_suite": 2,
+      "container_suite": 1,
+      "reason": "this container is suite 1 (x25519-ml-kem-768) and the key is suite 2 (x25519-hqc-128): a key from one suite never opens a container from another",
+      "names_both_suites": true
+    },
+    {
+      "opened": false,
+      "key_suite": 1,
+      "container_suite": 2,
+      "reason": "this container is suite 2 (x25519-hqc-128) and the key is suite 1 (x25519-ml-kem-768): a key from one suite never opens a container from another",
+      "names_both_suites": true
+    }
+  ],
+  "claim_digests_identical_across_suites": true,
+  "restore_check_identical_across_suites": true,
+  "seconds": 0.04,
+  "claims": {
+    "what_it_proves": [
+      "a second post-quantum key agreement plugs in as a suite identifier and a container version, without changing the reader above it",
+      "the claim inside the container is byte-identical whichever suite sealed it, and the twelve restore checks report the same result for both",
+      "a key from one suite does not open a container from another, and the refusal names both suites",
+      "containers written for suite 1 are still version 1, so the implementations that read them today are unaffected"
+    ],
+    "what_it_does_not_prove": [
+      "that HQC-128, or ML-KEM-768, is safe, reviewed, or chosen: a suite is a number in a header and a name in a document",
+      "anything about Monero's protocol: no wallet, no chain and no network is involved",
+      "that a third party implementation reads version 2: only this build is tested",
+      "that a post-quantum key agreement makes a wallet post-quantum, which it does not"
+    ]
+  },
+  "verdict": "pass"
+}

@@ -32,7 +32,7 @@ from pathlib import Path
 from unittest import mock
 
 from xzprv import backup
-from xzprv.backup import encoding, format as container_format, hybrid, keys
+from xzprv.backup import encoding, format as container_format, hybrid, kems, keys
 from xzprv.cli import main as cli_main
 
 try:
@@ -98,12 +98,19 @@ class LegacyContainerTests(unittest.TestCase):
         self.assertEqual(described["kind"], "backup")
         self.assertEqual(described["payload_bytes"], len(self.plaintext))
 
-    def test_the_old_container_is_this_format_and_not_a_second_one(self) -> None:
-        # The shipped reader has exactly one format on file, and the old
-        # container parses under it: no compatibility branch, no second parser.
-        self.assertEqual(backup.FORMATS, {1: "xzprv-sealed-v1"})
+    def test_the_old_container_is_still_format_one_and_opens_unchanged(self) -> None:
+        # Version 2 exists for a second key-agreement suite, but a container
+        # written before it is still version 1, still parses as version 1, and
+        # opens under the same reader: the new version is a branch on a header
+        # byte, not a rewrite of the old one.
+        self.assertEqual(
+            backup.FORMATS, {1: "xzprv-sealed-v1", 2: "xzprv-sealed-v2"}
+        )
         self.assertEqual(
             container_format.parse_header(self.container)["format"], backup.FORMAT_NAME
+        )
+        self.assertEqual(
+            container_format.parse_header(self.container)["version"], backup.FORMAT_VERSION
         )
 
     def test_the_old_container_does_not_open_under_another_key(self) -> None:
@@ -305,10 +312,10 @@ class RefusalTests(unittest.TestCase):
 
     def test_an_unknown_version_is_refused_by_number(self) -> None:
         data = bytearray(self.container)
-        data[8] = 0x02
+        data[8] = 0x03
         with self.assertRaises(backup.BackupError) as caught:
             backup.open_container(bytes(data), self.secret_key)
-        self.assertIn("unsupported container version: 2", str(caught.exception))
+        self.assertIn("unsupported container version: 3", str(caught.exception))
         self.assertIn("xzprv-sealed-v1", str(caught.exception))
 
     def test_an_unknown_key_derivation_is_refused(self) -> None:
@@ -485,7 +492,11 @@ class KeyFileTests(unittest.TestCase):
 
     def test_a_key_file_round_trips(self) -> None:
         blob = keys.encode_secret_key(self.secret_key)
-        self.assertEqual(keys.decode_secret_key(blob), self.secret_key)
+        read_back = keys.decode_secret_key(blob)
+        self.assertEqual(read_back.suite_id, kems.SUITE_X25519_ML_KEM_768)
+        self.assertEqual(read_back.classical, self.secret_key.classical)
+        self.assertEqual(read_back.post_quantum, self.secret_key.post_quantum)
+        self.assertEqual(read_back.post_quantum_public, self.secret_key.post_quantum_public)
 
     def test_the_key_file_is_the_documented_length(self) -> None:
         blob = keys.encode_secret_key(self.secret_key)
@@ -507,10 +518,11 @@ class KeyFileTests(unittest.TestCase):
 
     def test_a_key_file_from_a_future_version_is_refused(self) -> None:
         blob = bytearray(keys.encode_secret_key(self.secret_key))
-        blob[len(keys.MAGIC)] = 0x02
+        blob[len(keys.MAGIC)] = 0x03
         with self.assertRaises(backup.BackupError) as caught:
             keys.decode_secret_key(bytes(blob))
-        self.assertIn("version 2", str(caught.exception))
+        self.assertIn("version 3", str(caught.exception))
+        self.assertIn("versions 1 and 2", str(caught.exception))
 
     def test_the_public_key_text_form_round_trips(self) -> None:
         text = keys.export_public_key(self.public_key)
