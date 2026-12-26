@@ -44,11 +44,20 @@ def _write_owner_only(path: Path, data: bytes) -> None:
     """Write a file only its owner can read, including one that already existed."""
 
     descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, SECRET_FILE_MODE)
+    # os.open's mode applies only to a file it creates, so a file that was here
+    # before keeps whatever mode it had. It is set on the open descriptor, before
+    # any of the secret is written: a chmod after the write leaves the secret
+    # readable to anyone who can list the directory until it runs, and for good
+    # if the write stops part-way.
+    tightened = True
+    try:
+        os.fchmod(descriptor, SECRET_FILE_MODE)
+    except OSError:  # pragma: no cover - a platform without fchmod tightens after the write
+        tightened = False
     with os.fdopen(descriptor, "wb") as stream:
         stream.write(data)
-    # os.open's mode applies only to a file it creates, so a file that was here
-    # before keeps whatever mode it had until it is set here.
-    os.chmod(path, SECRET_FILE_MODE)
+    if not tightened:
+        os.chmod(path, SECRET_FILE_MODE)
 
 
 def _kind(value: str) -> int:
