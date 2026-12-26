@@ -153,14 +153,16 @@ secret key lives in a file that names itself as this application's:
 ```
 secret key file = magic "XZPVAULTKEY" | version 0x01
                 | X25519 secret (32) | ML-KEM-768 secret (2400)
+                | ML-KEM-768 public (1184)
 
 suite 2 and later: magic "XZPVAULTKEY" | version 0x02 | suite id
                 | X25519 secret (32) | the suite's secret | the suite's public
-                | ML-KEM-768 public (1184)
 ```
 
-3,628 bytes. The ML-KEM public key is carried beside the secret key because the
-decapsulator needs it to rebuild the same transcript. It is also checked against
+3,628 bytes for version 1, and 4,607 bytes for a suite 2 key file, because
+HQC-128's secret and public halves are longer than ML-KEM-768's: the two lengths
+come from the suite the key names, not from this table. The ML-KEM public key is
+carried beside the secret key because the decapsulator needs it to rebuild the same transcript. It is also checked against
 the copy inside the ML-KEM secret key when the key is constructed, so a key file
 whose two halves disagree is refused as damaged, at the point it is read, instead
 of failing later as a container sealed to the wrong key.
