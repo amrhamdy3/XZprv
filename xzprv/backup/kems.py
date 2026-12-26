@@ -314,9 +314,16 @@ def encapsulate(public_key: PublicKey) -> tuple[Ciphertext, bytes]:
 
 
 def public_key_of(secret_key: SecretKey) -> PublicKey:
-    """The public key that belongs to this secret key, for any suite."""
+    """The public key that belongs to this secret key, for any suite.
+
+    The key is validated first, for the same reason decapsulate validates it: a
+    key whose parts do not belong together is a damaged key, and the caller gets
+    this package's own refusal rather than whatever the X25519 library raises
+    when it is handed a half of the wrong length.
+    """
 
     suite = suite_for(secret_key.suite_id)
+    validate_secret_key(secret_key)
     x25519, serialization = _x25519()
     private = x25519.X25519PrivateKey.from_private_bytes(secret_key.classical)
     classical = private.public_key().public_bytes(
