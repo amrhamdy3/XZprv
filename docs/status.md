@@ -45,7 +45,9 @@ real funds.
 | the chain is isolated and leaves nothing behind | `--testnet --offline`, random loopback ports, no peers; the run deletes its data directory and the adapter deletes the wallet file it restored |
 
 805 tests (758 pass with the backup extra installed, 47 skip, of which 45 need
-`XZPRV_MONERO_BIN` set and 2 need GTK and a display), Python 3.10.12, Linux, no
+`XZPRV_MONERO_BIN` set and 2 need GTK and a display), measured on Python 3.11.18,
+the floor in `pyproject.toml`, with CI covering 3.11 through 3.15. A run on
+Python 3.10.12 collects the same 805 and skips the same 47. Linux, no
 third-party packages in the harness itself.
 
 ## What this milestone established about the engine
