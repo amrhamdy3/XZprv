@@ -601,6 +601,52 @@ class CommandLineTests(unittest.TestCase):
             self.assertIn(keys.PUBLIC_KEY_HEADER, public_path.read_text(encoding="utf-8"))
             self.assertIn("fingerprint", out)
 
+    def test_keygen_refuses_to_replace_a_suite_two_key_file(self) -> None:
+        """The guard used to recognise an existing key file by its length, and a
+        suite 2 key file is not SECRET_FILE_LENGTH bytes. A default keygen then
+        replaced one without --force, which orphans every container sealed to it.
+        The file is recognised by its magic now, so it survives byte for byte."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            key_path = root / "suite2.key"
+            code, _, _ = self._run(
+                ["backup", "keygen", "--out", str(key_path), "--suite", "x25519-hqc-128"]
+            )
+            self.assertEqual(code, 0)
+            before = key_path.read_bytes()
+            self.assertNotEqual(len(before), keys.SECRET_FILE_LENGTH)
+
+            code, _, err = self._run(["backup", "keygen", "--out", str(key_path)])
+            self.assertEqual(code, 1, err)
+            self.assertIn("already holds a key file", err)
+            self.assertEqual(key_path.read_bytes(), before)
+
+            # --force is the way through, and only --force
+            code, _, _ = self._run(["backup", "keygen", "--out", str(key_path), "--force"])
+            self.assertEqual(code, 0)
+            self.assertNotEqual(key_path.read_bytes(), before)
+
+    def test_pubkey_prints_the_public_key_of_a_suite_two_key_file(self) -> None:
+        """`keygen --suite` writes suite 2 key files, and `pubkey` read one with
+        the suite 1 helper: it took the 2,241-byte HQC public half for a damaged
+        ML-KEM-768 one and the command died with a ValueError traceback."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            key_path, public_path = root / "suite2.key", root / "suite2.pub"
+            code, _, _ = self._run(
+                ["backup", "keygen", "--out", str(key_path), "--suite", "x25519-hqc-128"]
+            )
+            self.assertEqual(code, 0)
+            code, out, _ = self._run(
+                ["backup", "pubkey", "--key", str(key_path), "--out", str(public_path)]
+            )
+            self.assertEqual(code, 0)
+            header = public_path.read_text(encoding="utf-8").splitlines()[0]
+            self.assertTrue(header.startswith(keys.PUBLIC_KEY_HEADER_2), header)
+            self.assertIn("suite=2", header)
+            self.assertIn("x25519-hqc-128", header)
+            self.assertIn("fingerprint", out)
+
     def test_seal_open_and_describe_through_the_command_line(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -703,9 +749,40 @@ class WithoutTheExtraTests(unittest.TestCase):
         self.assertEqual(len(secret_key.classical), 32)
         self.assertEqual(keys.encode_secret_key(secret_key), blob)
 
+    def test_public_key_of_refuses_a_key_whose_parts_do_not_belong_together(self) -> None:
+        """The suite's public key derivation skipped the check the key agreement
+        makes, so a key with a half of the wrong length reached the X25519
+        library and came back as a bare ValueError instead of this package's
+        refusal."""
+        secret_key = kems.SecretKey(
+            suite_id=kems.SUITE_X25519_ML_KEM_768,
+            classical=b"\x01" * 31,
+            post_quantum=b"\x02" * hybrid.ML_KEM_768_SECRET_LENGTH,
+            post_quantum_public=b"\x03" * hybrid.ML_KEM_768_PUBLIC_LENGTH,
+        )
+        with self.assertRaises(backup.BackupError) as caught:
+            kems.public_key_of(secret_key)
+        self.assertIn("X25519 secret key", str(caught.exception))
+
     def test_a_container_that_is_not_one_is_refused_with_no_key_material(self) -> None:
         with self.assertRaises(backup.BackupError):
             backup.describe(b"not a container")
+
+    def test_the_old_secret_key_type_prints_no_key_material(self) -> None:
+        """A frozen dataclass prints every field unless told not to, and this is
+        the type the restore scripts and the container layer still use. Its repr
+        used to carry the X25519 secret and the whole ML-KEM secret key, so a
+        traceback or a log line was enough to print one."""
+        secret_key = legacy_secret_key()
+        printed = repr(secret_key)
+        self.assertNotIn("classical=", printed)
+        self.assertNotIn("post_quantum=", printed)
+        self.assertIn("post_quantum_public=", printed)
+        self.assertNotIn(repr(secret_key.classical), printed)
+        self.assertNotIn(repr(secret_key.post_quantum), printed)
+        self.assertNotIn(repr(secret_key.classical), str(secret_key))
+        self.assertNotIn(repr(secret_key.post_quantum), f"{secret_key}")
+
 
 
 
