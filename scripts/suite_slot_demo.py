@@ -147,12 +147,16 @@ def main(argv: list[str] | None = None) -> int:
             container_module.open_container(containers[container_suite], keys_by_suite[opener])
             cross.append({"opened": True, "key_suite": opener, "container_suite": container_suite})
         except BackupError as exc:
+            reason = str(exc)
+            # The claim is that the refusal names both suites, so the check is that
+            # it does, not merely that something refused.
             cross.append(
                 {
                     "opened": False,
                     "key_suite": opener,
                     "container_suite": container_suite,
-                    "reason": str(exc),
+                    "reason": reason,
+                    "names_both_suites": str(opener) in reason and str(container_suite) in reason,
                 }
             )
 
@@ -198,7 +202,7 @@ def main(argv: list[str] | None = None) -> int:
             and all(ok for _name, ok in row["restore_check_checks"])
             for row in suites
         )
-        and all(not item["opened"] for item in cross)
+        and all(not item["opened"] and item.get("names_both_suites") for item in cross)
         else "fail"
     )
 
