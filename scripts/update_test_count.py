@@ -15,11 +15,20 @@ it can never name the commit its own edit lands in. That is the honest ordering 
 the number was true at that commit - and it is why the line moves by one commit
 each time it is run.
 
+That commit also has to be one a reader can reach. A local commit that was never
+pushed looks verifiable and is not: the line named `4d6e298` for a day, and that
+commit has never existed in this repository. So the script checks the commit it is
+about to write against the remote-tracking refs and refuses when no remote holds
+it. The order that follows from that check is: push the tree, run this script, then
+commit and push the line it writes. Running it before the push is refused rather
+than quietly anchoring the line to a SHA nobody else can fetch.
+
 It fails loudly rather than writing a stale number. Each of these is a refusal:
 
 * the suite fails, or its output does not contain a test count;
 * the count is zero, or the passes and skips do not add up to it;
 * the working tree is dirty, because then the count belongs to no commit;
+* the measured commit is not on any remote, so a reader could not check it;
 * the line is missing, or appears more than once;
 * the line does not change and `--check` was asked for a change.
 
@@ -96,12 +105,56 @@ def count_from(output: str) -> dict:
     }
 
 
-def commit_of(worktree: Path) -> str:
-    """The commit the count belongs to, or a refusal when the tree is not clean."""
+def git(worktree: Path, *args: str) -> subprocess.CompletedProcess:
+    """One git command, with its failure left to the caller to interpret."""
 
-    status = subprocess.run(
-        ["git", "status", "--porcelain"], cwd=worktree, capture_output=True, text=True
+    return subprocess.run(
+        ["git", *args], cwd=worktree, capture_output=True, text=True
     )
+
+
+def remote_refs(worktree: Path) -> list[str]:
+    """Every remote-tracking ref this clone knows, in a stable order."""
+
+    listing = git(worktree, "for-each-ref", "--format=%(refname)", "refs/remotes")
+    if listing.returncode != 0:
+        raise CountError(f"git for-each-ref failed in {worktree}: {listing.stderr.strip()}")
+    return [line.strip() for line in listing.stdout.splitlines() if line.strip()]
+
+
+def is_on_a_remote(worktree: Path, commit: str) -> bool:
+    """Whether any remote-tracking ref contains this commit.
+
+    A ref that does not contain it is not an answer, so a git that cannot walk the
+    history raises rather than returning False: "not reachable" and "could not
+    tell" must not end up as the same value here.
+    """
+
+    refs = remote_refs(worktree)
+    if not refs:
+        return False
+    for ref in refs:
+        contained = git(worktree, "merge-base", "--is-ancestor", commit, ref)
+        if contained.returncode == 0:
+            return True
+        if contained.returncode != 1:
+            raise CountError(
+                f"git merge-base could not tell whether {commit} is on {ref}: "
+                f"{contained.stderr.strip()}"
+            )
+    return False
+
+
+def anchor_of(worktree: Path) -> str:
+    """The commit the count belongs to, or a refusal when it cannot be checked.
+
+    Two things have to hold before a SHA goes into the line: the tree is clean, so
+    the count belongs to a commit at all, and that commit is on a remote, so a
+    reader of the line can fetch it and look. The second check is the one that
+    would have caught the line naming a local-only commit.
+    """
+
+    status = git(worktree, "status", "--porcelain")
     if status.returncode != 0:
         raise CountError(f"git status failed in {worktree}: {status.stderr.strip()}")
     if status.stdout.strip():
@@ -109,12 +162,20 @@ def commit_of(worktree: Path) -> str:
             "the working tree has uncommitted changes, so a count taken here belongs to no "
             "commit. Commit them first, or run this after the commit it describes"
         )
-    rev = subprocess.run(
-        ["git", "rev-parse", "--short", "HEAD"], cwd=worktree, capture_output=True, text=True
-    )
+    rev = git(worktree, "rev-parse", "HEAD")
     if rev.returncode != 0 or not rev.stdout.strip():
         raise CountError(f"git rev-parse failed in {worktree}: {rev.stderr.strip()}")
-    return rev.stdout.strip()
+    commit = rev.stdout.strip()
+    if not is_on_a_remote(worktree, commit):
+        raise CountError(
+            f"{commit[:7]} is on no remote-tracking ref, so a reader of the line could not "
+            "fetch it and check what the count was measured on. Push this commit first, "
+            "then run this again"
+        )
+    short = git(worktree, "rev-parse", "--short", "HEAD")
+    if short.returncode != 0 or not short.stdout.strip():
+        raise CountError(f"git rev-parse --short failed in {worktree}: {short.stderr.strip()}")
+    return short.stdout.strip()
 
 
 def rewrite(status_text: str, numbers: dict, commit: str) -> str:
@@ -145,9 +206,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        # The commit first: if the tree is dirty there is no point spending a
-        # minute running the suite for a count that belongs to no commit.
-        commit = commit_of(ROOT)
+        # The commit first: if the tree is dirty, or the commit is one nobody else
+        # can fetch, there is no point spending a minute running the suite.
+        commit = anchor_of(ROOT)
         output = run_suite()
         numbers = count_from(output)
         before = STATUS.read_text(encoding="utf-8")
