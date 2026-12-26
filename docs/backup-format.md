@@ -68,7 +68,8 @@ The hybrid secret is the transcript hash defined in `xzprv-pq/docs/spec.md`
 section 3: SHA-256 over both shared secrets, both ciphertexts and both public
 keys, so a rewritten classical half changes the secret instead of being ignored.
 
-A parser rejects: a container shorter than 2,412 bytes; a wrong magic; an
+A parser rejects: a container shorter than the minimum for its version - 2,412
+bytes for version 1, and 33 + n + m + 16 for version 2; a wrong magic; an
 unknown version, kind, key-derivation identifier or AEAD identifier; a component
 length that is not the one the format fixes; key material that is not a valid
 composite encoding; any change to the header, which the AEAD catches; a container
@@ -90,14 +91,20 @@ suite - and reads the two key-material lengths from the file, because a suite
 brings its own lengths:
 
 ```
-8       magic "XZPQVLT1"                           8
+0       magic "XZPQVLT1"                           8
 8       version 0x02, kind, KDF id, AEAD id, suite  5
 13      KEM public key length                      4
 17      KEM public key, composite encoding         n
-21+n    KEM ciphertext length                      4
-25+n    KEM ciphertext, composite encoding         m
-25+n+m  nonce, random                             12
+17+n    KEM ciphertext length                      4
+21+n    KEM ciphertext, composite encoding         m
+21+n+m  nonce, random                             12
 ```
+
+For suite 2 the lengths are 2,287 bytes of public key and 4,479 bytes of
+ciphertext, so the header is 33 + n + m = 6,799 bytes and a container is 6,815
+bytes larger than the file it carries - measured on a suite-2 container sealed by
+this build, not copied from the version 1 table. A parser reads both lengths from
+the file rather than assuming them, which is the point of the slot.
 
 Two suites are carried (`xzprv/backup/kems.py`):
 
@@ -187,7 +194,7 @@ the container does not open.
 
 ## 6. What the tests hold
 
-`tests/test_backup.py`, 66 tests, and `tests/test_backup_open_guards.py`, 7:
+`tests/test_backup.py`, 71 tests, and `tests/test_backup_open_guards.py`, 9:
 
 - **Round trip and format**: a backup and a wallet file round trip byte for
   byte, an empty file does too, a sealed file round trips through the

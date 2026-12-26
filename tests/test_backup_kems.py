@@ -222,7 +222,6 @@ class CrossSuiteTests(unittest.TestCase):
 
 
 @unittest.skipUnless(HAVE_LIBRARIES, NEEDS_EXTRA)
-@unittest.skipUnless(HAVE_LIBRARIES, NEEDS_EXTRA)
 class RefusalTests(unittest.TestCase):
     """The refusals a reviewer asked for, each held by a test."""
 
