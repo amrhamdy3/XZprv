@@ -60,6 +60,33 @@ decoration: on a young local chain the amounts are readable from the chain, and 
 a mature chain they are encrypted to the wallet's keys and no daemon can read
 them. Every amount says where it came from, and the report repeats it.
 
+### Which protocol generation a receipt belongs to
+
+A version 2 claim (`xzprv-restore-claim-v2`) adds one field to each receipt:
+`protocol`, one of `ringct`, `fcmp++` or `jamtis`. A RingCT receipt and an FCMP++
+receipt are not the same object - the second carries a proof the first does not -
+so a claim that says which generation it came from can be checked inside that
+generation instead of against whatever the restore happens to produce.
+
+The refusal lives inside the receipt check rather than in a new check, and that is
+deliberate: the project's public count is twelve checks, and a thirteenth for a
+generation that no chain has activated would inflate the thing people quote
+without adding a fact. `outputs_recovered` now says, in its own sentence, that a
+claim and a restore naming different generations are refused rather than compared.
+A restore report that states no generation is not assumed to be RingCT: the check
+passes on the receipts and its detail says the generation was not compared.
+
+A version 1 claim still parses, still encodes to the same bytes - which matters,
+because an attestation signed the digest of those bytes - and still checks exactly
+as before. A version 1 claim that carries a `protocol` field is refused: it is a
+version 2 claim wearing a version 1 name, and the schema is what decides how the
+bytes are read.
+
+Naming a generation is not support for it. `fcmp++` and `jamtis` are named because
+they are the generations this project expects to see; nothing here implements,
+activates or understands either, and no check converts a receipt from one to
+another.
+
 A claim is refused when it contradicts itself: the same address, index or output
 twice, a negative amount, an unknown network, a hash that is not 64 lower-case hex
 characters, or **a receipt at a height above the anchor**. That last rule is the

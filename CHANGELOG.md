@@ -3,6 +3,39 @@
 Entries are written from the commits, grouped by release. XZprv is a test-only
 prototype: a release records what the tree does, and carries no support promise.
 
+## Unreleased - which protocol generation a receipt belongs to, 26 December 2026
+
+Not tagged and not released.
+
+### Added
+
+- Claim schema `xzprv-restore-claim-v2`: each receipt names its protocol
+  generation, one of `ringct`, `fcmp++` or `jamtis`. A generation this build does
+  not know is refused at parse.
+- A restore report may state the generation it is reporting (`protocol`), and the
+  receipt check compares inside that generation. A claim and a restore that name
+  different generations are refused, with both named, instead of being compared.
+- `scripts/protocol_generation_demo.py` and `evidence/protocol-generation.json`:
+  four cases - same generation, across generations, a restore that states none,
+  and a version 1 claim unchanged.
+- `tests/test_protocol_generation.py` (10 tests): the schema, the refusals, and
+  the four check outcomes.
+
+### Changed
+
+- `outputs_recovered` says what it now refuses: a claim and a restore naming
+  different protocol generations are not compared. The count stays twelve, and
+  `claim_well_formed` says it reads a version 1 or version 2 claim.
+
+### Not claimed
+
+- No support for FCMP++, Carrot or Jamtis: naming a generation is not
+  implementing one.
+- No migration, turnstile or conversion between generations.
+- A version 1 claim is unchanged in bytes and in meaning; nothing retroactively
+  acquires a generation it did not state.
+
+
 ## Unreleased - the key agreement as a suite slot, 26 December 2026
 
 Not tagged and not released.

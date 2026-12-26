@@ -64,8 +64,9 @@ CHECK_MEANINGS: dict[str, str] = {
         "rather than treated as a claim that happens to be empty"
     ),
     "claim_well_formed": (
-        "the claim parses as a version 1 claim: known network, whole-number amounts, no address or "
-        "output listed twice, and no receipt newer than the block it is anchored to"
+        "the claim parses as a version 1 or version 2 claim: known network, whole-number amounts, no "
+        "address or output listed twice, no receipt newer than the block it is anchored to, and - in "
+        "version 2 - a protocol generation per receipt that this build knows"
     ),
     "network_agrees": (
         "the claim, the chain and the restored wallet all name the same network, so nothing is "
@@ -84,7 +85,8 @@ CHECK_MEANINGS: dict[str, str] = {
     ),
     "outputs_recovered": (
         "the restored wallet reports every receipt the claim lists, with the same transaction, index, "
-        "height and amount"
+        "height and amount, inside the same protocol generation: a claim and a restore that name "
+        "different generations are refused rather than compared"
     ),
     "receipts_are_anchored": (
         "each claimed receipt's transaction is in the block the chain shows at the height the claim "
@@ -146,6 +148,10 @@ class RestoredWallet:
     network: str
     scanned_height: int
     addresses: tuple[RestoredAddress, ...]
+    # Which protocol generation the wallet's outputs came from, when the report
+    # says. A report that does not say is not assumed to be RingCT: the comparison
+    # then refuses to claim it compared generations, and says so in its detail.
+    protocol: str | None = None
 
     def by_address(self) -> dict[str, RestoredAddress]:
         return {entry.address: entry for entry in self.addresses}
@@ -179,9 +185,23 @@ class RestoredWallet:
                 raise BackupError("a restored address is a non-empty string")
             if not isinstance(balance, int) or isinstance(balance, bool) or balance < 0:
                 raise BackupError("a restored balance is a whole number of piconero, not negative")
-            outputs = tuple(claim_module.Output.from_dict(output) for output in item.get("outputs", []))
+            outputs = tuple(
+                claim_module.Output.from_dict(output, None)
+                for output in item.get("outputs", [])
+            )
             entries.append(RestoredAddress(index=index, address=address, balance_piconero=balance, outputs=outputs))
-        return cls(network=network, scanned_height=scanned, addresses=tuple(entries))
+        protocol = data.get("protocol")
+        if protocol is not None:
+            claim_module._require(
+                protocol in claim_module.PROTOCOLS,
+                f"a restored wallet report's protocol is one of {', '.join(claim_module.PROTOCOLS)}",
+            )
+        return cls(
+            network=network,
+            scanned_height=scanned,
+            addresses=tuple(entries),
+            protocol=protocol,
+        )
 
 
 class RecordedChain:
@@ -379,6 +399,19 @@ def check_container(
 
     restored_outputs = restored.outputs_by_key()
     absent, differing = [], []
+    # A receipt from one protocol generation is not the same object as a receipt
+    # from another, so a claim and a restore that name different generations are
+    # not compared at all: the check fails and names both, because comparing across
+    # generations would be comparing two different things.
+    generations = sorted(
+        {
+            (output.protocol, restored.protocol)
+            for output in claim.outputs
+            if output.protocol is not None
+            and restored.protocol is not None
+            and output.protocol != restored.protocol
+        }
+    )
     for output in claim.outputs:
         found = restored_outputs.get((output.txid, output.index))
         if found is None:
@@ -388,14 +421,29 @@ def check_container(
                 f"{output.txid}:{output.index} claimed at height {output.height} for {output.amount_piconero}, "
                 f"restored at height {found.height} for {found.amount_piconero}"
             )
+    if generations:
+        pairs = "; ".join(
+            f"claim {claimed}, restore {restored_side}" for claimed, restored_side in generations
+        )
+        detail = (
+            f"nothing was compared across protocol generations: {pairs}. A receipt from one "
+            "generation is not the receipt of another"
+        )
+    elif not absent and not differing:
+        detail = f"all {len(claim.outputs)} claimed receipt(s) came back with the same height and amount"
+        if any(output.protocol is not None for output in claim.outputs) and restored.protocol is not None:
+            detail += f", inside the {restored.protocol} generation"
+        elif any(output.protocol is not None for output in claim.outputs):
+            detail += (
+                "; the restore report does not say which protocol generation it is, so that was "
+                "not compared"
+            )
+    else:
+        detail = f"absent {absent or 'none'}; differing {differing or 'none'}"
     record(
         "outputs_recovered",
-        not absent and not differing,
-        (
-            f"all {len(claim.outputs)} claimed receipt(s) came back with the same height and amount"
-            if not absent and not differing
-            else f"absent {absent or 'none'}; differing {differing or 'none'}"
-        ),
+        not absent and not differing and not generations,
+        detail,
     )
 
     unanchored = []

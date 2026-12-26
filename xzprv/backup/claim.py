@@ -9,27 +9,26 @@ structured, authenticated statement of what the wallet held when the container
 was sealed - its addresses, the receipts the wallet knew about, the chain height
 the statement was written against, and that block's hash.
 
-Why it lives inside the payload rather than in the container header: the format
-in ``format.py`` is version 1 of a container that other implementations write and
-read, and adding a field to it would be a new version of a reviewed format. The
-claim instead travels as an envelope around the plaintext, sealed by the same
-AEAD, so a container written by any implementation still opens here and is
-reported as carrying no claim, and a container written with a claim is version 1
-on the wire. A changed claim is a container that does not authenticate.
+Why it lives inside the payload rather than in the container header: the format in
+format.py is version 1 of a container that other implementations write and read,
+and adding a field to it would be a new version of a reviewed format. The claim
+instead travels as an envelope around the plaintext, sealed by the same AEAD, so a
+container written by any implementation still opens here and is reported as
+carrying no claim, and a container written with a claim is version 1 on the wire.
+A changed claim is a container that does not authenticate.
 
-What a claim is not: it is not proof. It is the sealer's statement, made with
-the key that sealed the container, and the verifier in ``xzprv.restorecheck``
-checks it against a chain and against a restored wallet. A claim that says the
-wallet held something the chain does not show is a claim that fails.
+What a claim is not: it is not proof. It is the sealer's statement, made with the
+key that sealed the container, and the verifier in xzprv.restorecheck checks it
+against a chain and against a restored wallet. A claim that says the wallet held
+something the chain does not show is a claim that fails.
 
 Layout of an envelope, all integers big-endian:
 
-    offset  field                                  bytes
-    0       magic "XZPRVCLM1"                         9
-    9       envelope version, 0x01                    1
-    10      claim length                              4
-    14      claim, canonical JSON (UTF-8)
-    14+n    payload, the bytes the container would otherwise hold
+  - 9 bytes: magic "XZPRVCLM1"
+  - 1 byte: envelope version, 0x01
+  - 4 bytes: claim length
+  - the claim, canonical JSON in UTF-8
+  - the payload, the bytes the container would otherwise hold
 """
 
 from __future__ import annotations
@@ -44,6 +43,18 @@ from .errors import BackupError
 MAGIC = b"XZPRVCLM1"
 ENVELOPE_VERSION = 1
 SCHEMA = "xzprv-restore-claim-v1"
+SCHEMA_2 = "xzprv-restore-claim-v2"
+SCHEMAS = (SCHEMA, SCHEMA_2)
+
+# Which protocol generation a receipt belongs to. A RingCT receipt and an FCMP++
+# receipt are not the same kind of object: the second carries the proof that the
+# first does not, and a restore that compares one against the other compares two
+# different things. The names are the ones the project already uses, and the set is
+# closed so a claim cannot invent a generation nobody can check.
+PROTOCOL_RINGCT = "ringct"
+PROTOCOL_FCMP = "fcmp++"
+PROTOCOL_JAMTIS = "jamtis"
+PROTOCOLS = (PROTOCOL_RINGCT, PROTOCOL_FCMP, PROTOCOL_JAMTIS)
 
 # A claim is a description of a wallet, not a transcript of its history: a few
 # hundred addresses and receipts. The bound exists so a hostile container cannot
@@ -85,19 +96,46 @@ class Output:
     height: int
     amount_piconero: int
     amount_source: str = AMOUNT_WALLET
+    # The protocol generation this receipt came from, or None in a version 1 claim,
+    # which had no field for it. A version 1 claim is read as it was written and is
+    # never given a generation it did not state.
+    protocol: str | None = None
 
     def as_dict(self) -> dict:
-        return {
+        carried = {
             "txid": self.txid,
             "index": self.index,
             "height": self.height,
             "amount_piconero": self.amount_piconero,
             "amount_source": self.amount_source,
         }
+        if self.protocol is not None:
+            carried["protocol"] = self.protocol
+        return carried
 
     @classmethod
-    def from_dict(cls, data: Mapping[str, Any]) -> "Output":
+    def from_dict(cls, data: Mapping[str, Any], schema: str | None = SCHEMA) -> "Output":
         _require(isinstance(data, Mapping), "an output is an object")
+        protocol = data.get("protocol")
+        if schema is None:
+            # A restored wallet's report: the generation belongs to the wallet, not
+            # to each receipt, so a receipt may carry one or not, and one that is
+            # carried has to be a generation this build knows.
+            _require(
+                protocol is None or protocol in PROTOCOLS,
+                f"a receipt's protocol, when stated, is one of {', '.join(PROTOCOLS)}",
+            )
+        elif schema == SCHEMA:
+            _require(
+                protocol is None,
+                "a version 1 claim has no protocol field, and a receipt that carries one is a "
+                "version 2 claim wearing a version 1 name",
+            )
+        else:
+            _require(
+                protocol in PROTOCOLS,
+                f"a version 2 receipt names its protocol generation, one of {', '.join(PROTOCOLS)}",
+            )
         amount_source = data.get("amount_source", AMOUNT_WALLET)
         _require(amount_source in AMOUNT_SOURCES, f"an output's amount_source is one of {', '.join(AMOUNT_SOURCES)}")
         index = data.get("index")
@@ -110,6 +148,7 @@ class Output:
             height=height,
             amount_piconero=_amount(data.get("amount_piconero"), "an output amount"),
             amount_source=amount_source,
+            protocol=protocol,
         )
 
 
@@ -133,7 +172,7 @@ class AddressEntry:
         }
 
     @classmethod
-    def from_dict(cls, data: Mapping[str, Any]) -> "AddressEntry":
+    def from_dict(cls, data: Mapping[str, Any], schema: str = SCHEMA) -> "AddressEntry":
         _require(isinstance(data, Mapping), "an address entry is an object")
         index = data.get("index")
         _require(isinstance(index, int) and not isinstance(index, bool) and index >= 0, "an address index is a whole number, not negative")
@@ -141,7 +180,11 @@ class AddressEntry:
         _require(isinstance(address, str) and 1 <= len(address) <= 128, "an address is a string of 1 to 128 characters")
         raw_outputs = data.get("outputs", [])
         _require(isinstance(raw_outputs, Sequence) and not isinstance(raw_outputs, (str, bytes)), "an address entry's outputs are a list")
-        return cls(index=index, address=address, outputs=tuple(Output.from_dict(item) for item in raw_outputs))
+        return cls(
+            index=index,
+            address=address,
+            outputs=tuple(Output.from_dict(item, schema) for item in raw_outputs),
+        )
 
 
 @dataclass(frozen=True)
@@ -182,7 +225,10 @@ class Claim:
     def from_dict(cls, data: Mapping[str, Any]) -> "Claim":
         _require(isinstance(data, Mapping), "a claim is an object")
         schema = data.get("schema")
-        _require(schema == SCHEMA, f"a claim's schema is {SCHEMA!r}, not {schema!r}")
+        _require(
+            schema in SCHEMAS,
+            f"a claim's schema is one of {', '.join(SCHEMAS)}, not {schema!r}",
+        )
         network = data.get("network")
         _require(network in NETWORKS, f"a claim's network is one of {', '.join(NETWORKS)}")
         software = data.get("software")
@@ -196,8 +242,9 @@ class Claim:
         anchor_hash = _hex64(anchor.get("hash"), "the anchor block hash")
         raw_addresses = data.get("addresses", [])
         _require(isinstance(raw_addresses, Sequence) and not isinstance(raw_addresses, (str, bytes)), "a claim's addresses are a list")
-        addresses = tuple(AddressEntry.from_dict(item) for item in raw_addresses)
+        addresses = tuple(AddressEntry.from_dict(item, schema) for item in raw_addresses)
         claim = cls(
+            schema=schema,
             network=network,
             software=software,
             anchor_height=height,
@@ -350,6 +397,9 @@ __all__ = [
     "NETWORKS",
     "Output",
     "SCHEMA",
+    "SCHEMA_2",
+    "SCHEMAS",
+    "PROTOCOLS",
     "claim_from_json",
     "describe_envelope",
     "encode_claim",
