@@ -38,6 +38,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -49,7 +50,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from xzprv import restorecheck  # noqa: E402
+from xzprv import attestation, restorecheck  # noqa: E402
 from xzprv.backup import claim as claim_module  # noqa: E402
 from xzprv.backup import container as container_module  # noqa: E402
 from xzprv.backup import hybrid  # noqa: E402
@@ -378,6 +379,74 @@ def main(argv: list[str] | None = None) -> int:
             passing = run_check(container, secret_key, report, facts)
             evidence["pass_case"] = passing.as_dict()
 
+            # The attestation, against the same live node. Stage three checked it
+            # against a recorded chain only, which left the one claim nobody had
+            # tested: that a stranger with the attestation, the public key and a
+            # node can check it. Here the chain facts come from the node that
+            # mined the chain, not from a file.
+            signing_secret = os.urandom(attestation.KEY_LENGTH)
+            signing_public = attestation.public_key_of(signing_secret)
+            other_public = attestation.public_key_of(os.urandom(attestation.KEY_LENGTH))
+            document = attestation.attest(
+                claim,
+                signing_secret,
+                software="xzprv restore_claim_live",
+                created_at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            )
+            attested = attestation.verify(
+                document, expect_public_key=signing_public, claim=claim, chain=facts
+            )
+            evidence["attestation"] = {
+                "status": attested.status,
+                "checks_run": [check.name for check in attested.checks],
+                "checks_ok": [check.name for check in attested.checks if check.ok],
+                "failed_checks": attested.failed,
+                "notes": list(attested.notes),
+                "canonical_bytes": len(attestation.canonical_bytes(document)),
+                "receipts": len(document["receipts"]),
+                "anchor_height": document["anchor"]["height"],
+            }
+
+            # Two attestation controls against the node: an anchor of another
+            # block, and a signature by a key the verifier was not told to expect.
+            attestation_controls = []
+
+            moved_anchor = json.loads(json.dumps(document))
+            other_hash = facts.block_hash(anchor - 1) or ("0" * 64)
+            moved_anchor["anchor"]["hash"] = other_hash
+            moved_result = attestation.verify(
+                moved_anchor, expect_public_key=signing_public, claim=claim, chain=facts
+            )
+            attestation_controls.append(
+                {
+                    "control": "attestation_of_another_block",
+                    "expected_failures": ["signature_verifies", "claim_summary_matches", "anchor_hash_matches"],
+                    "status": moved_result.status,
+                    "failed_checks": moved_result.failed,
+                    "as_expected": {"anchor_hash_matches", "signature_verifies"}.issubset(
+                        set(moved_result.failed)
+                    ),
+                }
+            )
+
+            unpinned = attestation.verify(
+                document, expect_public_key=other_public, claim=claim, chain=facts
+            )
+            attestation_controls.append(
+                {
+                    "control": "attestation_signed_by_another_key",
+                    "expected_failures": ["public_key_is_the_expected_one"],
+                    "status": unpinned.status,
+                    "failed_checks": unpinned.failed,
+                    "as_expected": "public_key_is_the_expected_one" in unpinned.failed,
+                }
+            )
+
+            evidence["attestation_controls"] = attestation_controls
+            evidence["attestation_controls_as_expected"] = all(
+                item["as_expected"] for item in attestation_controls
+            )
+
             # Five controls. Each changes one thing and must fail at the check
             # named for it; a control that stops failing fails this run.
             controls = []
@@ -436,12 +505,17 @@ def main(argv: list[str] | None = None) -> int:
             evidence["seconds"] = round(time.time() - started, 1)
             evidence["verdict"] = (
                 "pass"
-                if passing.status == restorecheck.PASS and evidence["controls_as_expected"]
+                if passing.status == restorecheck.PASS
+                and evidence["controls_as_expected"]
+                and attested.status == attestation.PASS
+                and evidence["attestation_controls_as_expected"]
                 else "fail"
             )
             evidence["claims"] = {
                 "what_it_proves": [
                     "the twelve checks run against a node, not only against a written-down record",
+                    "a detached attestation of the same claim verifies against the node that mined the chain, with no recorded file in the way",
+                    "an attestation whose anchor is another block's fails against the node, and one signed by a key the verifier was not told to expect fails on the pin",
                     "the claim's receipts are anchored in blocks the node shows, at the heights claimed",
                     "each negative control still fails at the check named for it on a live chain",
                 ],
