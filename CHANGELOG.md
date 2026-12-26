@@ -82,9 +82,10 @@ Not tagged and not released.
 - `docs/restore-attestation.md`: the document, the nine checks, the keys, and what
   the whole thing proves and does not.
 - `scripts/restore_attestation_demo.py` and
-  `evidence/restore-attestation-demo.json`: nine cases over a synthetic claim and
-  a recorded chain - two passes, including a third party holding only the
-  attestation, and seven failures each at its own check.
+  `evidence/restore-attestation-demo.json`: ten cases over a synthetic claim and
+  a recorded chain - three passes, including a third party holding only the
+  attestation and the same claim read back out of the sealed container, and
+  seven failures each at its own check.
 
 ### Changed
 
@@ -107,7 +108,7 @@ Not tagged and not released.
 
 ### Tests
 
-- `tests/test_attestation.py` (38 tests): the document's refusals, the nine
+- `tests/test_attestation.py` (43 tests): the document's refusals, the nine
   checks, a tampered signature, another key, a changed anchor, a changed amount,
   a claim that is not the attested one, a chain on another network, a research
   scheme, and the three commands end to end over a sealed container.
