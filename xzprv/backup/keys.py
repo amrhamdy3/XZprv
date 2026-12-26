@@ -100,6 +100,11 @@ def decode_secret_key(data: bytes) -> "kems.SecretKey":
     data = bytes(data)
     if data[: len(MAGIC)] != MAGIC:
         raise BackupError("this is not an XZprv backup key file")
+    if len(data) <= len(MAGIC):
+        raise BackupError(
+            "this key file stops after its magic: it carries no version byte, so it is "
+            "truncated rather than a key of another version"
+        )
     version = data[len(MAGIC)]
     if version == VERSION:
         if len(data) != SECRET_FILE_LENGTH:
@@ -171,7 +176,9 @@ def _import_public_key_v2(text: str) -> "kems.PublicKey":
         part.split("=", 1) for part in header[len(PUBLIC_KEY_HEADER_2) :].split() if "=" in part
     )
     suite_id = fields.get("suite")
-    if not suite_id or not suite_id.isdigit():
+    # str.isdigit() accepts characters int() refuses, such as a superscript two, so
+    # the check is for ASCII digits and the conversion cannot raise.
+    if not suite_id or not all("0" <= character <= "9" for character in suite_id):
         raise BackupError(
             f"that public key says {header!r}, and a version 2 public key names its suite"
         )
