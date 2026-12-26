@@ -66,7 +66,13 @@ HEADER_LENGTH = (
 )
 
 # Every container version this build opens, and the name it goes by.
-FORMATS = {FORMAT_VERSION: FORMAT_NAME}
+FORMAT_VERSION_2 = 2
+FORMAT_NAME_2 = "xzprv-sealed-v2"
+
+# Every container version this build opens, and the name it goes by. Version 2 adds
+# a key-agreement suite byte and reads its key-material lengths from the file, so a
+# second KEM is a new suite identifier rather than a new format.
+FORMATS = {FORMAT_VERSION: FORMAT_NAME, FORMAT_VERSION_2: FORMAT_NAME_2}
 
 
 def overhead_bytes() -> int:
@@ -111,16 +117,123 @@ def build_header(
     )
 
 
+def build_header_v2(
+    kind: int,
+    suite_id: int,
+    recipient,
+    ciphertext,
+    nonce: bytes,
+) -> bytes:
+    """The header for a container whose suite is named in the header itself.
+
+    Version 2 is version 1 plus a suite byte, and its two key-material lengths are
+    read from the file rather than fixed by the format: a suite brings its own
+    component lengths, and the composite encoding inside already carries them. What
+    stays fixed is the order, the identifiers this build accepts, and the rule that
+    the two encodings must be exactly as long as the suite says.
+    """
+
+    from . import kems
+
+    require_kind(kind)
+    suite = kems.suite_for(suite_id)
+    encoded_public = encoding.encode_public(recipient)
+    encoded_ciphertext = encoding.encode_ciphertext(ciphertext)
+    expected_public = encoding.encoded_length(suite, encoding.TYPE_KEM_PUBLIC)
+    expected_ciphertext = encoding.encoded_length(suite, encoding.TYPE_KEM_CIPHERTEXT)
+    if len(encoded_public) != expected_public or len(encoded_ciphertext) != expected_ciphertext:
+        raise BackupError(
+            f"suite {suite.suite_id} ({suite.name}) fixes {expected_public} and "
+            f"{expected_ciphertext} bytes of key material, and this is "
+            f"{len(encoded_public)} and {len(encoded_ciphertext)}"
+        )
+    if len(nonce) != NONCE_SIZE:
+        raise BackupError(f"a nonce must be {NONCE_SIZE} bytes")
+    return b"".join(
+        (
+            MAGIC,
+            bytes([FORMAT_VERSION_2, kind, KDF_HKDF_SHA256, AEAD_AES_256_GCM, suite.suite_id]),
+            len(encoded_public).to_bytes(4, "big"),
+            encoded_public,
+            len(encoded_ciphertext).to_bytes(4, "big"),
+            encoded_ciphertext,
+            nonce,
+        )
+    )
+
+
+def parse_header_v2(data: bytes) -> dict:
+    """Read a version 2 header, with the suite deciding what the key material is."""
+
+    from . import kems
+
+    position = 12
+    if len(data) < position + 1:
+        raise BackupError("too short to be a version 2 container")
+    suite_id = data[position]
+    position += 1
+    suite = kems.suite_for(suite_id)
+    if position + 4 > len(data):
+        raise BackupError("truncated public key length")
+    public_length = int.from_bytes(data[position : position + 4], "big")
+    position += 4
+    expected_public = encoding.encoded_length(suite, encoding.TYPE_KEM_PUBLIC)
+    if public_length != expected_public:
+        raise BackupError(
+            f"the KEM public key length is {public_length}, and suite {suite.suite_id} "
+            f"({suite.name}) fixes {expected_public}"
+        )
+    encoded_public = data[position : position + public_length]
+    position += public_length
+    if position + 4 > len(data):
+        raise BackupError("truncated ciphertext length")
+    ciphertext_length = int.from_bytes(data[position : position + 4], "big")
+    position += 4
+    expected_ciphertext = encoding.encoded_length(suite, encoding.TYPE_KEM_CIPHERTEXT)
+    if ciphertext_length != expected_ciphertext:
+        raise BackupError(
+            f"the KEM ciphertext length is {ciphertext_length}, and suite {suite.suite_id} "
+            f"({suite.name}) fixes {expected_ciphertext}"
+        )
+    encoded_ciphertext = data[position : position + ciphertext_length]
+    position += ciphertext_length
+    nonce = data[position : position + NONCE_SIZE]
+    if len(nonce) != NONCE_SIZE:
+        raise BackupError("truncated nonce")
+    position += NONCE_SIZE
+    try:
+        public_key = encoding.decode_public(encoded_public, suite.suite_id)
+        kem_ciphertext = encoding.decode_ciphertext(encoded_ciphertext, suite.suite_id)
+    except ValueError as exc:
+        raise BackupError(f"the key material is not a valid composite encoding: {exc}") from exc
+    return {
+        "format": FORMATS[FORMAT_VERSION_2],
+        "version": FORMAT_VERSION_2,
+        "kind": data[9],
+        "kind_name": KINDS[data[9]],
+        "kdf": data[10],
+        "aead": data[11],
+        "suite_id": suite.suite_id,
+        "suite_name": suite.name,
+        "kem_public": public_key,
+        "kem_ciphertext": kem_ciphertext,
+        "nonce": nonce,
+        "header": data[:position],
+        "header_length": position,
+        "payload_length": len(data) - position - TAG_SIZE,
+    }
+
+
 def parse_header(container: bytes) -> dict:
     """Read the header without a key. Every field is checked, not assumed."""
 
     if not isinstance(container, (bytes, bytearray)):
         raise BackupError("a container is bytes")
     data = bytes(container)
-    if len(data) < HEADER_LENGTH + TAG_SIZE:
+    if len(data) < len(MAGIC) + 4 + TAG_SIZE:
         raise BackupError(
             f"too short to be a container: {len(data)} bytes, at least "
-            f"{HEADER_LENGTH + TAG_SIZE} needed"
+            f"{len(MAGIC) + 4 + TAG_SIZE} needed"
         )
     if data[: len(MAGIC)] != MAGIC:
         raise BackupError("not a sealed XZprv container: the magic does not match")
@@ -137,6 +250,9 @@ def parse_header(container: bytes) -> dict:
         raise BackupError(f"unknown key derivation identifier: {kdf}")
     if aead != AEAD_AES_256_GCM:
         raise BackupError(f"unknown AEAD identifier: {aead}")
+
+    if version == FORMAT_VERSION_2:
+        return parse_header_v2(data)
 
     position = 12
     public_length = int.from_bytes(data[position : position + 4], "big")
@@ -185,7 +301,7 @@ def parse_header(container: bytes) -> dict:
     }
 
 
-def fingerprint(public_key: KemPublicKey) -> str:
+def fingerprint(public_key) -> str:
     """SHA-256 of the composite encoding, as 16 groups of four hex characters.
 
     This is the string two people compare out of band, and the one the Android
@@ -193,8 +309,25 @@ def fingerprint(public_key: KemPublicKey) -> str:
     classical half was swapped for another is a different fingerprint.
     """
 
-    digest = hashlib.sha256(encoding.encode_kem_public(public_key)).hexdigest().upper()
+    if isinstance(public_key, KemPublicKey):
+        encoded = encoding.encode_kem_public(public_key)
+    else:
+        encoded = encoding.encode_public(public_key)
+    digest = hashlib.sha256(encoded).hexdigest().upper()
     return " ".join(digest[index : index + 4] for index in range(0, len(digest), 4))
+
+
+def _suite_display(parsed: dict) -> str:
+    """How the container's key agreement is named in a human-readable report.
+
+    Version 1 has one suite, so its string is the one this build has always
+    printed; version 2 names the suite the header carries rather than assuming
+    the only one that existed when the format was written.
+    """
+
+    from . import kems
+
+    return kems.suite_for(parsed.get("suite_id", kems.DEFAULT_SUITE)).display
 
 
 def describe(container: bytes) -> dict:
@@ -214,9 +347,9 @@ def describe(container: bytes) -> dict:
         "kind": parsed["kind_name"],
         "key_derivation": "HKDF-SHA256",
         "aead": "AES-256-GCM",
-        "key_agreement": "X25519 + ML-KEM-768",
+        "key_agreement": _suite_display(parsed),
         "sealed_to": fingerprint(parsed["kem_public"]),
         "payload_bytes": parsed["payload_length"],
         "container_bytes": len(bytes(container)),
-        "overhead_bytes": overhead_bytes(),
+        "overhead_bytes": len(bytes(container)) - parsed["payload_length"],
     }
