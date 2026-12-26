@@ -249,7 +249,10 @@ def write_secret_key(path: str | Path, secret_key: bytes) -> None:
         ) from None
     try:
         os.fchmod(descriptor, SECRET_FILE_MODE)
-    except OSError:  # pragma: no cover - a platform without fchmod keeps the creation mode
+    except (AttributeError, OSError):
+        # Windows has no fchmod, and a filesystem can refuse one. The file was
+        # created by this call with the restrictive mode, so there is nothing to
+        # tighten here: O_EXCL means it cannot have been anyone else's file.
         pass
     with os.fdopen(descriptor, "wb") as stream:
         stream.write(encode_key(secret_key, public=False))
