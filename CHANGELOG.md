@@ -24,7 +24,7 @@ Not tagged and not released.
   one claim - 2,967 bytes at version 1, 7,370 bytes at version 2 - with the
   claim's bytes and digest identical inside both, the twelve restore checks the
   same for both, and both cross-suite attempts refused by name.
-- `tests/test_backup_kems.py` (18 tests): suite compatibility, the second suite
+- `tests/test_backup_kems.py` (25 tests): suite compatibility, the second suite
   end to end, cross-suite refusals, one conformance vector per suite, and the
   claim and the check byte-identical across the two.
 
@@ -34,6 +34,25 @@ Not tagged and not released.
   the format had when there was only one suite.
 - A secret key whose stored post-quantum public half is not the one inside it is
   refused as a damaged key file, which the old type used to do in its constructor.
+
+### Fixed
+
+- A secret key no longer prints its secret halves in its `repr`: a traceback or a
+  log line would have carried the two secrets a backup is sealed to.
+- A malformed container whose X25519 half is not a point is a refusal in the key
+  agreement's own error type rather than a `ValueError` from the library.
+- `decapsulate` validates the secret key first, so a key file whose stored public
+  half is not the one inside it is refused as damaged instead of deriving a
+  secret that never matches.
+- A version 1 container cut short of its tag, and a version 2 container cut short
+  of its tag, are refused rather than parsed into a negative payload size.
+- A key file that stops after its magic is a refusal, not an `IndexError`, and a
+  public key whose suite number is not ASCII digits is refused before `int()`.
+- `keygen` recognises an existing suite 2 key file by its magic rather than by its
+  length, so it can no longer replace one without `--force`.
+- `scripts/suite_slot_demo.py` compares claim digests rather than claim lengths,
+  and its verdict requires a passing twelve-check restore report for both suites
+  rather than two matching reports.
 
 ### Not claimed
 
