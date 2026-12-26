@@ -73,7 +73,7 @@ record.
 **Showable.** A run on a throwaway local chain, with the claim sealed before the
 run, and the negative controls repeated against it:
 `scripts/restore_claim_live.py`, recorded in `evidence/restore-claim-live.json`
-(80 coinbase receipts on a local testnet chain this build mined, twelve of twelve
+(75 coinbase receipts on a local testnet chain this build mined, twelve of twelve
 checks passing, five of five controls failing where they should). The command a
 person runs is `backup restore-check --chain-daemon HOST:PORT`.
 
