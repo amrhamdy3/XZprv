@@ -27,7 +27,7 @@ material need them, and they say so by raising ``BackupUnavailable``.
 from __future__ import annotations
 
 import hashlib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from .errors import BackupUnavailable
 
@@ -83,8 +83,12 @@ class KemPublicKey:
 
 @dataclass(frozen=True)
 class KemSecretKey:
-    classical: bytes
-    post_quantum: bytes
+    # The two secrets never appear in a repr: a frozen dataclass prints every
+    # field by default, so a traceback or a log line carrying one of these would
+    # carry the key a backup is sealed to. The public half stays, because it is
+    # public and it is what tells two keys apart in a message.
+    classical: bytes = field(repr=False)
+    post_quantum: bytes = field(repr=False)
     post_quantum_public: bytes
 
     def __post_init__(self) -> None:
