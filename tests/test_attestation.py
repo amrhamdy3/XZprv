@@ -26,12 +26,19 @@ from xzprv.backup import cli as backup_cli
 from xzprv.backup import container as container_module
 from xzprv.backup import hybrid
 from xzprv.backup import keys as key_file
+from xzprv.backup.errors import BackupUnavailable
 
 try:
     attestation.ed25519_library()
     _ED25519 = True
 except attestation.AttestationUnavailable:  # pragma: no cover - a checkout without the extra
     _ED25519 = False
+
+try:
+    hybrid.libraries()
+    _BACKUP_LIBRARIES = True
+except BackupUnavailable:  # pragma: no cover - a checkout without the backup extra
+    _BACKUP_LIBRARIES = False
 
 NEEDS_EXTRA = "needs the backup extra: python3 -m pip install 'xzprv[backup]'"
 
@@ -387,7 +394,7 @@ class ReviewFindingTests(unittest.TestCase):
         self.assertIn("is not JSON", err.getvalue())
 
 
-@unittest.skipUnless(_ED25519, NEEDS_EXTRA)
+@unittest.skipUnless(_ED25519 and _BACKUP_LIBRARIES, NEEDS_EXTRA)
 class AttestationCommandTests(unittest.TestCase):
     """The three commands, end to end, over a container and a recorded chain."""
 
