@@ -48,6 +48,23 @@ def git(worktree: Path, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", *args], cwd=str(worktree), capture_output=True, text=True)
 
 
+def deepen(worktree: Path) -> bool:
+    """Full history, or False when this clone is shallow and cannot be deepened.
+
+    CI checks out one commit, so the commit the line names is not in the clone at
+    all and neither ancestry check below can say anything. Fetching the history is
+    what makes these tests mean something there; where that is impossible the tests
+    skip rather than fail, because a shallow clone is not evidence of a bad anchor.
+    """
+
+    shallow = git(worktree, "rev-parse", "--is-shallow-repository")
+    if shallow.returncode != 0:
+        return False
+    if shallow.stdout.strip() != "true":
+        return True
+    return git(worktree, "fetch", "--quiet", "--unshallow").returncode == 0
+
+
 def commit_a_file(worktree: Path, name: str = "a.txt", text: str = "one\n") -> None:
     (worktree / name).write_text(text, encoding="utf-8")
     git(worktree, "add", name)
@@ -70,6 +87,8 @@ class ThePublishedAnchorTest(unittest.TestCase):
     """What is written in the file, read as a reader would read it."""
 
     def setUp(self):
+        if not deepen(ROOT):
+            self.skipTest("this clone is shallow and could not be deepened to check the anchor")
         self.anchors = ANCHOR.findall(STATUS.read_text(encoding="utf-8"))
         self.assertEqual(
             len(self.anchors), 1, "docs/status.md should carry exactly one 'Measured at' line"
