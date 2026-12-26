@@ -194,7 +194,7 @@ the container does not open.
 
 ## 6. What the tests hold
 
-`tests/test_backup.py`, 67 tests, and `tests/test_backup_open_guards.py`, 9:
+`tests/test_backup.py`, 71 tests, and `tests/test_backup_open_guards.py`, 9:
 
 - **Round trip and format**: a backup and a wallet file round trip byte for
   byte, an empty file does too, a sealed file round trips through the
