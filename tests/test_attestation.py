@@ -381,6 +381,16 @@ class ReviewFindingTests(unittest.TestCase):
         self.assertEqual(report.failed, ["attestation_well_formed"])
         self.assertIn("height", report.checks[-1].detail)
 
+    def test_an_address_that_is_not_an_address_is_refused_rather_than_passing(self):
+        document = attestation.attest(
+            a_claim(), bytes(range(32)), software="test", created_at="2026-12-25T00:00:00Z"
+        )
+        document["addresses"] = [{"index": 0, "address": "A0"}]
+        report = attestation.verify(document)
+        self.assertEqual(report.status, attestation.FAIL)
+        self.assertEqual(report.failed, ["attestation_well_formed"])
+        self.assertIn("total", report.checks[-1].detail)
+
     def test_an_attestation_file_that_is_not_json_is_a_refusal(self):
         path = self.root / "a.json"
         path.write_text("this is not json", encoding="utf-8")

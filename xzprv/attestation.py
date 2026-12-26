@@ -249,7 +249,10 @@ def write_secret_key(path: str | Path, secret_key: bytes) -> None:
         ) from None
     try:
         os.fchmod(descriptor, SECRET_FILE_MODE)
-    except OSError:  # pragma: no cover - a platform without fchmod keeps the creation mode
+    except (AttributeError, OSError):
+        # Windows has no fchmod, and a filesystem can refuse one. The file was
+        # created by this call with the restrictive mode, so there is nothing to
+        # tighten here: O_EXCL means it cannot have been anyone else's file.
         pass
     with os.fdopen(descriptor, "wb") as stream:
         stream.write(encode_key(secret_key, public=False))
@@ -396,7 +399,24 @@ def parse_document(document: Mapping[str, Any]) -> dict:
     height = anchor.get("height")
     _require(isinstance(height, int) and not isinstance(height, bool) and height >= 0, "the anchor height is a whole number")
     _hex64(anchor.get("hash"), "the anchor block hash")
-    _require(isinstance(document.get("addresses"), list) and document["addresses"], "an attestation lists the addresses the claim did")
+    addresses = document.get("addresses")
+    _require(isinstance(addresses, list) and addresses, "an attestation lists the addresses the claim did")
+    for position, entry in enumerate(addresses):
+        _require(isinstance(entry, Mapping), f"address {position} is an object")
+        index = entry.get("index")
+        _require(
+            isinstance(index, int) and not isinstance(index, bool) and index >= 0,
+            f"address {position}'s index is a whole number, not negative",
+        )
+        _require(
+            isinstance(entry.get("address"), str) and entry["address"],
+            f"address {position} names the address it is about",
+        )
+        total = entry.get("total_piconero")
+        _require(
+            isinstance(total, int) and not isinstance(total, bool) and total >= 0,
+            f"address {position}'s total is a whole number of piconero, not negative",
+        )
     _require(isinstance(document.get("receipts"), list), "an attestation lists receipts, even when there are none")
     for position, receipt in enumerate(document["receipts"]):
         _require(isinstance(receipt, Mapping), f"receipt {position} is an object")

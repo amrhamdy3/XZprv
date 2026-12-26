@@ -118,9 +118,11 @@ def main(argv: list[str] | None = None) -> int:
             claim_module.wrap(WALLET_BYTES, claim), public_key, container_module.KIND_BACKUP
         )
         (work / "wallet.xzprv").write_bytes(container)
-        # The claim the attestation is about is read back out of the sealed container,
-        # so the path a real user takes is the path this demo takes.
-        sealed_claim = attestation.claim_from_container(container, secret_key)
+        # The claim the attestation is about is read back out of the sealed container
+        # file that was just written, not out of the bytes still in memory, so the
+        # path a real user takes is the path this demo takes.
+        written = container_module.read_container_file(work / "wallet.xzprv")
+        sealed_claim = attestation.claim_from_container(written, secret_key)
 
         signing_secret = os.urandom(attestation.KEY_LENGTH)
         signing_public = attestation.public_key_of(signing_secret)
