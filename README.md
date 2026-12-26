@@ -74,6 +74,11 @@ four desktop archives, a Python wheel, a source distribution and
 `SHA256SUMS.txt`. Each desktop executable is run on its target OS by the release
 workflow before its archive is published.
 
+`main` at `92b7fcb` runs 766 tests. With the backup extra installed and no
+Monero binaries, 47 skip: 45 need the official Monero binaries and 2 need GTK
+and a display. Without that extra, 203 skip, because 156 more of them need it.
+Measured with `make test` on a clean checkout of that commit.
+
 v0.4.2's own numbers, measured at the tag `v0.4.2` (commit 8667060): 498 tests.
 With the backup extra installed and no Monero binaries, 47 skip: 45 need the
 official Monero binaries and 2 need GTK and a display. Without that extra as
