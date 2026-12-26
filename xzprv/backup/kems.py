@@ -28,7 +28,7 @@ from being a silent one.
 from __future__ import annotations
 
 import hashlib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from .errors import BackupError, BackupUnavailable
 
@@ -160,10 +160,18 @@ class PublicKey:
 
 @dataclass(frozen=True)
 class SecretKey:
+    """A secret key whose secret halves never appear in a repr.
+
+    A frozen dataclass prints its fields by default, and these fields are the two
+    secrets a backup is sealed to: a traceback or a log line would carry them. The
+    public half stays in the repr, because it is public and it is what a person
+    reading the message needs to tell two keys apart.
+    """
+
     suite_id: int
-    classical: bytes
-    post_quantum: bytes
-    post_quantum_public: bytes
+    classical: bytes = field(repr=False)
+    post_quantum: bytes = field(repr=False)
+    post_quantum_public: bytes = field(default=b"")
 
     @property
     def suite(self) -> Suite:
@@ -277,9 +285,15 @@ def encapsulate(public_key: PublicKey) -> tuple[Ciphertext, bytes]:
     x25519, serialization = _x25519()
     module = suite.module()
     ephemeral = x25519.X25519PrivateKey.generate()
-    classical_ss = ephemeral.exchange(
-        x25519.X25519PublicKey.from_public_bytes(public_key.classical)
-    )
+    try:
+        classical_ss = ephemeral.exchange(
+            x25519.X25519PublicKey.from_public_bytes(public_key.classical)
+        )
+    except ValueError as exc:
+        raise BackupError(
+            "that public key cannot be used to seal: its X25519 half is not a point this "
+            "build accepts"
+        ) from exc
     classical_ct = ephemeral.public_key().public_bytes(
         encoding=serialization.Encoding.Raw, format=serialization.PublicFormat.Raw
     )
@@ -337,6 +351,7 @@ def decapsulate(secret_key: SecretKey, ciphertext: Ciphertext) -> bytes:
             f"key is suite {secret_key.suite_id} ({secret_key.suite.name}): a secret from one "
             "suite never opens a container from another"
         )
+    validate_secret_key(secret_key)
     suite = suite_for(secret_key.suite_id)
     _require_length(ciphertext.classical, CLASSICAL_PUBLIC_LENGTH, "X25519 ciphertext half")
     _require_length(
@@ -345,9 +360,15 @@ def decapsulate(secret_key: SecretKey, ciphertext: Ciphertext) -> bytes:
     x25519, _ = _x25519()
     module = suite.module()
     classical_sk = x25519.X25519PrivateKey.from_private_bytes(secret_key.classical)
-    classical_ss = classical_sk.exchange(
-        x25519.X25519PublicKey.from_public_bytes(ciphertext.classical)
-    )
+    try:
+        classical_ss = classical_sk.exchange(
+            x25519.X25519PublicKey.from_public_bytes(ciphertext.classical)
+        )
+    except ValueError as exc:
+        raise BackupError(
+            "the key agreement refused this container's key material: its X25519 half is not "
+            "a point this build accepts, so the container was altered or the key is damaged"
+        ) from exc
     pq_ss = module.decaps(secret_key.post_quantum, ciphertext.post_quantum)
     classical_pk = classical_sk.public_key().public_bytes_raw()
     return _combine(
