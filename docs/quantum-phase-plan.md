@@ -175,6 +175,20 @@ says which world a receipt came from, and a restore is checked inside that world
 **Does not claim.** Migration, a turnstile, or support for a protocol that does
 not exist.
 
+**Done, 26 December 2026.** Claim schema v2 carries `protocol` per receipt
+(`ringct`, `fcmp++`, `jamtis`), and the receipt check refuses to compare across
+generations instead of comparing two different objects. `evidence/protocol-generation.json`
+records four cases: same generation passes and names the generation it compared
+inside; across generations fails with both named; a restore that states no
+generation passes with a note that it was not compared; and a version 1 claim
+still checks exactly as before.
+
+One decision worth keeping: the refusal went **inside** `outputs_recovered`
+rather than into a thirteenth check. The twelve-check count is what the project's
+docs and the campaign quote, and adding a check for a generation no chain has
+activated would have inflated the number without adding a fact. The check's
+sentence changed to say what it now refuses, which is the honest place for it.
+
 ## 3. The direction risk, and what it costs us
 
 There is no binding decision on Monero's post-quantum primitives, and the live
