@@ -37,8 +37,16 @@ Not tagged and not released.
 
 ### Fixed
 
-- A secret key no longer prints its secret halves in its `repr`: a traceback or a
-  log line would have carried the two secrets a backup is sealed to.
+- Neither secret key type prints its secret halves in a `repr` now:
+  `kems.SecretKey`, and the older `hybrid.KemSecretKey` that the restore scripts
+  and the container layer still hold. A traceback or a log line would have
+  carried the two secrets a backup is sealed to.
+- `backup pubkey` reads the suite out of the key file. It used the suite 1
+  helper, so a suite 2 key file, which `keygen --suite` itself writes, came back
+  as a `ValueError` traceback instead of a public key.
+- The suite's `public_key_of` validates the secret key first, so a key whose
+  halves do not belong together is this package's refusal rather than a bare
+  `ValueError` out of the X25519 library.
 - A malformed container whose X25519 half is not a point is a refusal in the key
   agreement's own error type rather than a `ValueError` from the library.
 - `decapsulate` validates the secret key first, so a key file whose stored public
