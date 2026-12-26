@@ -183,8 +183,8 @@ Not tagged and not released.
 
 ### Tests
 
-- `tests/test_attestation.py` (43 tests): the document's refusals, the nine
-  checks, a tampered signature, another key, a changed anchor, a changed amount,
+- `tests/test_attestation.py` (43 tests when this landed; 44 at `bf182a6`): the
+  document's refusals, the nine checks, a tampered signature, another key, a changed anchor, a changed amount,
   a claim that is not the attested one, a chain on another network, a research
   scheme, and the three commands end to end over a sealed container.
 
@@ -216,9 +216,9 @@ Not tagged and not released.
   v0.18.5.5 binaries. It mines, seals a claim over what the wallet held with the
   anchor read from the node, restores the wallet from its seed, runs the twelve
   checks, and then runs five controls that must each fail at the check named for
-  them. `evidence/restore-claim-live.json` is one run: 80 coinbase receipts,
-  anchor height 80, twelve of twelve checks passing, five of five controls as
-  expected, 12 seconds.
+  them. `evidence/restore-claim-live.json` is one run: 75 coinbase receipts,
+  anchor height 75, twelve of twelve checks passing, five of five controls as
+  expected, 17.3 seconds.
 - The `native XMR proofs` CI job runs the same script on the runner and keeps the
   evidence as an artifact.
 
@@ -233,8 +233,8 @@ Not tagged and not released.
 
 ### Tests
 
-- `tests/test_chainfacts.py` (19 tests): the adapter's answers and refusals
-  against a fake node on loopback, and the twelve checks run over the adapter.
+- `tests/test_chainfacts.py` (19 tests when this landed; 22 at `bf182a6`): the
+  adapter's answers and refusals against a fake node on loopback, and the twelve checks run over the adapter.
 - `tests/test_restore_check_cli.py` (7 tests): both chain sources through the
   command line, a disagreeing node, a node on another machine, a node that does
   not answer, and the argparse rules.
@@ -279,7 +279,8 @@ Not tagged and not released. This section describes what is on main after v0.4.3
 
 ### Tests
 
-- `tests/test_restore_claim.py` and `tests/test_restorecheck.py`, 54 tests: the
+- `tests/test_restore_claim.py` and `tests/test_restorecheck.py`, 54 tests when
+  this landed (61 at `bf182a6`): the
   claim's refusals, the envelope's, and one negative control per check - a
   tampered container, another key, a wrong-offset restore, an address at the wrong
   index, a receipt at another amount, a receipt that is not in the block at its
