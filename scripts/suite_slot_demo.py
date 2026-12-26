@@ -89,6 +89,38 @@ def chain_document() -> dict:
     }
 
 
+def verdict_of(evidence: dict) -> str:
+    """Whether every part of the claim holds, from the evidence alone.
+
+    Every part has to hold on its own: the payload, the claim read back, the same
+    digest in both containers, a passing restore check of exactly twelve checks in
+    both, and both cross-suite attempts refused. Two suites agreeing on a failure
+    is not a pass, which is why each row's check status is required and not merely
+    the agreement between the two.
+
+    A function rather than an expression at the bottom of main() so the verdict
+    can be tested without generating two key pairs and two containers: it is the
+    part that decides whether the evidence file says pass.
+    """
+
+    suites = evidence["suites"]
+    cross = evidence["cross_suite_attempts"]
+    return (
+        "pass"
+        if all(row["payload_is_the_wallet"] and row["claim_read_back_is_the_original"] for row in suites)
+        and evidence["claim_digests_identical_across_suites"]
+        and evidence["restore_check_identical_across_suites"]
+        and all(
+            row["restore_check_status"] == restorecheck.PASS
+            and len(row["restore_check_checks"]) == len(restorecheck.CHECK_MEANINGS)
+            and all(ok for _name, ok in row["restore_check_checks"])
+            for row in suites
+        )
+        and all(not item["opened"] and item.get("names_both_suites") for item in cross)
+        else "fail"
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="demonstrate the key-agreement slot")
     parser.add_argument("--json-out", default=None)
@@ -187,24 +219,7 @@ def main(argv: list[str] | None = None) -> int:
             ],
         },
     }
-    # Every part of the claim has to hold on its own: the payload, the claim read
-    # back, the same digest in both containers, a passing restore check of exactly
-    # twelve checks in both, and both cross-suite attempts refused. Two suites
-    # agreeing on a failure is not a pass.
-    evidence["verdict"] = (
-        "pass"
-        if all(row["payload_is_the_wallet"] and row["claim_read_back_is_the_original"] for row in suites)
-        and evidence["claim_digests_identical_across_suites"]
-        and evidence["restore_check_identical_across_suites"]
-        and all(
-            row["restore_check_status"] == restorecheck.PASS
-            and len(row["restore_check_checks"]) == len(restorecheck.CHECK_MEANINGS)
-            and all(ok for _name, ok in row["restore_check_checks"])
-            for row in suites
-        )
-        and all(not item["opened"] and item.get("names_both_suites") for item in cross)
-        else "fail"
-    )
+    evidence["verdict"] = verdict_of(evidence)
 
     text = json.dumps(evidence, indent=2)
     if args.json_out:
