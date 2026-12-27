@@ -212,11 +212,17 @@ direction has moved since the track started. Read on 24 Dec 2026:
   isogenies": "FWIW, I do not trust lattices." Neither side has won.
 - The research moved on to a classical hedge: tevador's **Jamtis-383** spec
   (first version 15 Dec 2026, described as "basically completed" on 18 Dec and
-  revised again on 22 Dec) sits on new 383-bit curves, described as a hedge
-  against a faster classical attack, not against a quantum computer. It commits
-  to a future post-quantum migration and does not carry a post-quantum key
-  exchange. `docs/pq-roadmap.md` is this repository's record of the research,
-  with the sources and the contested choices; this plan does not restate it.
+  revised again on 22 and 26 Dec; the 26 Dec revision is 106 additions and 11
+  deletions, <https://gist.github.com/8fc1e47ef9bce264a614fad71e335801/revisions>)
+  sits on new 383-bit curves, described as a hedge against a faster classical
+  attack, not against a quantum computer. It specifies a migration sketch in
+  Appendix D of that gist
+  (<https://gist.github.com/8fc1e47ef9bce264a614fad71e335801#appendix-d-post-quantum-migration-protocol>)
+  and does not carry a post-quantum key exchange: the appendix moves enotes to a
+  future post-quantum enote format by a proof over a key preimage, and introduces
+  no post-quantum KEM and no post-quantum signature. `docs/pq-roadmap.md` is this
+  repository's record of the research, with the sources and the contested
+  choices; this plan does not restate it.
 
 Two conclusions, and they shape the plan:
 
