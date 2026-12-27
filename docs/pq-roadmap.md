@@ -18,8 +18,8 @@ Sources read for this document on 24 December 2026:
   Spend-Authorization Signature" (kayabaNerve, 8 December 2026): Raccoon in
   place of ML-DSA or SPHINCS+.
 - Jamtis-383, tevador's gist `8fc1e47ef9bce264a614fad71e335801`, first version
-  15 December 2026, updated 22 December 2026: the addressing protocol, on
-  383-bit elliptic curves.
+  15 December 2026, updated 22 and 26 December 2026: the addressing protocol, on
+  383-bit elliptic curves, with the migration sketch added on 26 December.
 
 None of these is a decision. Issues 167, 171 and 172 are proposals and arguments
 in an open research thread, and Jamtis-383 is a draft gist, not a specification
@@ -91,7 +91,10 @@ the observer does not know receiver's addresses", and that internal transfers
 stay hidden even then. That is privacy against a quantum observer for some
 transactions, with classical keys underneath, which is not the same claim as
 post-quantum soundness, and the draft does not make that claim. It keeps one hook
-for later: a commitment opening reserved for a future post-quantum migration.
+for later, a commitment opening reserved for a future post-quantum migration, and
+the 26 December revision goes further than the hook and specifies that migration
+in Appendix D: enotes move to a future post-quantum format by a proof over a key
+preimage, and no post-quantum key exchange, KEM or signature appears in it.
 
 Addresses change shape: 247 alphanumeric characters starting `xmr1`, against 95
 characters today, and old addresses stop being usable when the curve changes.
@@ -206,8 +209,9 @@ transactions the chain must verify:
 - `monero-project/research-lab` issue 172, "Raccoon as Monero's Post-Quantum
   Spend-Authorization Signature": the case for Raccoon over ML-DSA and SPHINCS+.
 - Jamtis-383, tevador's gist `8fc1e47ef9bce264a614fad71e335801`, versions of
-  15 to 22 December 2026: the addressing draft, the 383-bit curves, the 247
-  character address, and what privacy it claims.
+  15 to 26 December 2026: the addressing draft, the 383-bit curves, the 247
+  character address, what privacy it claims, and the migration sketch in
+  Appendix D.
 - `monero-project/monero`, `src/crypto`: Ed25519 spend keys and the ring
   signatures built on that curve, which is what mainnet verifies today.
 - `xzprv-pq/docs/spec.md`: the hybrid key agreement, with the encodings and the
