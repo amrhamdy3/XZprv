@@ -212,8 +212,8 @@ direction has moved since the track started. Read on 24 Dec 2026:
   isogenies": "FWIW, I do not trust lattices." Neither side has won.
 - The research moved on to a classical hedge: tevador's **Jamtis-383** spec
   (first version 15 Dec 2026, described as "basically completed" on 18 Dec and
-  revised again on 22 and 26 Dec; the 26 Dec revision is 106 additions and 11
-  deletions, <https://gist.github.com/8fc1e47ef9bce264a614fad71e335801/revisions>)
+  revised several times since, most recently on 27 Dec,
+  <https://gist.github.com/8fc1e47ef9bce264a614fad71e335801/revisions>)
   sits on new 383-bit curves, described as a hedge against a faster classical
   attack, not against a quantum computer. It specifies a migration sketch in
   Appendix D of that gist
