@@ -18,8 +18,9 @@ Sources read for this document on 24 December 2026:
   Spend-Authorization Signature" (kayabaNerve, 8 December 2026): Raccoon in
   place of ML-DSA or SPHINCS+.
 - Jamtis-383, tevador's gist `8fc1e47ef9bce264a614fad71e335801`, first version
-  15 December 2026, updated 22 and 26 December 2026: the addressing protocol, on
-  383-bit elliptic curves, with the migration sketch added on 26 December.
+  15 December 2026 and revised several times since, most recently on 27 December
+  2026: the addressing protocol, on 383-bit elliptic curves, with a migration
+  sketch in Appendix D.
 
 None of these is a decision. Issues 167, 171 and 172 are proposals and arguments
 in an open research thread, and Jamtis-383 is a draft gist, not a specification
@@ -208,10 +209,10 @@ transactions the chain must verify:
   encapsulation blob with its candidates and costs.
 - `monero-project/research-lab` issue 172, "Raccoon as Monero's Post-Quantum
   Spend-Authorization Signature": the case for Raccoon over ML-DSA and SPHINCS+.
-- Jamtis-383, tevador's gist `8fc1e47ef9bce264a614fad71e335801`, versions of
-  15 to 26 December 2026: the addressing draft, the 383-bit curves, the 247
-  character address, what privacy it claims, and the migration sketch in
-  Appendix D.
+- Jamtis-383, tevador's gist `8fc1e47ef9bce264a614fad71e335801`, versions from
+  15 December 2026, most recently 27 December: the addressing draft, the 383-bit
+  curves, the 247 character address, what privacy it claims, and the migration
+  sketch in Appendix D.
 - `monero-project/monero`, `src/crypto`: Ed25519 spend keys and the ring
   signatures built on that curve, which is what mainnet verifies today.
 - `xzprv-pq/docs/spec.md`: the hybrid key agreement, with the encodings and the
