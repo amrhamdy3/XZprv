@@ -129,11 +129,19 @@ class ProvenLabelTests(unittest.TestCase):
         report = xmr_matrix._cell_report(self.cell("polyseed-16"), checks, {})
         self.assertEqual(report["status"], "failed")
 
-    def test_only_the_polyseed_cell_is_not_a_restore(self):
-        self.assertEqual(
-            [cell.id for cell in xmr_matrix.CELLS if not cell.proves_a_restore],
-            ["polyseed-16"],
-        )
+    def test_every_cell_is_a_restore_cell_the_polyseed_included(self):
+        """The polyseed cell was marked "not a restore" while only a refusing
+        engine could run it. It now restores whenever the engine reads the
+        format, so the label comes from the checks that ran instead: refusal
+        checks alone still make it a refusal, never a proven restore.
+        """
+
+        self.assertEqual([cell.id for cell in xmr_matrix.CELLS if not cell.proves_a_restore], [])
+        refusal = xmr_matrix.Checks()
+        refusal.record("the_pinned_engine_refuses_a_polyseed_and_says_why", True, "refused")
+        refusal.record("a_refused_polyseed_leaves_no_wallet_behind", True, "nothing left")
+        cell = next(item for item in xmr_matrix.CELLS if item.id == "polyseed-16")
+        self.assertEqual(xmr_matrix._cell_report(cell, refusal, {})["status"], "refusal recorded")
 
 
 class ComparisonTests(unittest.TestCase):

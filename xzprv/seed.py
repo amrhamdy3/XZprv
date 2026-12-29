@@ -80,9 +80,20 @@ def seed_grid(seed: str) -> tuple[str, ...]:
     return tuple(lines)
 
 
+# The one line that answers the question a person is asked most often in a
+# wallet's worst moment, and the one no other message here says: a seed is
+# asked for by people who are stealing it, never by anyone who is helping.
+PHISHING_WARNING = (
+    "Nobody who can help you needs these words. There is no support line, no restore service and "
+    "no giveaway that asks for them: anyone who asks for your seed is stealing from you. If someone "
+    "is asking now, stop and close that window."
+)
+
+
 def creation_warning(network: Network) -> tuple[str, ...]:
     return (
         "This is your wallet's seed. It is the wallet: anyone who reads it can spend everything in it.",
+        PHISHING_WARNING,
         "Write it down now, on paper, and keep it somewhere you control. Do not photograph it, do not "
         "put it in a chat, a note or a password manager you would not trust with the money.",
         f"It is shown once, here. To see it again you need this wallet file and the passphrase that unlocks it: "
@@ -339,6 +350,7 @@ def restore_lines(result: dict) -> tuple[str, ...]:
         f"spendable {result['spendable_piconero']} piconero",
         f"  scanned to height {result['height']}",
         "  the seed was used and dropped; it is not in this output, and not in any log",
+        f"  {PHISHING_WARNING}",
         "  a seed offset was applied: this is the wallet that offset derives, not the plain one"
         if result.get("seed_offset_applied")
         else (
