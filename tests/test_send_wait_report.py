@@ -71,7 +71,19 @@ class SendWaitReportTests(unittest.TestCase):
             send, "confirm", confirm
         ):
             return run_cli(
-                ["send", "--to", STAGENET_ADDRESS, "--amount", ONE_PICONERO, "--yes", *argv_extra]
+                [
+                    "send",
+                    "--to",
+                    STAGENET_ADDRESS,
+                    "--amount",
+                    ONE_PICONERO,
+                    "--yes",
+                    # A relay needs the destination typed again; these tests are
+                    # about what happens after the transfer call, not before it.
+                    "--confirm-address",
+                    STAGENET_ADDRESS,
+                    *argv_extra,
+                ]
             )
 
     def test_a_relayed_transfer_that_never_confirms_never_says_nothing_was_sent(self):
