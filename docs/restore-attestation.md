@@ -55,8 +55,10 @@ to satisfy a test would pick a primitive the Monero research has not picked
 
 - an attestation made through the seam verifies through the seam, so a new scheme
   is a new `IMPLEMENTED_SCHEMES` entry and nothing above it;
-- a document naming `ml-dsa-65` or `sphincs+-sha2-128s` is refused at
-  `scheme_is_implemented_here` with `xzprv.crypto`'s message;
+- a document naming `ml-dsa-65` or `sphincs+` is refused at
+  `scheme_is_implemented_here` with `xzprv.crypto`'s message, which is the id
+  `xzprv.crypto.SCHEMES` carries; `sphincs+-sha2-128s` is not a name this build
+  knows and is refused as unknown instead;
 - a document naming a scheme that does not exist is refused as unknown.
 
 That is the seam demonstrated, without claiming a scheme.
@@ -135,10 +137,11 @@ answers as the chain facts - no recorded file anywhere in the path.
 
 `evidence/restore-claim-live.json` is one such run. The attestation verifies with
 all nine of its checks, and two controls fail where they should: an attestation
-whose anchor names another block's hash fails at `anchor_hash_matches` (and, since
-the document was edited after signing, at `signature_verifies`), and the same
-document checked against a key the verifier was not told to expect fails at
-`public_key_is_the_expected_one`.
+whose anchor names another block's hash fails at `signature_verifies`,
+`claim_summary_matches` and `anchor_hash_matches` (the document was edited after
+signing, and the anchor it now names is not the one its summary and the chain
+carry), and the same document checked against a key the verifier was not told to
+expect fails at `public_key_is_the_expected_one`.
 
 The `native XMR proofs` CI job runs this script, so the attestation is now checked
 against a real `monerod` on every push rather than only in a local demo.

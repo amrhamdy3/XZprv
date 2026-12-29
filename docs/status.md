@@ -1,4 +1,4 @@
-# Status, 22 Dec 2026 (v0.4.3)
+# Status, 29 Dec 2026 (v0.4.3)
 
 This file separates what was actually exercised from what is still only planned.
 Nothing in this repository is production ready, and no wallet holds or moves
@@ -84,12 +84,15 @@ itself.
 
 ## Not done in the restore matrix, and not claimed
 
-- Restoring a polyseed. The format is in Monero master and in no release, so
-  the matrix records the pinned engine's refusal as proven and, for any release,
-  the restore itself as unproven. A build of monero master restored one against
+- Restoring a polyseed with a release. The format is in Monero master and in no
+  release, so what the matrix records for the pinned engine is its refusal, and
+  the restore is unproven for every release. The matrix's polyseed cell does
+  restore the 16 words and compare the restored wallet against the chain when
+  the engine it is given reads the format; a build of monero master did that on
   a private chain, re-proven by run 51113816599 on 22 Dec 2026 (monero master
   `83d90c7`): https://github.com/amrhamdy3/XZprv/actions/runs/51113816599.
-  Nothing in this build can check a polyseed against a chain.
+  What no run shows is a restore by a released engine, or one on mainnet or
+  stagenet.
 - The same seed in a different wallet. The matrix compares one engine against
   the chain, not two wallets against each other, which is the comparison the
   Cake passphrase defect would need.
