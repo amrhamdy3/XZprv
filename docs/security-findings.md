@@ -85,3 +85,42 @@ themselves are written by `monero-wallet-rpc` and are not touched here.
 The tests that hold these three fixes are `tests/test_backup_open_guards.py` and
 `tests/test_walletd_file_modes.py`; each of them fails against the code before
 the commit that carries the fix.
+
+## The review of 29 Dec 2026
+
+A second pass read the same tree for what a wrong answer costs a person who
+holds money in it, rather than for what the code looks like. It found one
+defect, in the send path. It is fixed on this branch, with the test that fails
+without the fix.
+
+| # | One line | Disposition |
+| --- | --- | --- |
+| 13 | A send that relayed and then timed out waiting said "nothing was sent" | Fixed, `tests/test_send_wait_report.py` |
+
+### 13. A send that relayed and then timed out said nothing was sent
+
+`xzprv send --yes --wait N` relays first and waits for confirmations afterwards.
+The wait is `send.confirm`, and when its window closes it raises `SendTimeout`,
+which is an `XzprvError`. The command's handler printed "nothing was sent" for
+every `XzprvError` a send raised, so a transfer that was already on the network
+was reported as one that never happened. The wait also ran before the result was
+printed, so the transaction id was never shown either: the two lines a person
+would read before sending again both said the payment did not exist.
+
+What it costs: a second transfer of the same amount. The first cannot be
+recalled, and nothing in the output said there was a first.
+
+Two things changed. The transfer's own lines, which carry the transaction id and
+the relayed state, are printed as soon as the engine returns, before anything
+waits. And "nothing was sent" is now printed only for a `SendRefused`, the class
+the send path raises before the engine is called; a `SendTimeout` gets its own
+message that names the transaction as relayed and says to check the wallet's
+history before sending again. Every other error from a send now says nothing
+about whether a transaction exists, which is the honest answer for an error that
+can arrive after the engine was asked.
+
+`tests/test_send_wait_report.py` holds it. The first two of its five tests fail
+against the code before this fix: the timeout case on the "nothing was sent"
+line, and the ordering case on the transaction id that was never printed. The
+other three hold the paths that already worked, so a later change to the
+printing cannot quietly undo them.

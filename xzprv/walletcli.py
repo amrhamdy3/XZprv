@@ -409,6 +409,20 @@ def _send_command(args) -> int:
             for note in summary["notes"]:
                 print(f"note:    {note}")
         result = send.send(engine, request)
+        # The transfer call has returned, so a transaction exists from here on and
+        # it is reported before anything waits on it. A wait that runs out must not
+        # be the reason the person never sees the id of a payment that is already
+        # on the network, or the reason a timeout reads as nothing having happened.
+        if not args.json:
+            print()
+            print("\n".join(result.lines()))
+            if result.relayed:
+                print(
+                    "the transaction is relayed; it cannot be recalled, and it is not confirmed "
+                    "until a block contains it"
+                )
+            else:
+                print("nothing was broadcast: this transaction was signed and then dropped")
         confirmations = None
         if result.relayed and args.wait:
             status = send.confirm(engine, result.txid, want=args.wait, timeout=600.0)
@@ -419,15 +433,6 @@ def _send_command(args) -> int:
             payload["dry_run"] = bool(args.dry_run)
             print(json.dumps(payload, indent=2))
             return 0
-        print()
-        print("\n".join(result.lines()))
-        if result.relayed:
-            print(
-                "the transaction is relayed; it cannot be recalled, and it is not confirmed "
-                "until a block contains it"
-            )
-        else:
-            print("nothing was broadcast: this transaction was signed and then dropped")
         if confirmations is not None:
             print(f"{confirmations} confirmation(s)")
         return 0
@@ -696,8 +701,19 @@ def run(args) -> int:
             "before sending again; nothing here retries it."
         )
         return 2
+    except send.SendTimeout as exc:
+        # The wait ran out after a relay. "nothing was sent" is the one thing this
+        # cannot say: the transaction was broadcast before the wait began.
+        print(f"xzprv {command}: {exc}")
+        print(
+            "the transaction is relayed and may still confirm: it was broadcast before this wait "
+            "began and it cannot be recalled. Check the wallet's history before sending again."
+        )
+        return 2
     except XzprvError as exc:
         print(f"xzprv {command}: {exc}")
-        if command == "send":
+        # Only a refusal means no transfer call was made. Every other error can
+        # arrive after the engine was asked, so this does not claim otherwise.
+        if command == "send" and isinstance(exc, send.SendRefused):
             print("nothing was sent")
         return 2
