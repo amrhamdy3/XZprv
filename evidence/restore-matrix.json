@@ -1,6 +1,6 @@
 {
   "run": "restore matrix",
-  "when": "2026-12-26T18:53:46+0200",
+  "when": "2026-12-29T14:17:50+0200",
   "network": "stagenet",
   "offline": true,
   "cells": [
@@ -16,7 +16,7 @@
         {
           "check": "legacy_seed_restores_the_address_the_chain_paid",
           "ok": true,
-          "detail": "address, balance and transaction ids match what the chain says: 57JZyeEffVZHqhE5foUZ32fu42rhizBthE8H1Hzk852DgnKViiRsvm1XiwDjz5XydqjcqysZvjgTv1z9uoxA1QB5Bt8yx6o, 3000000000000 piconero, 1 transaction"
+          "detail": "address, balance and transaction ids match what the chain says: 56BhSjddfEMRHbjTre37XD5r9EykJx8mtJmwD8joT8hhfkrNTW6HbJzTAHZK8xgTZzAV8NGvevJ4APCYApqaerqN9XU2RRv, 3000000000000 piconero, 1 transaction"
         },
         {
           "check": "legacy_restore_balance_equals_the_chain_payment",
@@ -26,7 +26,7 @@
         {
           "check": "legacy_restore_names_the_chain_transaction",
           "ok": true,
-          "detail": "chain transaction 301dedd8e334fa3914ca724b69be75ed7e356bdaa86b58f73d1c11a2c470e33c at height 89; restore history ['301dedd8e334fa3914ca724b69be75ed7e356bdaa86b58f73d1c11a2c470e33c']"
+          "detail": "chain transaction d104456429c3cff0bc75e5f355df6771da7f2e0b1405c0b08fcced406664dff0 at height 70; restore history ['d104456429c3cff0bc75e5f355df6771da7f2e0b1405c0b08fcced406664dff0']"
         },
         {
           "check": "the_comparison_can_fail",
@@ -36,7 +36,7 @@
         {
           "check": "a_wallet_password_does_not_change_the_restored_wallet",
           "ok": true,
-          "detail": "restored under a second file password, address 57JZyeEffVZHqhE5foUZ32fu42rhizBthE8H1Hzk852DgnKViiRsvm1XiwDjz5XydqjcqysZvjgTv1z9uoxA1QB5Bt8yx6o against 57JZyeEffVZHqhE5foUZ32fu42rhizBthE8H1Hzk852DgnKViiRsvm1XiwDjz5XydqjcqysZvjgTv1z9uoxA1QB5Bt8yx6o"
+          "detail": "restored under a second file password, address 56BhSjddfEMRHbjTre37XD5r9EykJx8mtJmwD8joT8hhfkrNTW6HbJzTAHZK8xgTZzAV8NGvevJ4APCYApqaerqN9XU2RRv against 56BhSjddfEMRHbjTre37XD5r9EykJx8mtJmwD8joT8hhfkrNTW6HbJzTAHZK8xgTZzAV8NGvevJ4APCYApqaerqN9XU2RRv"
         },
         {
           "check": "a_wrong_wallet_password_is_refused_by_the_engine",
@@ -46,26 +46,26 @@
       ],
       "detail": {
         "seed_words": 25,
-        "seed_fingerprint": "a0ea29a6be9d88c5",
+        "seed_fingerprint": "7e368d99607cd3a8",
         "payment": {
-          "txid": "301dedd8e334fa3914ca724b69be75ed7e356bdaa86b58f73d1c11a2c470e33c",
-          "height": 89,
+          "txid": "d104456429c3cff0bc75e5f355df6771da7f2e0b1405c0b08fcced406664dff0",
+          "height": 70,
           "fee_piconero": 2000000000,
           "output_amounts_piconero": [
-            90000000000,
-            900000000000,
-            8000000000,
             3000000000000,
-            6000000000000
+            900000000000,
+            3000000000000,
+            8000000000,
+            90000000000
           ],
           "amounts_visible_on_chain": true,
           "amount_is_one_of_the_outputs": true
         },
         "restored": {
-          "address": "57JZyeEffVZHqhE5foUZ32fu42rhizBthE8H1Hzk852DgnKViiRsvm1XiwDjz5XydqjcqysZvjgTv1z9uoxA1QB5Bt8yx6o",
+          "address": "56BhSjddfEMRHbjTre37XD5r9EykJx8mtJmwD8joT8hhfkrNTW6HbJzTAHZK8xgTZzAV8NGvevJ4APCYApqaerqN9XU2RRv",
           "balance": 3000000000000,
           "txids": [
-            "301dedd8e334fa3914ca724b69be75ed7e356bdaa86b58f73d1c11a2c470e33c"
+            "d104456429c3cff0bc75e5f355df6771da7f2e0b1405c0b08fcced406664dff0"
           ],
           "error": null
         }
@@ -83,7 +83,7 @@
         {
           "check": "a_wallet_password_does_not_change_the_restored_wallet",
           "ok": true,
-          "detail": "restored under a second file password, address 57JZyeEffVZHqhE5foUZ32fu42rhizBthE8H1Hzk852DgnKViiRsvm1XiwDjz5XydqjcqysZvjgTv1z9uoxA1QB5Bt8yx6o against 57JZyeEffVZHqhE5foUZ32fu42rhizBthE8H1Hzk852DgnKViiRsvm1XiwDjz5XydqjcqysZvjgTv1z9uoxA1QB5Bt8yx6o"
+          "detail": "restored under a second file password, address 56BhSjddfEMRHbjTre37XD5r9EykJx8mtJmwD8joT8hhfkrNTW6HbJzTAHZK8xgTZzAV8NGvevJ4APCYApqaerqN9XU2RRv against 56BhSjddfEMRHbjTre37XD5r9EykJx8mtJmwD8joT8hhfkrNTW6HbJzTAHZK8xgTZzAV8NGvevJ4APCYApqaerqN9XU2RRv"
         },
         {
           "check": "a_wrong_wallet_password_is_refused_by_the_engine",
@@ -107,59 +107,58 @@
         {
           "check": "a_seed_offset_changes_the_wallet_it_derives",
           "ok": true,
-          "detail": "same seed, no offset 56hyXTYcV5K4cWcoY3JxiNHwE9QqmpS1jMXbasw3jgzSR6jrwKn19QvdNvHrsb7dRj9XoVcN52LP21zPWdiG9NKk2PyMBxy; with offset 52FcHPvn1DxArnGgaUcYrpPeywkyufEhNLcVJucu5ReC2JyrzxgahrwETxYFRfSQZ9ToennMGvxEBdd5aLjDKMSEJ3RQLW5"
+          "detail": "same seed, no offset 56hMQP4D8Fdc7uPtiEKXEVYGUeYYnv6kXAV3PtWiUjGgDm4FjLm3K1oT1Saado7TvDfFRTGyx8T2XJhs5TFBRKh5Vr4Rod8; with offset 561RqXN1CxDUKudckBokzDivd2d222uXt4btMGGhn8pAEGYoSfQMZMXF8swy2bQaJFjF9BU9FX3VnATnGyfvks8C7nyXp4k"
         },
         {
           "check": "offset_restore_matches_the_chain",
           "ok": true,
-          "detail": "address, balance and transaction ids match what the chain says: 52FcHPvn1DxArnGgaUcYrpPeywkyufEhNLcVJucu5ReC2JyrzxgahrwETxYFRfSQZ9ToennMGvxEBdd5aLjDKMSEJ3RQLW5, 3000000000000 piconero, 1 transaction"
+          "detail": "address, balance and transaction ids match what the chain says: 561RqXN1CxDUKudckBokzDivd2d222uXt4btMGGhn8pAEGYoSfQMZMXF8swy2bQaJFjF9BU9FX3VnATnGyfvks8C7nyXp4k, 3000000000000 piconero, 1 transaction"
         },
         {
           "check": "a_missing_offset_is_reported_as_a_different_wallet",
           "ok": true,
-          "detail": "the restored wallet derives address 56hyXTYcV5K4cWcoY3JxiNHwE9QqmpS1jMXbasw3jgzSR6jrwKn19QvdNvHrsb7dRj9XoVcN52LP21zPWdiG9NKk2PyMBxy; the chain paid 52FcHPvn1DxArnGgaUcYrpPeywkyufEhNLcVJucu5ReC2JyrzxgahrwETxYFRfSQZ9ToennMGvxEBdd5aLjDKMSEJ3RQLW5. Those are two different wallets: this one has 0 piconero and will never receive the payment, so the seed, the offset or the passphrase used here is not the one that wallet was made with"
+          "detail": "the restored wallet derives address 56hMQP4D8Fdc7uPtiEKXEVYGUeYYnv6kXAV3PtWiUjGgDm4FjLm3K1oT1Saado7TvDfFRTGyx8T2XJhs5TFBRKh5Vr4Rod8; the chain paid 561RqXN1CxDUKudckBokzDivd2d222uXt4btMGGhn8pAEGYoSfQMZMXF8swy2bQaJFjF9BU9FX3VnATnGyfvks8C7nyXp4k. Those are two different wallets: this one has 0 piconero and will never receive the payment, so the seed, the offset or the passphrase used here is not the one that wallet was made with"
         },
         {
           "check": "a_wrong_offset_is_reported_as_a_different_wallet",
           "ok": true,
-          "detail": "the restored wallet derives address 54K8uzbhvhoHqRVTmMgd2p4ws53UEXmTfD5D8uUQbjtZ958z6HRQVfJPkgqQEuFuEs8bSwsGkcfPQThaAtTA2EFdSV85sAX; the chain paid 52FcHPvn1DxArnGgaUcYrpPeywkyufEhNLcVJucu5ReC2JyrzxgahrwETxYFRfSQZ9ToennMGvxEBdd5aLjDKMSEJ3RQLW5. Those are two different wallets: this one has 0 piconero and will never receive the payment, so the seed, the offset or the passphrase used here is not the one that wallet was made with"
+          "detail": "the restored wallet derives address 53TcWRmNaRzb6pTVi7ypZ8ZwfBm1E1YNghuF8WtRF7FoGgUwkhoJXxQNXVqwoGuY64YZQ3ymsr7UcgjnAazaADnj1jQrMnG; the chain paid 561RqXN1CxDUKudckBokzDivd2d222uXt4btMGGhn8pAEGYoSfQMZMXF8swy2bQaJFjF9BU9FX3VnATnGyfvks8C7nyXp4k. Those are two different wallets: this one has 0 piconero and will never receive the payment, so the seed, the offset or the passphrase used here is not the one that wallet was made with"
         }
       ],
       "detail": {
         "seed_words": 25,
-        "seed_fingerprint": "d8df0ecaa9236ce5",
+        "seed_fingerprint": "4f8aedebe2473993",
         "offset_fingerprint": "ef2b01fafd60ed05",
-        "address_without_offset": "56hyXTYcV5K4cWcoY3JxiNHwE9QqmpS1jMXbasw3jgzSR6jrwKn19QvdNvHrsb7dRj9XoVcN52LP21zPWdiG9NKk2PyMBxy",
-        "address_with_offset": "52FcHPvn1DxArnGgaUcYrpPeywkyufEhNLcVJucu5ReC2JyrzxgahrwETxYFRfSQZ9ToennMGvxEBdd5aLjDKMSEJ3RQLW5",
+        "address_without_offset": "56hMQP4D8Fdc7uPtiEKXEVYGUeYYnv6kXAV3PtWiUjGgDm4FjLm3K1oT1Saado7TvDfFRTGyx8T2XJhs5TFBRKh5Vr4Rod8",
+        "address_with_offset": "561RqXN1CxDUKudckBokzDivd2d222uXt4btMGGhn8pAEGYoSfQMZMXF8swy2bQaJFjF9BU9FX3VnATnGyfvks8C7nyXp4k",
         "payment": {
-          "txid": "2da7837f5824305aa28d91dcd98e89750a2abbaf8ebdd4be25f1de1e76fe5f39",
-          "height": 104,
+          "txid": "b32e352b1a67969c03cd7d17b311ee233a7843417eeadadb0c1d1fd857d4bc64",
+          "height": 81,
           "fee_piconero": 2000000000,
           "output_amounts_piconero": [
-            900000000000,
-            6000000000000,
-            90000000000,
+            500000000000,
             3000000000000,
-            8000000000
+            8000000000,
+            80000000000
           ],
           "amounts_visible_on_chain": true,
           "amount_is_one_of_the_outputs": true
         },
         "restored_with_offset": {
-          "address": "52FcHPvn1DxArnGgaUcYrpPeywkyufEhNLcVJucu5ReC2JyrzxgahrwETxYFRfSQZ9ToennMGvxEBdd5aLjDKMSEJ3RQLW5",
+          "address": "561RqXN1CxDUKudckBokzDivd2d222uXt4btMGGhn8pAEGYoSfQMZMXF8swy2bQaJFjF9BU9FX3VnATnGyfvks8C7nyXp4k",
           "balance": 3000000000000,
           "txids": [
-            "2da7837f5824305aa28d91dcd98e89750a2abbaf8ebdd4be25f1de1e76fe5f39"
+            "b32e352b1a67969c03cd7d17b311ee233a7843417eeadadb0c1d1fd857d4bc64"
           ]
         },
         "restored_without_offset": {
-          "address": "56hyXTYcV5K4cWcoY3JxiNHwE9QqmpS1jMXbasw3jgzSR6jrwKn19QvdNvHrsb7dRj9XoVcN52LP21zPWdiG9NKk2PyMBxy",
+          "address": "56hMQP4D8Fdc7uPtiEKXEVYGUeYYnv6kXAV3PtWiUjGgDm4FjLm3K1oT1Saado7TvDfFRTGyx8T2XJhs5TFBRKh5Vr4Rod8",
           "balance": 0,
           "txids": [],
           "error": null
         },
         "restored_with_wrong_offset": {
-          "address": "54K8uzbhvhoHqRVTmMgd2p4ws53UEXmTfD5D8uUQbjtZ958z6HRQVfJPkgqQEuFuEs8bSwsGkcfPQThaAtTA2EFdSV85sAX",
+          "address": "53TcWRmNaRzb6pTVi7ypZ8ZwfBm1E1YNghuF8WtRF7FoGgUwkhoJXxQNXVqwoGuY64YZQ3ymsr7UcgjnAazaADnj1jQrMnG",
           "balance": 0,
           "txids": [],
           "error": null
@@ -170,9 +169,9 @@
       "id": "polyseed-16",
       "kind": "polyseed-16",
       "holds": "the 16 words, which carry the wallet birthday themselves",
-      "tool_does": "reads the birthday out of the phrase and would restore from that height",
-      "chain_says": "nothing: no released engine can restore a polyseed, so this cell is unproven",
-      "check_compares": "only the refusal: the pinned engine must reject it loudly",
+      "tool_does": "restores the same 16 words into a fresh wallet on an engine that reads the format, and records the engine's refusal when it does not",
+      "chain_says": "the coinbase outputs this chain paid the address the words derive, read from the daemon",
+      "check_compares": "the restored address, balance and coinbase history against the chain; or, when the engine cannot read the format, the refusal and the absence of a wallet file",
       "status": "refusal recorded",
       "checks": [
         {
@@ -183,11 +182,12 @@
         {
           "check": "a_refused_polyseed_leaves_no_wallet_behind",
           "ok": true,
-          "detail": "files matching polyseed-restore* in the wallet directory: []"
+          "detail": "files matching polyseed-source* in the wallet directory: []"
         }
       ],
       "detail": {
         "phrase_source": "tevador/polyseed tests/tests.c g_phrase_en1 (published test vector)",
+        "engine_reads_polyseed": false,
         "engine_refusal": "restore_deterministic_wallet: {'code': -1, 'message': 'Electrum-style word list failed verification'}",
         "offline_reading": {
           "birthday_index": 1,
@@ -204,7 +204,8 @@
     {
       "cell": "polyseed-16",
       "part": "restore from the chain, with the address and balance compared",
-      "why": "polyseed is in Monero master (src/mnemonics/polyseed: PR #10765 merged 20 Sep 2026, and the buffer-wipe follow-up #11385 merged 2 Oct 2026) but in no release. The newest release, v0.18.5.5, rejects a 16-word phrase with 'Electrum-style word list failed verification'. This run records that refusal as proven and the restore itself as unproven, rather than restoring something else and calling it a pass",
+      "settled_by": "polyseed_restore",
+      "why": "polyseed is in Monero master (src/mnemonics/polyseed: PR #10765 merged 20 Sep 2026, and the buffer-wipe follow-up #11385 merged 2 Oct 2026) but in no release. The newest release, v0.18.5.5, rejects a 16-word phrase with 'Electrum-style word list failed verification'. An engine that refuses it leaves the restore unproven, and recording the refusal as proven is not the same thing as proving the restore",
       "source": "monero-project/monero PR #11385 (see docs/restore-matrix.md for the link)"
     },
     {
@@ -212,6 +213,12 @@
       "part": "restore from the chain with the right passphrase and with the wrong one",
       "why": "the same engine gap. What is proven offline in tests/test_seedformats.py is worse than a missing feature: a wrong passphrase decrypts to a phrase that still passes its checksum with a different secret, so the format cannot detect it and only a chain comparison can",
       "source": "monero-project/monero src/mnemonics/polyseed/polyseed.cpp on master (see docs/restore-matrix.md for the link)"
+    },
+    {
+      "cell": "polyseed-16 across implementations",
+      "part": "that the address an engine derives from the 16 words is the address another wallet derives",
+      "why": "the cell restores the phrase into a second wallet on the same engine and compares it with the chain, so it proves the phrase survives a restore and that the money is where the phrase says. It does not prove that a different implementation reading the same 16 words derives the same wallet, because no second implementation of the format was used here; the legacy row has that comparison in scripts/two_wallet_check.py, and a polyseed has none",
+      "source": "docs/restore-matrix.md, the two-wallet comparison section"
     },
     {
       "cell": "all four kinds",
@@ -227,16 +234,16 @@
   },
   "wallet_rpc": "65568",
   "chain": {
-    "blocks_mined": 75,
-    "tip": 88
+    "blocks_mined": 61,
+    "tip": 68
   },
-  "elapsed_seconds": 41.7,
+  "elapsed_seconds": 54.1,
   "summary": {
     "checks_passed": 14,
     "checks_run": 14,
     "cells_proven": 3,
     "cells_total": 4,
-    "unproven_parts": 3
+    "unproven_parts": 4
   },
   "status": "pass"
 }

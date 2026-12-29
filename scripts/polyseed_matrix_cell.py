@@ -4,32 +4,39 @@
 
 """Fill the matrix's polyseed cell against a polyseed-capable engine.
 
-The matrix's polyseed row records a refusal: the pinned release v0.18.5.5 answers
-a 16-word phrase with "Electrum-style word list failed verification", so nothing
-about a polyseed restore can be proven against it. A build of monero master does
-read the format, and this script is the cell that a reading engine needs.
+The matrix's polyseed row records a refusal when the engine it is given cannot
+read a 16-word phrase: the pinned release v0.18.5.5 answers one with
+"Electrum-style word list failed verification". A build of monero master does
+read the format, and this script is how the matrix's own cell is run against it,
+on a private chain, without the stagenet harness the other cells use.
 
-What it does, all against one throwaway local chain and one build:
+It starts monerod on a regtest chain (nettype "fakechain"), offline, at fixed
+difficulty 1, and hands that chain to ``xzprv.live.xmr_matrix.cell_polyseed``.
+The cell is the matrix's, not a copy of it: the same restore, the same six
+checks, the same comparison against the chain, and the same refusal recorded when
+the engine cannot read the phrase. A second implementation of the cell here would
+be a second thing to keep true.
 
-  1. starts monerod on a private regtest chain (nettype "fakechain"), offline,
-     fixed difficulty 1;
-  2. creates a wallet with that build and reads its seed back, refusing to go on
-     unless the seed is a 16-word polyseed;
-  3. mines blocks to that wallet and reads every coinbase reward from the chain;
-  4. restores the same 16 words into a fresh wallet on the same engine;
-  5. compares address, balance and incoming history, on both wallets, against
-     values computed from the chain rather than from either wallet.
+Three outcomes, and only one of them is a pass:
 
-It exits 0 only if every check passes. Anything it cannot do with this build is
-reported as a check with the reason, never approximated.
+  skipped  the engine cannot read a 16-word phrase. The report carries the
+           engine's exact refusal. Nothing was proven and nothing was broken.
+  pass     the engine read the phrase, restored it into a fresh wallet, and every
+           chain comparison matched.
+  fail     the engine read the phrase and a comparison did not match, or the cell
+           could not run at all.
 
-    XZPRV_MONERO_BIN=/path/to/monero python3 scripts/polyseed_matrix_probe.py \\
-        --json-out polyseed-matrix.json
+Exit 0 for skipped and pass, 1 for fail, so an engine that starts reading
+polyseed turns this job red if the restore does not hold up.
+
+    XZPRV_MONERO_BIN=/path/to/monero \\
+        python3 scripts/polyseed_matrix_cell.py --json-out polyseed-matrix.json
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import socket
@@ -39,7 +46,13 @@ import time
 import urllib.request
 from pathlib import Path
 
-BLOCKS = 100
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from xzprv.live import xmr_matrix  # noqa: E402
+from xzprv.live.xmr_testnet import ChainFacts  # noqa: E402
+
+BLOCKS = xmr_matrix.POLYSEED_BLOCKS
 COINBASE_MATURITY = 60
 
 
@@ -56,12 +69,8 @@ def rpc(port: int, method: str, params: dict | None = None, path: str = "/json_r
     body = json.dumps({"jsonrpc": "2.0", "id": "0", "method": method, "params": params or {}}).encode()
     headers = {"Content-Type": "application/json"}
     if auth and AUTH:
-        import base64
-
         headers["Authorization"] = "Basic " + base64.b64encode(AUTH.encode()).decode()
-    request = urllib.request.Request(
-        f"http://127.0.0.1:{port}{path}", data=body, headers=headers
-    )
+    request = urllib.request.Request(f"http://127.0.0.1:{port}{path}", data=body, headers=headers)
     with urllib.request.urlopen(request, timeout=timeout) as response:
         payload = json.loads(response.read().decode("utf-8"))
     if "error" in payload:
@@ -80,48 +89,51 @@ def wait_for(port: int, method: str, attempts: int = 60, path: str = "/json_rpc"
     raise RuntimeError(f"{method} never answered: {last}")
 
 
-class Wallet:
-    def __init__(self, port: int) -> None:
-        self.port = port
+class RegtestChain:
+    """The chain the matrix's cell asks for, on a private regtest node.
 
-    def call(self, method: str, params: dict | None = None) -> dict:
-        return rpc(self.port, method, params, path="/json_rpc", auth=True)
+    ``cell_polyseed`` needs five things from a chain: the two ports, the wallet
+    directory, a way to mine to an address, and the coinbase the daemon reports.
+    This is those five, over the regtest node this script starts.
+    """
 
-    def create(self, name: str) -> None:
-        self.call("create_wallet", {"filename": name, "password": "", "language": "English"})
+    def __init__(self, daemon_port: int, wallet_port: int, wallet_dir: Path) -> None:
+        self.daemon_port = daemon_port
+        self.wallet_port = wallet_port
+        self.wallet_dir = wallet_dir
 
-    def restore(self, name: str, seed: str, height: int = 0) -> None:
-        self.call(
-            "restore_deterministic_wallet",
-            {"filename": name, "password": "", "seed": seed, "restore_height": height, "language": "English"},
+    def mine(self, address: str, blocks: int, timeout: float = 300.0) -> int:
+        rpc(
+            self.daemon_port,
+            "generateblocks",
+            {"amount_of_blocks": int(blocks), "wallet_address": address, "starting_nonce": 0},
+            timeout=timeout,
         )
+        return self.height() - 1
 
-    def address(self) -> str:
-        return self.call("get_address")["address"]
+    def height(self) -> int:
+        return int(rpc(self.daemon_port, "get_info")["height"])
 
-    def seed(self) -> str:
-        return self.call("query_key", {"key_type": "mnemonic"})["key"]
+    def chain_facts(self) -> ChainFacts:
+        tip = self.height() - 1
+        facts = ChainFacts(nettype="fakechain", tip=tip, daemon_version="")
+        for height in range(1, tip + 1):
+            block = rpc(self.daemon_port, "get_block", {"height": height})
+            parsed = json.loads(block["json"])
+            miner_tx = parsed.get("miner_tx", {})
+            amount = sum(int(vout.get("amount", 0)) for vout in miner_tx.get("vout", []))
+            facts.coinbase.append(
+                {
+                    "height": height,
+                    "txid": str(block.get("miner_tx_hash") or miner_tx.get("hash") or ""),
+                    "amount": amount,
+                    "unlock_time": int(miner_tx.get("unlock_time", 0)),
+                }
+            )
+        return facts
 
-    def refresh(self) -> None:
-        for _ in range(60):
-            result = self.call("refresh")
-            if not result.get("busy"):
-                return
-            time.sleep(1)
-        raise RuntimeError("refresh stayed busy")
 
-    def balance(self) -> int:
-        return int(self.call("get_balance")["balance"])
-
-    def incoming(self) -> list[dict]:
-        return self.call("get_transfers", {"in": True, "out": False, "pending": False, "pool": False}).get("in", [])
-
-
-def run(monero_bin: str, workdir: Path) -> dict:
-    report: dict = {"run": "polyseed matrix cell", "when": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "checks": {}}
-    checks = report["checks"]
-    workdir.mkdir(parents=True, exist_ok=True)
-
+def start_chain(monero_bin: str, workdir: Path) -> tuple[subprocess.Popen, subprocess.Popen, RegtestChain, dict]:
     daemon_port, p2p_port, wallet_port = free_port(), free_port(), free_port()
     daemon = subprocess.Popen(
         [
@@ -133,97 +145,69 @@ def run(monero_bin: str, workdir: Path) -> dict:
         stdout=open(workdir / "monerod.log", "wb"),
         stderr=subprocess.STDOUT,
     )
-    wallet_proc = None
+    info = wait_for(daemon_port, "get_info")
+    wallets = workdir / "wallets"
+    wallets.mkdir(exist_ok=True)
+    global AUTH
+    AUTH = "xzprv:xzprv-probe"
+    login_config = workdir / "wallet-rpc.conf"
+    login_config.write_text(f"rpc-login={AUTH}\n")
+    login_config.chmod(0o600)
+    wallet_proc = subprocess.Popen(
+        [
+            str(Path(monero_bin) / "monero-wallet-rpc"), "--rpc-bind-ip", "127.0.0.1",
+            "--rpc-bind-port", str(wallet_port),
+            "--daemon-address", f"127.0.0.1:{daemon_port}", "--wallet-dir", str(wallets),
+            "--disable-rpc-login", "--trusted-daemon", "--allow-mismatched-daemon-version",
+            "--non-interactive", "--log-level", "1",
+        ],
+        stdout=open(workdir / "wallet-rpc.log", "wb"),
+        stderr=subprocess.STDOUT,
+    )
     try:
-        info = wait_for(daemon_port, "get_info")
-        report["chain"] = {"nettype": info.get("nettype"), "height": info.get("height")}
-        checks["chain_is_regtest"] = info.get("nettype") == "fakechain"
+        for _ in range(20):
+            try:
+                rpc(wallet_port, "get_version", path="/json_rpc", auth=True)
+                break
+            except Exception:  # noqa: BLE001 - still starting
+                if wallet_proc.poll() is not None:
+                    raise
+                time.sleep(1)
+    except Exception as exc:  # noqa: BLE001 - report the log, not a bare refusal
+        log = (workdir / "wallet-rpc.log").read_text(errors="replace")
+        raise RuntimeError(
+            f"monero-wallet-rpc never answered on port {wallet_port}: {exc}; "
+            f"exit={wallet_proc.poll()}; first log lines:\n{log[:800]}\n...\nlast log lines:\n{log[-800:]}"
+        ) from exc
+    chain = RegtestChain(daemon_port, wallet_port, wallets)
+    facts = {"nettype": info.get("nettype"), "height": info.get("height")}
+    return daemon, wallet_proc, chain, facts
 
-        (workdir / "wallets").mkdir(exist_ok=True)
-        global AUTH
-        AUTH = "xzprv:xzprv-probe"
-        login_config = workdir / "wallet-rpc.conf"
-        login_config.write_text(f"rpc-login={AUTH}\n")
-        login_config.chmod(0o600)
-        wallet_proc = subprocess.Popen(
-            [
-                str(Path(monero_bin) / "monero-wallet-rpc"), "--rpc-bind-ip", "127.0.0.1",
-                "--rpc-bind-port", str(wallet_port),
-                "--daemon-address", f"127.0.0.1:{daemon_port}", "--wallet-dir", str(workdir / "wallets"),
-                "--disable-rpc-login", "--trusted-daemon", "--allow-mismatched-daemon-version",
-                "--non-interactive", "--log-level", "1",
-            ],
-            stdout=open(workdir / "wallet-rpc.log", "wb"),
-            stderr=subprocess.STDOUT,
-        )
-        try:
-            for _ in range(20):
-                try:
-                    rpc(wallet_port, "get_version", path="/json_rpc", auth=True)
-                    break
-                except Exception:  # noqa: BLE001 - still starting
-                    if wallet_proc.poll() is not None:
-                        raise
-                    time.sleep(1)
-        except Exception as exc:  # noqa: BLE001 - report the log, not a bare refusal
-            log = (workdir / "wallet-rpc.log").read_text(errors="replace")
-            raise RuntimeError(
-                f"monero-wallet-rpc never answered on port {wallet_port}: {exc}; "
-                f"exit={wallet_proc.poll()}; first log lines:\n{log[:800]}\n...\nlast log lines:\n{log[-800:]}"
-            ) from exc
 
-        original = Wallet(wallet_port)
-        original.create("original")
-        address = original.address()
-        seed = " ".join(original.seed().split())
-        report["original"] = {"address": address, "seed_words": len(seed.split())}
-        checks["engine_created_a_polyseed"] = len(seed.split()) == 16
-        if not checks["engine_created_a_polyseed"]:
-            report["status"] = "fail"
+def run(monero_bin: str, workdir: Path) -> dict:
+    report: dict = {"run": "polyseed matrix cell", "when": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
+    workdir.mkdir(parents=True, exist_ok=True)
+    daemon = wallet_proc = None
+    try:
+        daemon, wallet_proc, chain, facts = start_chain(monero_bin, workdir)
+        report["chain"] = facts
+        checks = xmr_matrix.Checks()
+        detail = xmr_matrix.cell_polyseed(chain, checks, blocks=BLOCKS)
+        cell = next(item for item in xmr_matrix.CELLS if item.id == "polyseed-16")
+        cell_report = xmr_matrix._cell_report(cell, checks, detail)
+        report["cell"] = cell_report
+        report["checks"] = {row["check"]: row["ok"] for row in cell_report["checks"]}
+        if cell_report["status"] == "proven":
+            report["status"] = "pass"
+        elif cell_report["status"] == "refusal recorded":
+            report["status"] = "skipped"
             report["stop"] = (
-                f"this build created a {len(seed.split())}-word seed, so there is no polyseed to restore; "
-                "the cell cannot be filled with this engine"
+                "this engine cannot read a 16-word polyseed, so there is nothing to restore: the "
+                "refusal it gave is in the cell's checks, and the matrix's polyseed row stays unproven "
+                "for it"
             )
-            return report
-
-        rpc(daemon_port, "generateblocks", {"amount_of_blocks": BLOCKS, "wallet_address": address, "starting_nonce": 0})
-        time.sleep(2)
-        original.refresh()
-        original_balance = original.balance()
-        original_incoming = original.incoming()
-
-        expected = 0
-        for height in range(1, BLOCKS + 1):
-            header = rpc(daemon_port, "get_block_header_by_height", {"height": height})["block_header"]
-            expected += int(header["reward"])
-        report["chain"].update({"blocks_mined": BLOCKS, "expected_atomic": expected})
-
-        # The scan starts at block 1, not 0: this chain's genesis block is the
-        # fakechain one, and a wallet whose own network has a different genesis
-        # throws "Unexpected hashchain size" when it tries to rebuild its chain
-        # from height 0. Block 1 is the first block that can hold an output.
-        restored = Wallet(wallet_port)
-        restored.restore("restored", seed, 1)
-        restored.refresh()
-        restored_address = restored.address()
-        restored_balance = restored.balance()
-        restored_incoming = restored.incoming()
-
-        report["restored"] = {
-            "restore_height": 1,
-            "address": restored_address,
-            "balance": restored_balance,
-            "incoming_rows": len(restored_incoming),
-        }
-        report["original"].update({"balance": original_balance, "incoming_rows": len(original_incoming)})
-
-        checks["address_survives_restore"] = restored_address == address
-        checks["balance_matches_chain"] = restored_balance == expected
-        checks["original_balance_matches_chain"] = original_balance == expected
-        checks["history_matches_chain"] = len(restored_incoming) == BLOCKS
-        checks["history_sums_to_chain"] = sum(int(row.get("amount", 0)) for row in restored_incoming) == expected
-        checks["history_matches_original"] = len(restored_incoming) == len(original_incoming)
-        checks["coinbase_mature_after_maturity"] = BLOCKS > COINBASE_MATURITY
+        else:
+            report["status"] = "fail"
     finally:
         for proc in (wallet_proc, daemon):
             if proc is None:
@@ -233,8 +217,6 @@ def run(monero_bin: str, workdir: Path) -> dict:
                 proc.wait(timeout=10)
             except subprocess.TimeoutExpired:
                 proc.kill()
-
-    report["status"] = "pass" if all(checks.values()) else "fail"
     return report
 
 
@@ -252,10 +234,8 @@ def main(argv: list[str] | None = None) -> int:
     text = json.dumps(report, indent=2)
     if args.json_out:
         Path(args.json_out).write_text(text + "\n", encoding="utf-8")
-        print(text)
-    else:
-        print(text)
-    return 0 if report.get("status") == "pass" else 1
+    print(text)
+    return 0 if report.get("status") in {"pass", "skipped"} else 1
 
 
 if __name__ == "__main__":
