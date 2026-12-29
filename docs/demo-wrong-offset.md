@@ -104,8 +104,12 @@ the chain is gone: the data directory, every wallet file and the seed file were 
 a seed it generates in this run, then the same 25 words are restored with a seed
 offset. The two addresses differ. What to conclude: an offset is seed material.
 It is not in the 25 words, and nothing in the phrase says whether one was used.
+It is a mask on the key, not a cipher on the phrase: Monero subtracts a
+CryptoNight hash of the offset from the spend key, so the words are untouched
+and no wrong offset can be told from a right one by looking at them
+(`docs/restore-matrix.md` carries the source line).
 The offset here is the published constant `demo-offset-not-a-secret`, written in
-`xzprv/live/xmr_demo.py`; the seed it protects exists only inside one run.
+`xzprv/live/xmr_demo.py`; the seed it is applied to exists only inside one run.
 
 **Step 2, funding.** A second wallet mines 75 blocks on the same local chain and
 pays 3 XMR to `<paid>`, then mines 10 more so the payment is spendable. The
