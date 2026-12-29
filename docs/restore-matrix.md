@@ -14,21 +14,33 @@ Run it with the official Monero binaries:
 XZPRV_MONERO_BIN=/path/to/monero python3 -m xzprv restore-matrix --json-out evidence/restore-matrix.json
 ```
 
-The run in `evidence/restore-matrix.json` took 41.7 seconds, mined 75 blocks on a
-peerless local stagenet node, made five throwaway wallets, paid two of them and
+The run in `evidence/restore-matrix.json` took 54.1 seconds, mined 61 blocks on a
+peerless local stagenet node, made throwaway wallets, paid two of them and
 restored six times. 14 checks, all passing, three cells proven by that run, and
 the polyseed cell recording the pinned engine's refusal: a refusal is a proven
 behaviour, not a proven restore, and the run reports the two separately.
 
-The polyseed cell is not covered by that command. A build of monero master proves
-it on a private regtest chain, and the workflow that does it,
-`.github/workflows/polyseed-master.yml`, has run green on main: run 51113816599
-on 22 Dec 2026, monero master `83d90c7cc73856b56d61be755d81c9b3cc14a875`, nine
-checks true, printed on the run's summary page.
+The polyseed cell runs in one of two shapes, and says which in the report. Given
+an engine that reads a 16-word phrase, it restores the same 16 words into a fresh
+wallet and compares that wallet with the chain on address, balance and coinbase
+history, exactly as the legacy row does. Given an engine that cannot read the
+format - the pinned release is one - it records the refusal and the absence of a
+wallet file, and the cell is labelled `refusal recorded`, never `proven`.
+
+The pinned release cannot fill this cell, so a build of monero master fills it:
+`scripts/polyseed_matrix_cell.py` starts a private regtest chain and runs the
+matrix's own cell on it, and `.github/workflows/polyseed-master.yml` does that
+from a shallow clone of master. That workflow has run green on main: run
+51113816599 on 22 Dec 2026, monero master
+`83d90c7cc73856b56d61be755d81c9b3cc14a875`, printed on the run's summary page.
 <https://github.com/amrhamdy3/XZprv/actions/runs/51113816599>
-The pinned release's refusal stands as before. One part of the passphrase cell is
-still unproven on the chain: the polyseed encryption passphrase, which is proven
-offline only.
+That run filled the row with the cell script as it stood then, which reported its
+own nine checks. The cell script now runs the matrix's cell and reports the
+matrix's checks, so the next green run of that workflow is the one that fills
+this row in the shape below; until it lands, the row rests on the 22 Dec run and
+on `tests/test_matrix_polyseed.py`, which drives the same cell against a scripted
+engine and chain. One part of the passphrase cell is still unproven on the chain:
+the polyseed encryption passphrase, which is proven offline only.
 
 ## The matrix
 
@@ -37,7 +49,7 @@ offline only.
 | **legacy 25-word** | the 25 words, a restore height, a wallet password | restores through the engine at the height the user names | the coinbase outputs and the payment transaction, read from the daemon | the restored address, balance and transaction ids against the chain |
 | **seed offset** | the 25 words, a restore height, a seed offset passphrase, a wallet password | restores with the offset, which the engine applies to the derived key | a wallet on this chain that was paid through that offset | the same three, for the right offset, a missing one and a wrong one |
 | **passphrase** | the 25 words and a wallet password; separately, a polyseed with an encryption passphrase | restores, then reopens the file with the right password and a wrong one; reads an encrypted polyseed with and without its passphrase | the same chain payment as the legacy row | the address, which a wallet password must not change, and the engine's refusal of a wrong one |
-| **polyseed 16-word** | the 16 words, which carry the wallet birthday themselves | restores the same 16 words into a fresh wallet, on an engine that reads polyseed | the address the words derive, and the coinbase outputs this chain paid it | the restored wallet's address, balance and incoming history against the chain, and against the wallet that was paid |
+| **polyseed 16-word** | the 16 words, which carry the wallet birthday themselves | restores the same 16 words into a fresh wallet, on an engine that reads polyseed, and records the engine's refusal when it does not | the address the words derive, and the coinbase outputs this chain paid it | the restored wallet's address, balance and coinbase history against the chain; or, for an engine that cannot read the format, the refusal and the absence of a wallet file |
 
 Two rows are worth reading twice.
 
@@ -73,7 +85,7 @@ wallet.
 | seed offset | proven | `a_seed_offset_changes_the_wallet_it_derives`, `offset_restore_matches_the_chain`, `a_missing_offset_is_reported_as_a_different_wallet`, `a_wrong_offset_is_reported_as_a_different_wallet` |
 | passphrase (wallet password) | proven | `a_wallet_password_does_not_change_the_restored_wallet`, `a_wrong_wallet_password_is_refused_by_the_engine` |
 | passphrase (polyseed encryption) | **unproven on the chain**; proven offline | `tests/test_seedformats.py`: the right passphrase recovers the published secret, a wrong one produces a phrase that still validates with a different secret |
-| polyseed 16-word | **proven on a private chain** by a build of monero master; the pinned release's refusal is also proven | run 51113816599 of `scripts/polyseed_matrix_cell.py` on monero master `83d90c7` (<https://github.com/amrhamdy3/XZprv/actions/runs/51113816599>): `chain_is_regtest`, `engine_created_a_polyseed`, `address_survives_restore`, `balance_matches_chain`, `original_balance_matches_chain`, `history_matches_chain`, `history_sums_to_chain`, `history_matches_original`, `coinbase_mature_after_maturity`; offline, `the_pinned_engine_refuses_a_polyseed_and_says_why`, `a_refused_polyseed_leaves_no_wallet_behind` |
+| polyseed 16-word | a restore when the engine reads the format, a recorded refusal when it does not | with an engine that reads polyseed: `polyseed_engine_reads_the_format`, `polyseed_restore_returns_the_address_the_chain_paid`, `polyseed_restore_balance_equals_the_chain_coinbase`, `polyseed_restore_names_the_coinbase_transactions`, `the_polyseed_comparison_can_fail`, `polyseed_restore_needs_no_height_from_the_user`; with the pinned release: `the_pinned_engine_refuses_a_polyseed_and_says_why`, `a_refused_polyseed_leaves_no_wallet_behind`. The restore checks have not yet been run against a polyseed-capable engine by this repository's own matrix: run 51113816599 (<https://github.com/amrhamdy3/XZprv/actions/runs/51113816599>) proved the restore with the cell script as it stood on 22 Dec, and `tests/test_matrix_polyseed.py` drives the same cell offline |
 
 Every check has a sentence saying what it proves, in `MATRIX_CHECKS` in
 `xzprv/live/xmr_matrix.py`. `tests/test_restore_matrix.py` fails if a check runs
@@ -133,21 +145,33 @@ different.
 `polyseed-master.yml` runs on `workflow_dispatch` or a push to
 `polyseed-master`. It builds monero master from a shallow clone, asks the built
 wallet RPC to read a published 16-word polyseed
-(`scripts/polyseed_engine_probe.py`), then runs the cell
-(`scripts/polyseed_matrix_cell.py`) and prints the cell's report on the run's
-summary page.
+(`scripts/polyseed_engine_probe.py`), then runs the matrix's own cell on a
+private regtest chain (`scripts/polyseed_matrix_cell.py`) and prints the cell's
+report on the run's summary page. The cell is the matrix's, not a second copy of
+it: one restore, one comparison, one set of checks, whether it runs here or in
+`restore-matrix`.
+
+That script against the pinned release is `evidence/polyseed-cell-v0.18.5.5.json`:
+`"status": "skipped"`, the engine's refusal in the cell's own check, and no
+wallet file left behind. It is what the script does when there is nothing to
+restore, and it is a real run against the binaries, not a stub.
 
 The green run is
 <https://github.com/amrhamdy3/XZprv/actions/runs/51113816599>: main at `7150abc`,
-monero master `83d90c7`, 13m 40s, both steps passing. Its summary carries the
-nine checks, all true, `"status": "pass"`, a `fakechain` at height 1 with 100
-blocks mined, and the same address, the same balance and the same 100 incoming
-rows on the original wallet and on the restored one.
+monero master `83d90c7`, 13m 40s, both steps passing. Its summary carries nine
+checks, all true, `"status": "pass"`, a `fakechain` at height 1 with 100 blocks
+mined, and the same address, the same balance and the same 100 incoming rows on
+the original wallet and on the restored one. Those nine were the cell script's
+own names, before it was made to run the matrix's cell; the next green run
+carries the six checks named above instead, and a run in that shape has not
+happened yet.
 
 That proves one thing: a build of monero master creates a wallet whose seed is
 16 words, is mined to on a private regtest chain, and is restored from the same
 16 words into a fresh wallet that reports the address, the balance and all 100
-incoming outputs the chain paid.
+incoming outputs the chain paid. The same run made with the cell as it stands now
+would say it in the matrix's checks instead of its own, and would mine to the
+address the published vector derives rather than to a wallet the engine created.
 
 It proves nothing wider. Not mainnet, not stagenet, not any release, not a
 wallet app a person holds. It does not touch the wrong-passphrase case: the cell
@@ -157,11 +181,13 @@ report, and nothing beyond them.
 
 ## Why no release fills the polyseed cell
 
-This cell is filled now, and what filled it was not a release. Run 51113816599,
-on a build of monero master `83d90c7`, created a wallet whose seed was 16 words,
-mined 100 blocks to it, restored the same 16 words into a fresh wallet and
-matched address, balance and all 100 incoming outputs against values read from
-the chain. That is the claim the row above now carries.
+This cell has been filled once, and what filled it was not a release. Run
+51113816599, on a build of monero master `83d90c7`, created a wallet whose seed
+was 16 words, mined 100 blocks to it, restored the same 16 words into a fresh
+wallet and matched address, balance and all 100 incoming outputs against values
+read from the chain. That is the claim the row above rests on today, with the
+caveat the row states: the cell script now runs the matrix's cell, so the shape
+of the next proof is the matrix's checks, not the nine that run printed.
 <https://github.com/amrhamdy3/XZprv/actions/runs/51113816599>
 
 The section below stays because it is why the pinned release cannot do the
@@ -271,19 +297,19 @@ Some numbers in these records have disagreed with the code or with each other.
 They stay here, written down rather than rounded off, and each says whether it is
 settled or still open.
 
-- **The captured chain record.** Still open. `evidence/restore-matrix.json`
-  records `blocks_mined: 75` and `tip: 88`, and then a payment at height 89 and a
-  second at height 104. `tip` is the daemon's height minus one straight after the
-  mine, and `blocks_mined` is the number the run asked for, so the two differ by
-  thirteen blocks. The previous capture of the same command differed by seven,
-  which is what rules out a fixed offset and a chain that already held blocks:
-  `LocalMoneroChain.mine` waits until the polled height reaches `start + blocks`
-  and then stops mining, polling every 0.4 seconds, and the daemon mines on while
-  that poll and the `stop_mining` round trip take effect. Blocks that land in
-  that gap are counted in `tip` and not in `blocks_mined`. The payment heights
-  fit the recorded tip, so the record is one chain and the gap is overshoot; the
-  exact size of the overshoot belongs to the machine and the moment, and it will
-  differ again on the next run.
+- **The captured chain record.** Still open. The 29 December capture in
+  `evidence/restore-matrix.json` records `blocks_mined: 61` and `tip: 68`, and
+  then a payment at height 70 and a second at height 81. `tip` is the daemon's
+  height minus one straight after the mine, and `blocks_mined` is the number the
+  run asked for, so the two differ by seven blocks here; the capture before it
+  differed by thirteen, which is what rules out a fixed offset and a chain that
+  already held blocks: `LocalMoneroChain.mine` waits until the polled height
+  reaches `start + blocks` and then stops mining, polling every 0.4 seconds, and
+  the daemon mines on while that poll and the `stop_mining` round trip take
+  effect. Blocks that land in that gap are counted in `tip` and not in
+  `blocks_mined`. The payment heights fit the recorded tip, so the record is one
+  chain and the gap is overshoot; the exact size of the overshoot belongs to the
+  machine and the moment, and it will differ again on the next run.
 - **The subaddress check count.** `docs/status.md` used to say the subaddress run
   has "9 wallet checks". `evidence/subaddress-recovery.json` holds 12 named
   checks, all true, plus the two negative controls, and the run reports no split

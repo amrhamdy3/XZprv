@@ -1,8 +1,9 @@
 # Scope and roadmap
 
-A decision record, 16 Dec 2026. It records what this project is today, which
-parts of a bigger plan already exist here and where, what was considered and
-dropped, and the one fact that governs the rest.
+A decision record, initially written 16 Dec 2026 and updated 29 Dec 2026. It
+records what this project is today, which parts of a bigger plan already exist
+here and where, what was considered and dropped, and the one fact that governs
+the rest.
 
 ## What XZprv is today
 
@@ -32,11 +33,14 @@ and a throwaway local one; mainnet is reachable only behind
   inclusion policy asks for three months in public before listing, and this app
   has existed since 15 Dec 2026 (`docs/f-droid.md` on the `android-vault`
   branch).
-- **A CCS proposal.** Drafted at `ccs/amr-hamdy-xzprv-pq-wallet-hardening.md` on
-  the branch `pq-hardening`, with `docs/ccs-readiness.md` listing what is still
-  missing. Submitting it waits on his account on Monero's GitLab
-  (repo.getmonero.org) being approved, and on the amount and the date, which are
-  his to set.
+- **A CCS proposal.** Submitted as [MR !719](https://repo.getmonero.org/monero-project/ccs-proposals/-/merge_requests/719)
+  in `monero-project/ccs-proposals`; the live GitLab record is open as of 29 Dec
+  2026. It requests 25 XMR over three milestones: polyseed restore coverage and
+  reproducible builds (10 XMR), an F-Droid build with finished metadata
+  (8 XMR), and a public security review with an integration guide (7 XMR).
+  `docs/ccs-readiness.md` tracks its current status. The local file
+  `ccs/amr-hamdy-xzprv-pq-wallet-hardening.md` is an earlier, separate draft,
+  not the submitted proposal.
 
 ## Considered and rejected
 
