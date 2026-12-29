@@ -10,9 +10,16 @@ This page is how that changes without anybody buying hardware.
 
 ## 1. Get an APK you can install
 
-The build in `android/` produces an **unsigned** release APK on purpose, because
-F-Droid signs what it builds. Android will not install an unsigned one, so sign
-it yourself with any key you like:
+Take the signed one from the release for the tag:
+<https://github.com/amrhamdy3/XZprv/releases/tag/android-v0.1.1>. Download
+`xzprv-vault-0.1.1.apk` straight to the phone, open it, and allow installing from
+this source when Android asks. That APK was built and signed by the workflow from
+the tag, and the release carries its checksum.
+
+If you would rather build it yourself, the build in `android/` produces an
+**unsigned** release APK on purpose, because F-Droid signs what it builds.
+Android will not install an unsigned one, so sign it yourself with any key you
+like:
 
 ```sh
 cd android

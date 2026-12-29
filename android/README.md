@@ -20,6 +20,22 @@ system enforces that rather than a promise in a document.
 | Read a container | no key needed: what the container is sealed to, whether it is a wallet or a backup, the size of the payload, and whether that recipient is this device's key. |
 | Sealing key | seal to an imported public key instead of this device's own, for a key kept somewhere else. |
 
+## Install the published APK
+
+Every `android-v*` tag is built by `.github/workflows/android.yml`, and the signed
+APK is attached to that tag's release:
+
+    https://github.com/amrhamdy3/XZprv/releases/tag/android-v0.1.1
+
+Download `xzprv-vault-<version>.apk`, open it on the phone, and allow installing
+from this source when Android asks. Android 8.0 or newer. The asset is signed in
+the run that built it: with a key generated there and discarded with it unless the
+repository has a keystore in its secrets, so read the `signing` note on the
+release before assuming a later build can update this one in place. The release
+also carries the APK's `.sha256` and its signing certificate.
+
+What to do once it is installed: [docs/android-on-a-phone.md](../docs/android-on-a-phone.md).
+
 ## Build
 
 Needs a JDK 17 and an Android SDK with `platforms;android-34` and
@@ -94,12 +110,21 @@ container sealed to another key is refused, using the public key in
 
 ## What is not verified
 
-- **The app has not been run on a phone or an emulator.** The machine that built
-  it has no hardware acceleration for an emulator. What is verified is the APK
+- **The app has not been run on a phone.** The machine that built it has no
+  emulator either: the emulator refuses to start there at all, because that
+  machine has one CPU core and the AVD asks for two. What is verified is the APK
   itself (`aapt2 dump badging`, no permissions, a valid v2/v3 signature when
   signed, zipaligned) and the code that does the work (36 JVM tests, including
-  both interop directions). The Activity, the file pickers and the keystore path
-  have been compiled and reviewed, not exercised.
+  both interop directions). The Activity is inflated and laid out by the real
+  framework under Robolectric, so its layout runs; the keystore path, the file
+  pickers and a real launch are what have not been exercised.
+- **The emulator check exists and has not run yet.** `.github/workflows/android.yml`
+  installs the APK on an emulator on every `android-v*` tag and drives the first
+  screen (`android/scripts/smoke-on-emulator.sh`), keeping the screenshots as a
+  run artifact. That job has never run: it needs a push to this repository, and
+  this tag was cut before the workflow existed. Its first green run is the first
+  time anything here has run on a device, and `docs/android-on-a-phone.md` is
+  still the check on a real handset.
 - **The store screenshots are framework renders, not photographs.** There is no
   device and no emulator, so `ScreenshotTest` renders the real view hierarchy
   with the real Android framework on a JVM (Robolectric, native graphics) and

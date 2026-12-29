@@ -35,6 +35,37 @@ cannot be read from the repository and is not stored anywhere.
    the release form, so its artifacts are the two source archives GitHub
    generates for the tag, checksummed in the release notes.
 
+## Releasing the Android app
+
+The Android app has its own tag prefix and its own workflow, because its version
+moves on its own: `android-v<version>`, cut from the `android-vault` branch.
+Pushing that tag runs `.github/workflows/android.yml`, which:
+
+1. runs the JVM suite in `android/` and refuses to package a tree that fails it;
+2. builds `assembleRelease`, which is unsigned on purpose, and signs the APK in
+   the run;
+3. checks with `aapt2` that the package name, the version and the launchable
+   activity are what the app claims, and fails if the APK asks for any
+   permission, because the app says it asks for none;
+4. attaches `xzprv-vault-<version>.apk`, its `.sha256` and its signing
+   certificate to the release for that tag, creating the release if the tag has
+   none;
+5. in a second job, installs the APK on an emulator, opens it, creates a key on
+   the device and keeps the screenshots, the UI dump and logcat as run artifacts.
+
+Step 5 is the "it runs" check. It is a separate job from the one that publishes,
+so a red run there does not hide the APK: it means the APK did not survive the
+check, and the run says why.
+
+The workflow needs no secret. Without one it generates a signing key in the run
+and discards it with the runner: the APK installs, but a later build cannot
+update it in place. `ANDROID_KEYSTORE_BASE64` (a base64 JKS) and
+`ANDROID_KEYSTORE_PASSWORD` as repository secrets make the signature stable.
+F-Droid still signs what it builds.
+
+The APK is not committed: `.gitignore` keeps `*.apk` out, so the asset on the
+release is the only published copy.
+
 ## Verifying a release
 
 ```sh

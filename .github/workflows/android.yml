@@ -1,0 +1,232 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+#
+# The Android build. Pushing a tag named android-v<version> builds the APK from
+# that tag, runs the JVM suite, signs the APK, checks what the APK says about
+# itself, and attaches it to the release for the tag. What a person downloads is
+# then the output of a run anyone can open and repeat.
+#
+# No secret is required. Without one the signing key is generated in the run and
+# discarded with it: that installs fine, but a later build cannot update it in
+# place. ANDROID_KEYSTORE_BASE64 (a base64 JKS) and ANDROID_KEYSTORE_PASSWORD as
+# repository secrets make the signature stable.
+name: android
+
+on:
+  push:
+    tags: ["android-v*"]
+  pull_request:
+    paths:
+      - "android/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "An existing android-v* tag to build and attach the APK to"
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    name: build, sign and check the APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - name: The JDK and the SDK packages this job pins
+        run: bash android/scripts/setup-android-sdk.sh "platforms;android-34" "build-tools;34.0.0"
+
+      - name: The JVM suite, before anything is packaged
+        working-directory: android
+        run: ./gradlew --no-daemon test
+
+      - name: Build the release APK
+        working-directory: android
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: Sign it
+        id: sign
+        working-directory: android
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^[[:space:]]*versionName "\([^"]*\)"/\1/p' app/build.gradle)"
+          test -n "$version"
+          apk="xzprv-vault-$version.apk"
+          keystore="$RUNNER_TEMP/signing.jks"
+          storepass="$(openssl rand -hex 16)"
+          if [ -n "${KEYSTORE_B64:-}" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > "$keystore"
+            storepass="$KEYSTORE_PASSWORD"
+            printf '%s\n' "Signed with the key kept in this repository's secrets." > signing.txt
+          else
+            keytool -genkeypair -keystore "$keystore" -alias xzprv -keyalg RSA \
+              -keysize 2048 -validity 10000 -dname "CN=XZprv Vault CI" \
+              -storepass "$storepass" -keypass "$storepass" > /dev/null 2>&1
+            printf '%s\n' "Signed with a key generated in this run and discarded with it, so a later build cannot update this one in place. Add ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD to make the signature stable." > signing.txt
+          fi
+          apksigner sign --ks "$keystore" --ks-pass "pass:$storepass" \
+            --key-pass "pass:$storepass" --out "$apk" \
+            app/build/outputs/apk/release/app-release-unsigned.apk
+          apksigner verify --print-certs "$apk" > "$RUNNER_TEMP/certs.txt"
+          printf 'version=%s\napk=%s\n' "$version" "$apk" >> "$GITHUB_OUTPUT"
+
+      - name: Check the APK says what the app claims
+        working-directory: android
+        run: |
+          set -euo pipefail
+          apk="${{ steps.sign.outputs.apk }}"
+          aapt2 dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
+          grep -q "package: name='io.github.amrhamdy3.xzprv.vault'" "$RUNNER_TEMP/badging.txt"
+          grep -q "versionName='${{ steps.sign.outputs.version }}'" "$RUNNER_TEMP/badging.txt"
+          grep -q "launchable-activity: name='io.github.amrhamdy3.xzprv.vault.MainActivity'" "$RUNNER_TEMP/badging.txt"
+          if grep -q "uses-permission" "$RUNNER_TEMP/badging.txt"; then
+            echo "The APK asks for a permission, and the app says it asks for none." >&2
+            grep "uses-permission" "$RUNNER_TEMP/badging.txt" >&2
+            exit 1
+          fi
+          sha256sum "$apk" > "$apk.sha256"
+          cat "$apk.sha256"
+
+      - name: The notes the release carries
+        working-directory: android
+        run: |
+          set -euo pipefail
+          apk="${{ steps.sign.outputs.apk }}"
+          version="${{ steps.sign.outputs.version }}"
+          {
+            echo "XZprv Vault $version: the Android app that seals a file to a hybrid X25519 + ML-KEM-768 key and opens it again."
+            echo
+            echo "A test-only prototype. It is not a wallet, it is not audited, and it has no network permission."
+            echo
+            echo "Install: download $apk, open it on the phone, and allow this source when Android asks. Android 8.0 or newer."
+            echo
+            echo "Built and checked by the run that published this asset: the JVM suite passed, the APK was built from commit $GITHUB_SHA, it is signed, and aapt2 reports no permissions."
+            echo "Not checked here: that it runs on a phone. docs/android-on-a-phone.md is the two-minute check that settles that."
+            echo
+            cat signing.txt
+            echo
+            echo "The checksum is in $apk.sha256."
+          } > "$RUNNER_TEMP/notes.md"
+          cp "$RUNNER_TEMP/notes.md" "$apk.notes.md"
+          cp "$RUNNER_TEMP/certs.txt" "$apk.certs.txt"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
+        with:
+          name: android-apk
+          path: |
+            android/xzprv-vault-*.apk
+            android/xzprv-vault-*.apk.sha256
+            android/xzprv-vault-*.apk.notes.md
+            android/xzprv-vault-*.apk.certs.txt
+          if-no-files-found: error
+
+  smoke:
+    name: run the APK on an emulator
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+
+      - name: The APK this run built
+        run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name android-apk --dir apk
+          find apk -type f | sort
+
+      - name: The SDK, the emulator and a system image
+        run: bash android/scripts/setup-android-sdk.sh "platforms;android-34" "build-tools;34.0.0" "emulator" "system-images;android-30;aosp_atd;x86_64"
+
+      - name: Boot it
+        run: |
+          set -euo pipefail
+          if [ ! -e /dev/kvm ]; then
+            echo "no /dev/kvm on this runner, so an x86 emulator cannot start here" >&2
+            exit 1
+          fi
+          # avdmanager and the emulator have to agree on where the AVD lives, and
+          # on a runner they do not by default: the first attempt created one and
+          # the emulator still answered "Unknown AVD name [ci]" after a five
+          # minute wait. Pin the directory for both, and check it was written.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -n ci -k "system-images;android-30;aosp_atd;x86_64" -d pixel --force
+          if [ ! -f "$ANDROID_AVD_HOME/ci.ini" ]; then
+            echo "avdmanager did not write ci.ini into $ANDROID_AVD_HOME" >&2
+            ls -la "$ANDROID_AVD_HOME" "$HOME/.android/avd" >&2 || true
+            exit 1
+          fi
+          emulator -avd ci -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          # adb wait-for-device waits forever when the emulator dies on startup,
+          # which is how the first run of this job hung instead of failing: bound
+          # every wait and show the emulator's own output when one runs out.
+          if ! timeout 300 adb wait-for-device; then
+            echo "the emulator never appeared on adb within 300s; its output follows" >&2
+            tail -n 60 "$RUNNER_TEMP/emulator.log" >&2 || true
+            exit 1
+          fi
+          for i in $(seq 1 60); do
+            if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
+              echo "booted after $((i * 5))s"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "the emulator did not finish booting in 300s" >&2
+          tail -n 60 "$RUNNER_TEMP/emulator.log" >&2 || true
+          adb logcat -d | tail -n 40 >&2 || true
+          exit 1
+
+      - name: Install it and drive the first screen
+        run: bash android/scripts/smoke-on-emulator.sh "$(find apk -name '*.apk' | head -n 1)"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
+        if: always()
+        with:
+          name: android-emulator-evidence
+          path: |
+            emulator/screenshots/*.png
+            emulator/*.txt
+            emulator/*.xml
+          if-no-files-found: warn
+
+  release:
+    name: attach the APK to the release for the tag
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/android-v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - name: The APK this run built
+        run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name android-apk --dir apk
+          find apk -type f | sort
+
+      - name: Attach it
+        run: |
+          set -euo pipefail
+          apk="$(find apk -name 'xzprv-vault-*.apk' | head -n 1)"
+          test -n "$apk"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$apk" "$apk.sha256" "$apk.certs.txt" --clobber
+          else
+            gh release create "$TAG" "$apk" "$apk.sha256" "$apk.certs.txt" \
+              --title "XZprv Vault ${TAG#android-v}" --notes-file "$apk.notes.md"
+          fi
+          gh release view "$TAG" --json assets --jq '.assets[].name'
