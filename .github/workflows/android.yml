@@ -27,28 +27,19 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   build:
     name: build, sign and check the APK
     runs-on: ubuntu-latest
-    env:
-      TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
         with:
           ref: ${{ github.event.inputs.tag || github.ref }}
 
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Install the SDK this build pins
-        run: |
-          set -euo pipefail
-          sdkmanager --install "platforms;android-34" "build-tools;34.0.0"
-          echo "$ANDROID_HOME/build-tools/34.0.0" >> "$GITHUB_PATH"
+      - name: The JDK and the SDK packages this job pins
+        run: bash android/scripts/setup-android-sdk.sh "platforms;android-34" "build-tools;34.0.0"
 
       - name: The JVM suite, before anything is packaged
         working-directory: android
@@ -127,7 +118,7 @@ jobs:
           cp "$RUNNER_TEMP/notes.md" "$apk.notes.md"
           cp "$RUNNER_TEMP/certs.txt" "$apk.certs.txt"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
         with:
           name: android-apk
           path: |
@@ -141,29 +132,45 @@ jobs:
     name: run the APK on an emulator
     needs: build
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
 
-      - uses: actions/download-artifact@v4
-        with:
-          name: android-apk
+      - name: The APK this run built
+        run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name android-apk --dir apk
+          find apk -type f | sort
 
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
+      - name: The SDK, the emulator and a system image
+        run: bash android/scripts/setup-android-sdk.sh "platforms;android-34" "build-tools;34.0.0" "emulator" "system-images;android-30;aosp_atd;x86_64"
 
-      - name: Boot an emulator, install the APK, drive the first screen
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 30
-          target: default
-          arch: x86_64
-          disable-animations: true
-          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot
-          script: bash android/scripts/smoke-on-emulator.sh
+      - name: Boot it
+        run: |
+          set -euo pipefail
+          if [ ! -e /dev/kvm ]; then
+            echo "no /dev/kvm on this runner, so an x86 emulator cannot start here" >&2
+            exit 1
+          fi
+          echo no | avdmanager create avd -n ci -k "system-images;android-30;aosp_atd;x86_64" -d pixel --force
+          emulator -avd ci -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect &
+          adb wait-for-device
+          for i in $(seq 1 60); do
+            if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
+              echo "booted after $((i * 5))s"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "the emulator did not finish booting in 300s" >&2
+          adb logcat -d | tail -n 40 >&2 || true
+          exit 1
 
-      - uses: actions/upload-artifact@v4
+      - name: Install it and drive the first screen
+        run: bash android/scripts/smoke-on-emulator.sh "$(find apk -name '*.apk' | head -n 1)"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
         if: always()
         with:
           name: android-emulator-evidence
@@ -180,18 +187,21 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     env:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: android-apk
+      - name: The APK this run built
+        run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name android-apk --dir apk
+          find apk -type f | sort
 
       - name: Attach it
         run: |
           set -euo pipefail
-          apk="$(find . -name 'xzprv-vault-*.apk' | head -n 1)"
+          apk="$(find apk -name 'xzprv-vault-*.apk' | head -n 1)"
           test -n "$apk"
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" "$apk" "$apk.sha256" "$apk.certs.txt" --clobber
