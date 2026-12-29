@@ -48,6 +48,13 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
+      # `backup` says whether this build bundles the sealed backup. It is false
+      # for macos-x86_64 alone, and not by preference: cryptography publishes no
+      # x86_64 macOS wheel for any version the extra allows (50.0.0 through
+      # 51.0.1 ship arm64 only), so the pinned install cannot run on an Intel
+      # macOS runner and building it from source there would need a Rust
+      # toolchain. That build keeps the refusal instead, and the step below
+      # checks that the refusal says the true thing.
       matrix:
         include:
           - name: linux-x86_64
@@ -55,27 +62,35 @@ jobs:
             asset: xzprv-linux-x86_64
             platform: linux
             archive: tar.gz
+            backup: true
           - name: windows-x64
             os: windows-2022
             asset: xzprv-windows-x64
             platform: windows
             archive: zip
+            backup: true
           - name: macos-arm64
             os: macos-15
             asset: xzprv-macos-arm64
             platform: macos
             archive: tar.gz
+            backup: true
           - name: macos-x86_64
             os: macos-15-intel
             asset: xzprv-macos-x86_64
             platform: macos
             archive: tar.gz
+            backup: false
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+
+      - name: Install the sealed backup extra, so this binary can seal a backup
+        if: ${{ matrix.backup }}
+        run: python -m pip install --require-hashes -r requirements/backup.txt
 
       - name: Stamp the version with the commit it was built from
         shell: bash
@@ -114,6 +129,37 @@ jobs:
           "$BIN" checks | grep -q "19 named checks"
           echo "smoke test passed on ${{ matrix.name }}"
 
+      - name: Seal a backup and open it again, on this machine
+        if: ${{ matrix.backup }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          BIN="dist/xzprv"
+          if [ -f "$BIN.exe" ]; then BIN="$BIN.exe"; fi
+          work="$(mktemp -d)"
+          printf 'the sealed backup, round trip\n' > "$work/plain.txt"
+          "$BIN" backup keygen --out "$work/private.key" --public-out "$work/public.key"
+          "$BIN" backup seal --to "$work/public.key" --in "$work/plain.txt" --out "$work/backup.xzprv"
+          "$BIN" backup open --key "$work/private.key" --in "$work/backup.xzprv" --out "$work/opened.txt"
+          cmp "$work/plain.txt" "$work/opened.txt"
+          "$BIN" backup describe --in "$work/backup.xzprv" | grep -q "X25519 + ML-KEM-768"
+          echo "the binary sealed a backup and opened it again on ${{ matrix.name }}"
+
+      - name: This build carries no sealed backup, and says so
+        if: ${{ !matrix.backup }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          BIN="dist/xzprv"
+          if [ -f "$BIN.exe" ]; then BIN="$BIN.exe"; fi
+          work="$(mktemp -d)"
+          if "$BIN" backup keygen --out "$work/private.key" > "$work/out.txt" 2>&1; then
+            echo "this build sealed a backup, so it should have been marked as carrying the extra" >&2
+            exit 1
+          fi
+          grep -q "desktop build does not carry the sealed backup" "$work/out.txt"
+          echo "the refusal names the route that works, on ${{ matrix.name }}"
+
       - name: Assemble the archive for this OS
         shell: bash
         run: |
@@ -135,6 +181,11 @@ jobs:
           fi
           echo "This archive carries the xzprv executable only." > "$stage/README.txt"
           echo "The acceptance harness needs nothing else. Native XMR recovery requires the official Monero binaries separately, and this build never bundles them." >> "$stage/README.txt"
+          if [ "${{ matrix.backup }}" = "true" ]; then
+            echo "The sealed backup is in this build: xzprv backup keygen, seal, open and describe need nothing installed." >> "$stage/README.txt"
+          else
+            echo "This build does not carry the sealed backup. That feature needs the Python install: python3 -m pip install 'xzprv[backup]'." >> "$stage/README.txt"
+          fi
           mkdir -p out
           if [ "${{ matrix.archive }}" = "zip" ]; then
             # Windows images have PowerShell but not zip(1).
