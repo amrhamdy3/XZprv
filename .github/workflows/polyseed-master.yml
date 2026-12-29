@@ -3,18 +3,20 @@
 #
 # Builds monero master on ubuntu-latest, asks the built wallet RPC to read a
 # published 16-word polyseed (scripts/polyseed_engine_probe.py), then runs the
-# restore-matrix cell (scripts/polyseed_matrix_cell.py), which builds a
-# throwaway chain, mines to a polyseed wallet, restores the same 16 words into a
-# fresh wallet and compares address, balance and history against values read
-# from the chain.
+# matrix's own polyseed cell on a private regtest chain
+# (scripts/polyseed_matrix_cell.py): it mines to the address the phrase derives,
+# restores the same 16 words into a fresh wallet and compares address, balance
+# and coinbase history against what the daemon says the chain holds. The checks
+# it reports are the matrix's, so this job and `restore-matrix` cannot drift.
 #
-# It runs. The latest green run on main is 51113816599 on 22 Dec 2026, monero
-# master 83d90c7, 13m 40s:
+# It has run green on main: run 51113816599 on 22 Dec 2026, monero master
+# 83d90c7, 13m 40s:
 # https://github.com/amrhamdy3/XZprv/actions/runs/51113816599
-# Its summary carries the cell's nine checks, all true, and the wallet restored
-# from the same 16 words matching the address, balance and 100 incoming outputs
-# the chain paid. The row is proven on a private chain by this build, and says
-# nothing about mainnet, stagenet or any release.
+# That run printed the cell script's own nine checks, from before the script was
+# made to run the matrix's cell. The next green run is the one that fills the
+# matrix's row in the matrix's checks; it has not been made yet. Either way the
+# row is proven on a private chain by this build, and says nothing about mainnet,
+# stagenet or any release.
 #
 # The compiler cache is there so a failed cell can be fixed and retried in
 # minutes rather than paying nine minutes of rebuild each time.
