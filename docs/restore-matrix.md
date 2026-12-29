@@ -101,6 +101,45 @@ Two facts the run established that are easy to get wrong:
 - **A seed offset is seed material.** The same seed with an offset derives a
   different address, and the offset never appears in the phrase.
 
+### The offset is a mask, not a cipher
+
+Monero does not encrypt the phrase with the offset, whatever the name invites a
+reader to assume. `cryptonote::decrypt_key`
+(`src/cryptonote_basic/cryptonote_format_utils.cpp`, read in the v0.18.5.5
+source this project pins) hashes the passphrase with CryptoNight and subtracts
+the hash from the spend key as a scalar, modulo the curve order:
+
+```c
+crypto::hash hash;
+crypto::cn_slow_hash(passphrase.data(), passphrase.size(), hash);
+sc_sub((unsigned char*)key.data, (const unsigned char*)key.data, (const unsigned char*)hash.data);
+```
+
+The phrase is never touched. The offset is a shift of the key, not a
+transformation of the words, and three things follow that the rest of these
+documents must not contradict:
+
+- **Nothing to authenticate.** No tag, no checksum, no way for a tool to tell a
+  wrong offset from a right one. Two different offsets give two valid wallets,
+  which is exactly why the checks here compare addresses instead of looking at
+  the phrase.
+- **Not confidentiality.** Whoever holds the phrase still needs the offset to
+  reach the wallet, and whoever holds both has the wallet. That is why this
+  project calls an offset seed material: it decides which wallet the words
+  derive. It is not a cipher, and no document here may offer it as one.
+- **The report that renamed it.** `monero-project/monero#4104`, "Monero seed
+  encryption is vulnerable to known-plaintext key recovery", opened 6 Jul 2018,
+  is why the feature is called a seed offset: Monero closed it on 12 Jul 2018 by
+  renaming the feature, and kept the construction.
+
+A polyseed passphrase is a different mechanism with the same lesson. It is a
+keystream mask over the secret rather than a cipher with a tag: the project
+derives it with PBKDF2-SHA256 and XORs the secret
+(`xzprv.seedformats.passphrase_mask`, checked byte for byte against an
+independent implementation in `tests/test_seedformats.py`), so a wrong
+passphrase produces a phrase that still validates and a secret that is simply
+different.
+
 ### What the workflow proves, and what it does not
 
 `polyseed-master.yml` runs on `workflow_dispatch` or a push to
