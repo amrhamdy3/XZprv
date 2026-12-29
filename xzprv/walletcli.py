@@ -14,6 +14,7 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import sys
 from pathlib import Path
 from typing import Iterator
 
@@ -114,6 +115,11 @@ def add_send_parser(subparsers):
         "--yes",
         action="store_true",
         help="relay the signed transaction; without it the transaction is signed and then dropped",
+    )
+    parser.add_argument(
+        "--confirm-address",
+        default="",
+        help="the destination typed again, exactly; a relay is refused unless it matches --to",
     )
     parser.add_argument(
         "--wait", type=int, default=0, help="wait for this many confirmations after relaying"
@@ -385,9 +391,41 @@ def _receive_command(args) -> int:
         return 0
 
 
+def _confirm_destination(args, destination: str) -> None:
+    """The destination, typed again, before anything is built or started.
+
+    A relay is the one irreversible thing this command does, and the address on
+    screen is the thing worth checking. Every other check here compares the
+    destination with itself: the network, the length, the balance. A paste or a
+    clipboard that substituted an address of the same network passes all of them.
+    Typing it again compares it with what the person meant.
+
+    Two routes, so a script has one and a person has one: ``--confirm-address``
+    carries the address typed again, and a terminal asks for it. Neither present
+    is a refusal rather than a silent relay.
+    """
+
+    typed = (getattr(args, "confirm_address", "") or "").strip()
+    if not typed:
+        if not sys.stdin.isatty():
+            raise send.SendRefused(
+                "a relay needs the destination typed again, and this is not a terminal: pass "
+                "--confirm-address with the same address as --to. Nothing was built."
+            )
+        typed = input("retype the destination address to confirm it: ").strip()
+    if typed != destination:
+        raise send.SendRefused(
+            "the address typed again is not the one this send would pay: "
+            f"{typed or '(nothing)'} against {destination}. Nothing was built, and nothing was sent."
+        )
+
+
 def _send_command(args) -> int:
     relay = bool(args.yes) and not args.dry_run
     amount = receive.parse_xmr(args.amount)
+    if relay:
+        # Before the engine is started: a substituted address costs no process.
+        _confirm_destination(args, args.to.strip())
     with _session(args) as (engine, spec, _address):
         request = send.SendRequest(
             destination=args.to,

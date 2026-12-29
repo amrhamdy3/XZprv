@@ -34,11 +34,14 @@ is and is not trying to become, and what was considered and dropped.
 The rule the track is built on: a restore is not accepted because the same
 address appeared. It is accepted when the recovered wallet returns the expected
 balance and the expected history, including the change outputs from earlier
-spends. The rule came out of a 13 Dec 2026 finding in Cake Wallet, where a
-restore that returned the expected address still returned the wrong balance and
-history. Every expected value in the live checks comes from the chain - coinbase
-outputs read through the daemon, the spend transaction's fee and its change, the
-60-block lock rule - and never from the wallet under test.
+spends. The rule came out of a 15 Oct 2026 finding in Cake Wallet
+([cake_wallet#3722](https://github.com/cake-tech/cake_wallet/issues/3722), open
+since then): a passphrase that is not NFKD-normalised derives a different
+wallet from the same words, so a restore that looks complete still returns the
+wrong balance and history. Every expected value in the live checks comes from
+the chain - coinbase outputs read through the daemon, the spend transaction's
+fee and its change, the 60-block lock rule - and never from the wallet under
+test.
 
 What the track has produced, each checkable in this tree:
 
