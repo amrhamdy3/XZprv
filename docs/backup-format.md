@@ -30,8 +30,13 @@ What it does not do, stated because these are the claims people assume:
   reveals the plaintext length to within a byte, and nothing here hides when a
   backup was made.
 - **The primitives are third-party libraries**, `cryptography` for X25519,
-  HKDF-SHA256 and AES-256-GCM and `pqcrypto` for ML-KEM-768. They are not an
-  audited wallet implementation and this build does not pretend otherwise.
+  HKDF-SHA256 and AES-256-GCM, and `pqcrypto` for the KEM. `pqcrypto` is Backbone
+  Technologies Ltd.'s project (Apache-2.0, `github.com/backbone-hq/pqcrypto`), and
+  the pin `>=1.0` selects which of its two lines runs: 1.0.0 is a single compiled
+  Rust extension built with PyO3/maturin, while the 0.3 and 0.4 releases of the
+  same project are CFFI bindings to the C reference code. Different code, not a
+  different wrapper around the same code. None of it is an audited wallet
+  implementation and this build does not pretend otherwise.
 
 ## 2. The container
 
@@ -127,6 +132,22 @@ still opens in the implementations that already read it. A container sealed to
 suite 2 is version 2, and this build is the only implementation tested against
 it. A key from one suite does not open a container from another; the refusal
 names both suites rather than saying "wrong key".
+
+HQC is not a published standard. NIST selected it on 11 March 2025 as the backup
+KEM to ML-KEM (NIST IR 8545) and has published no FIPS for it: as of 29 December
+2026 there is no initial public draft, and NIST IR 8547 (October 2026) lists a
+FIPS specifying HQC as still under development. The number `pqcrypto` labels it
+with, "FIPS 207", is the number reserved for that future standard, not a standard
+that exists today. Suite 2 is carried to prove the slot is a slot, and its KEM
+being unpublished is one more reason it is not a recommendation.
+
+One check differs between the suites. For ML-KEM-768 the public key sits inside
+the secret key at a fixed offset, so a key file whose stored public half is not
+the one inside the secret key is refused as damaged, up front. HQC's secret key
+carries no public key and this build does not know an offset for one, so suite 2
+has no key-file damage check: a mismatched key file is not caught there, and the
+container fails to authenticate instead. That is deliberate - refusing to guess
+at a layout - and it is the only check the two suites do not share.
 
 The format shipped here is version 1 unchanged, the one `xzprv-pq/docs/vault.md`
 specifies and the Android build in `android-vault` writes. A new number was not

@@ -28,7 +28,7 @@ signature seam that refuses what mainnet does not verify.
 | asset | state | what it is worth |
 | --- | --- | --- |
 | hybrid primitives (`xzprv-pq`) | X25519 with ML-KEM-768, Ed25519 with ML-DSA-65, spec, conformance vectors, mutation evidence, benchmarks | the measurements and the failure behaviour are reusable; the primitives are the most disposable thing in the project |
-| sealed container v1 | shipped in this repository at v0.3.1 and later, `docs/backup-format.md`; the hybrid layer was hardened after v0.4.3 (an oversized file is refused before it is read, and a key file's stored public half is checked against the one inside the secret key) | real: a copy of a backup taken today does not open later against a machine that breaks X25519 alone |
+| sealed container, versions 1 and 2 | shipped in this repository at v0.3.1 and later, `docs/backup-format.md`; version 2 and a second key-agreement suite landed 26 December 2026, and the hybrid layer was hardened after v0.4.3 (an oversized file is refused before it is read, a key file's stored public half is checked against the one inside the secret key, and neither secret key type prints its halves in a `repr`) | real: a copy of a backup taken today does not open later against a machine that breaks X25519 alone |
 | signature seam | shipped, `docs/signature-seam.md` | real: the refusal for a scheme mainnet does not verify is code, not a sentence |
 | restore harness | proven on throwaway local chains, `docs/restore-matrix.md` | the actual differentiator: a restore is checked against chain facts, not against the wallet's report |
 | restore claim (this phase's first milestone) | `docs/restore-claim.md`, twelve named checks, synthetic evidence | the link between the backup and the harness: a sealed backup that says what the wallet held, and a restore that is checked against it |
@@ -120,8 +120,10 @@ the check named for it. Two corrections to this stage as planned:
   implement, and writing one to satisfy the test would pick a primitive the
   research has not picked. The seam is shown by signing and verifying through
   `xzprv.crypto.authorise`, and the tests hold the refusal of `ml-dsa-65`,
-  `sphincs+-sha2-128s` and an unknown name, each with the message
-  `xzprv.crypto` gives.
+  `sphincs+` and an unknown name, each with the message `xzprv.crypto` gives.
+  The identifiers are the registry's own: `sphincs+-sha2-128s`, the library's
+  long name, is refused as an unknown scheme rather than as an unimplemented
+  one, which is a different message and a different fact.
 - A chain on another network is refused rather than used: the anchoring check
   fails with "nothing is compared across networks" instead of comparing a
   testnet claim against a mainnet record. That was not in the plan and is the
@@ -198,7 +200,8 @@ sentence changed to say what it now refuses, which is the honest place for it.
 ## 3. The direction risk, and what it costs us
 
 There is no binding decision on Monero's post-quantum primitives, and the live
-direction has moved since the track started. Read on 24 Dec 2026:
+direction has moved since the track started. Read on 24 Dec 2026 and again on 29
+Dec 2026:
 
 - research-lab **#167** (tevador, 5 Dec 2026) sketches a fully post-quantum
   protocol: FRI zk-STARKs, SPHINCS+ spend signatures proven inside the proof,
@@ -212,7 +215,7 @@ direction has moved since the track started. Read on 24 Dec 2026:
   isogenies": "FWIW, I do not trust lattices." Neither side has won.
 - The research moved on to a classical hedge: tevador's **Jamtis-383** spec
   (first version 15 Dec 2026, described as "basically completed" on 18 Dec and
-  revised several times since, most recently on 27 Dec,
+  revised several times since, most recently on 29 Dec,
   <https://gist.github.com/8fc1e47ef9bce264a614fad71e335801/revisions>)
   sits on new 383-bit curves, described as a hedge against a faster classical
   attack, not against a quantum computer. It specifies a migration sketch in

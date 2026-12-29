@@ -38,7 +38,7 @@ them as post-quantum would be a category error.
 
 ## What this repository does about it
 
-Two things, both tested:
+Three things, all tested:
 
 1. **A fresh subaddress per receipt instead of address reuse**, proven on a
    local RingCT chain: a second wallet pays into a derived address, the wallet is
@@ -49,6 +49,11 @@ Two things, both tested:
    address reuse, exporting an address that already has history, and sharing a
    view key, which always warns because a view key reads every payment it covers,
    including ones made after it was shared.
+3. **A backup sealed to a hybrid key** (`docs/backup-format.md`): X25519 with a
+   post-quantum KEM, so a copy taken today does not open later against a machine
+   that breaks X25519 alone. Two key-agreement suites are registered and neither
+   is a choice - the slot is the point. It protects a file this wallet holds, not
+   anything already on chain.
 
 ## What it does not do
 
@@ -61,5 +66,8 @@ Two things, both tested:
 - The hybrid post-quantum prototype (X25519 with ML-KEM, Ed25519 with ML-DSA,
   with its benchmark) is a separate public repository,
   <https://github.com/amrhamdy3/xzprv-pq>. It is a demonstration, not an audited
-  or finished feature. Nothing in this repository imports or depends on it and
-  no claim here rests on it.
+  or finished feature. Nothing in this repository imports xzprv-pq or depends on
+  it, and no claim here rests on it. That is a statement about this dependency,
+  not about post-quantum code in general: the shipped hybrid backup
+  (`docs/backup-format.md`) builds the same X25519-plus-KEM construction here, on
+  the third-party `pqcrypto` bindings.
