@@ -4,8 +4,9 @@
 defines the interface, the refusal, and the single call the rest of the wallet
 makes. It holds no cryptography: a scheme brings its own implementation.
 
-Status: this is a seam, not a feature. Nothing in this build signs a transaction,
-builds one, or talks to a chain.
+Status: this is a seam, not a feature. Nothing in this build signs a transaction or
+builds one. The only chain traffic the build has is reading the chain tip and block
+hashes from a node the caller names, for the restore check (`docs/restore-claim.md`).
 
 ## 1. Why a seam, and not a scheme
 
@@ -65,10 +66,14 @@ and checks the result.
 verifies it today, and otherwise raises `SchemeUnavailable` naming the scheme,
 the consequence and the source:
 
-> ml-dsa-65 is not a scheme Monero mainnet verifies: mainnet authorises spends
-> with ed25519, and a transaction carrying another signature is rejected as
-> invalid. The post-quantum work is research with no dates:
-> monero-project/research-lab/issues/167
+> ML-DSA-65 (FIPS 204) is research-only and cannot be used on XMR: Implemented in
+> the xzprv-pq prototype as the post-quantum half of a hybrid signature, and
+> accepted by no Monero network: a transaction carrying it is rejected as
+> invalid. Source: github.com/monero-project/research-lab/issues/167
+
+That is the message the code produces for `crypto.require("ml-dsa-65", Asset.XMR)`,
+word for word; the consequence and the source are the scheme's own fields, not a
+string written twice.
 
 ## 5. Plugging a scheme in
 
@@ -109,5 +114,6 @@ two schemes returns each scheme's identifier and signature size, an object
 without the interface is refused, and a signature that does not verify is
 refused. The rest of the seam's tests live in `tests/test_crypto_seam.py`: ed25519
 is accepted, a post-quantum scheme is refused with the consequence and the
-source, and the
-module holds no cryptography import and no network address.
+source, and the module holds no cryptography import. The network-address half of
+that claim is held by `tests/test_security_boundaries.py`, which scans every
+module in `xzprv/` for one.

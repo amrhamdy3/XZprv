@@ -6,19 +6,20 @@ no dates and no milestones of its own: everything about Monero's plans below is
 attributed to the source it came from, and the source sets no date for any of
 the work it describes.
 
-Sources read for this document on 24 December 2026:
+Sources read for this document on 29 December 2026:
 
 - `monero-project/research-lab` issue 167, "Fully post-quantum Monero", opened by
   tevador on 5 December 2026, last updated 9 December 2026: the three-stage
   roadmap, the protocol sketch and its stated costs.
 - `monero-project/research-lab` issue 171, "Key Exchange Mechanism for a
-  Post-Quantum Protocol" (kayabaNerve, 6 December 2026): an argument against the
-  isogeny key exchange and for a per-output key-encapsulation blob.
+  Post-Quantum Protocol" (kayabaNerve, 6 December 2026, last updated 26 December
+  2026): an argument against the isogeny key exchange and for a per-output
+  key-encapsulation blob.
 - `monero-project/research-lab` issue 172, "Raccoon as Monero's Post-Quantum
   Spend-Authorization Signature" (kayabaNerve, 8 December 2026): Raccoon in
   place of ML-DSA or SPHINCS+.
 - Jamtis-383, tevador's gist `8fc1e47ef9bce264a614fad71e335801`, first version
-  15 December 2026 and revised several times since, most recently on 27 December
+  15 December 2026 and revised several times since, most recently on 29 December
   2026: the addressing protocol, on 383-bit elliptic curves, with a migration
   sketch in Appendix D.
 
@@ -140,12 +141,15 @@ These are the parts of quantum resistance that do not wait for a consensus
 change, because they protect data the wallet already holds rather than
 transactions the chain must verify:
 
-- **A backup sealed to a hybrid key.** This is shipped: `xzprv/backup`, X25519
-  with ML-KEM-768, HKDF-SHA256, AES-256-GCM, the header as associated data, and
-  it is designed so that a container whose classical half of the key agreement
-  is rewritten with an attacker-held key still does not open. `docs/backup-format.md` is the format and the tests.
-  What it buys is narrow and real: a copy of a backup taken today does not open
-  later, even against a machine that breaks X25519.
+- **A backup sealed to a hybrid key.** This is shipped: `xzprv/backup`, with two
+  key-agreement suites registered - suite 1 is X25519 with ML-KEM-768 and writes
+  container version 1, suite 2 is X25519 with HQC-128 and writes version 2 - over
+  HKDF-SHA256 and AES-256-GCM with the header as associated data. Neither suite is
+  a choice; the slot is the point, and a container whose classical half of the key
+  agreement is rewritten with an attacker-held key still does not open.
+  `docs/backup-format.md` is the format and the tests. What it buys is narrow and
+  real: a copy of a backup taken today does not open later, even against a machine
+  that breaks X25519.
 - **The signature seam.** `docs/signature-seam.md`: one interface, one caller,
   and a refusal for any scheme mainnet does not verify, so the day a network
   accepts another scheme is a change to one module.
@@ -210,7 +214,7 @@ transactions the chain must verify:
 - `monero-project/research-lab` issue 172, "Raccoon as Monero's Post-Quantum
   Spend-Authorization Signature": the case for Raccoon over ML-DSA and SPHINCS+.
 - Jamtis-383, tevador's gist `8fc1e47ef9bce264a614fad71e335801`, versions from
-  15 December 2026, most recently 27 December: the addressing draft, the 383-bit
+  15 December 2026, most recently 29 December: the addressing draft, the 383-bit
   curves, the 247 character address, what privacy it claims, and the migration
   sketch in Appendix D.
 - `monero-project/monero`, `src/crypto`: Ed25519 spend keys and the ring

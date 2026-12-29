@@ -55,6 +55,8 @@ class Suite:
     pq_secret_length: int
     pq_ciphertext_length: int
     pq_secret_carries_public: bool
+    # None when the secret key carries no public key, so there is nothing in it to
+    # check a stored public key against.
     pq_secret_public_offset: int | None
     status: str
     note: str
@@ -89,9 +91,12 @@ SUITES: dict[int, Suite] = {
         pq_secret_public_offset=2400 - 1184 - 64,
         status="the suite the shipped container uses",
         note=(
-            "FIPS 203 ML-KEM-768. It is what the container writes today, not a "
-            "statement that Monero will use it: research-lab #171 argues against Kyber "
-            "on patent grounds and #167 argues for isogenies."
+            "FIPS 203 ML-KEM-768. The standard's name here is the library's label "
+            "plus key and ciphertext lengths that match it; this build does not check "
+            "them against NIST's vectors, and cannot through this API, because keygen "
+            "takes no seed. It is what the container writes today, not a statement "
+            "that Monero will use it: research-lab #171 argues against Kyber on patent "
+            "grounds and #167 argues for isogenies."
         ),
     ),
     SUITE_X25519_HQC_128: Suite(
@@ -111,7 +116,13 @@ SUITES: dict[int, Suite] = {
         note=(
             "HQC-128 is code-based, not lattice-based, and it is here to show that a "
             "different family plugs in without touching the claim or the check. It is "
-            "not chosen, not reviewed here, and not recommended."
+            "not chosen, not reviewed here, and not recommended. HQC has no published "
+            "standard either: NIST selected it on 11 March 2025 as the backup KEM "
+            "(IR 8545) and has published no FIPS for it, so the 'FIPS 207' label the "
+            "library gives it is a reserved number, not a standard. Its secret key "
+            "does not carry the public key and this build knows no offset for one, so "
+            "suite 2 has no key-file damage check: a mismatched key file fails when "
+            "the container does not authenticate, not up front. That is deliberate."
         ),
     ),
 }
