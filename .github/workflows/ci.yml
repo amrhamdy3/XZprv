@@ -102,7 +102,17 @@ jobs:
           export GNUPGHOME="$(mktemp -d)"
           curl -fsSLo binaryfate.asc https://raw.githubusercontent.com/monero-project/monero/v0.18.5.5/utils/gpg_keys/binaryfate.asc
           gpg --batch --import binaryfate.asc
-          echo "signing key fingerprint: $(gpg --batch --list-keys --with-colons | awk -F: '$1=="fpr" {print $10; exit}')"
+          # The key is imported from the same tag it is used to verify, so the
+          # import alone proves nothing: a repository that served a different key
+          # would verify its own signature with it. The fingerprint is asserted
+          # instead, and this step stops if the key is not binaryFate's.
+          WANTED=81AC591FE9C4B65C5806AFC3F0AF4D462A0BDF92
+          GOT="$(gpg --batch --list-keys --with-colons | awk -F: '$1=="fpr" {print $10; exit}')"
+          echo "signing key fingerprint: $GOT"
+          if [ "$GOT" != "$WANTED" ]; then
+            echo "the imported signing key is $GOT, not binaryFate's $WANTED; refusing to verify anything with it" >&2
+            exit 1
+          fi
           curl -fsSL -A "Mozilla/5.0" -o hashes.txt https://www.getmonero.org/downloads/hashes.txt
           gpg --batch --verify hashes.txt
           echo "the signed list covers:"
