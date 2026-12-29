@@ -14,12 +14,19 @@ against the wallet this project intends to become.
 | funds | a wallet the user creates and funds, and the engine's RPC port, which is open only while a command runs and only to a caller holding that run's credential | money the user would lose if either were reached by someone else |
 | evidence and logs | `evidence/*.json`, `docs/`, console output | they travel, get pasted into chats and issues, and are read by people who should not learn a seed |
 
+An environment variable keeps the seed out of the process list. On Linux it does
+not keep it from the same user's other processes: `/proc/<pid>/environ` is
+readable by anything running as that user. The concession is stated in full
+under *What hardening cannot be done in a Python process*, because it is one of
+the things this code cannot fix, and the model should not read as if it could.
+
 ## Who the attacker is
 
 1. **A malicious local process.** Anything else running as the same user: a
    rogue script, a compromised editor extension, a second terminal. It can read
-   world-readable files, attach to the environment of processes it starts, and
-   speak to any loopback port that is listening.
+   world-readable files, read `/proc/<pid>/environ` for any process of that user
+   on Linux (not only the ones it started), and speak to any loopback port that
+   is listening.
 2. **A tampered engine or RPC.** A `monerod`/`monero-wallet-rpc` binary that is
    not the one this project pinned, or something else answering on the wallet
    RPC port and replying with plausible but wrong numbers.
@@ -98,6 +105,18 @@ These are stated because claiming them would be a lie:
   collector, and the OS may keep copies in swap or in a core dump. The adapters
   clear the variable and drop the reference, which lowers exposure and proves
   nothing about what remains in RAM.
+- **The environment is not private from the same user.** The adapter hands the
+  seed to the engine in an environment variable, which keeps it out of the
+  process list. On Linux it does not keep it from the user's other processes:
+  `/proc/<pid>/environ` is readable by any process running as the same user,
+  whether or not it started the target, and the kernel's ptrace restriction
+  (`/proc/sys/kernel/yama/ptrace_scope`) does not cover it. The seed is therefore
+  readable by a same-user process for as long as the engine runs, and choosing
+  an environment variable over a command-line argument narrows that window to
+  the run instead of closing it. Windows has the same read for a process of the
+  same user under the default process permissions; macOS needs root or a target
+  built to be debuggable. This file states the Linux case with its path and its
+  sysctl because that is the one this repository can check.
 - **Side channels.** Timing, cache and power analysis are out of reach here.
   The engine's constant-time behaviour is Monero's, not this project's.
 - **A compromised OS or hypervisor.** Root, a keylogger, a malicious kernel, or a
