@@ -13,9 +13,11 @@
 #   - if the release does read it, runs the full cell and fails the job unless
 #     every chain comparison matches.
 #
-# The hash is compared against getmonero.org/downloads/hashes.txt. That file is
-# PGP-signed and this job does not verify the signature; it compares the bytes
-# only, which catches a truncated or swapped download, not a forged hash list.
+# The hash is compared against getmonero.org/downloads/hashes.txt, and that file
+# is PGP-signed: the job imports binaryFate's key, holds it to the fingerprint
+# pinned here, and verifies the signature before it trusts any hash in the list.
+# Comparing bytes against an unsigned list would catch a truncated or swapped
+# download and not a forged list; the signature check is what closes that.
 #
 # Nothing here writes the matrix. The matrix's polyseed row changes when a
 # release run is green, and not before.
@@ -32,7 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
 
       - name: runtime libraries
         run: |
@@ -45,11 +47,27 @@ jobs:
       - name: download the current CLI release and check its hash
         id: fetch
         run: |
+          set -euo pipefail
+          # The hash list is PGP-signed, so the signature is checked before any
+          # hash in it is trusted. The key file comes from GitHub, which is not
+          # the host serving the binaries or the list, and it is held to the
+          # fingerprint pinned here: a swapped key file fails this step instead
+          # of verifying a forged list.
+          export GNUPGHOME="$(mktemp -d)"
+          curl -fsSLo binaryfate.asc https://raw.githubusercontent.com/monero-project/monero/master/utils/gpg_keys/binaryfate.asc
+          gpg --batch --import binaryfate.asc
+          fingerprint="$(gpg --batch --list-keys --with-colons | awk -F: '$1=="fpr" {print $10; exit}')"
+          echo "signing key fingerprint: $fingerprint"
+          test "$fingerprint" = "81AC591FE9C4B65C5806AFC3F0AF4D462A0BDF92"
+
           url=$(curl -fsSL -o monero-release.tar.bz2 -w '%{url_effective}' https://downloads.getmonero.org/linux64)
           echo "$url" | tee release-url.txt
           name=$(basename "$url")
           sha256sum monero-release.tar.bz2 | tee release-sha256.txt
           curl -fsSL -o hashes.txt https://www.getmonero.org/downloads/hashes.txt
+          gpg --batch --verify hashes.txt
+          echo "the signed list covers:"
+          grep -o 'v0\.[0-9.]*' hashes.txt | sort -u
           expected=$(grep -F " $name" hashes.txt | awk '{print $1}' | head -1)
           actual=$(cut -d' ' -f1 release-sha256.txt)
           echo "file=$name"
@@ -72,7 +90,7 @@ jobs:
           XZPRV_MONERO_BIN="$BIN" python3 scripts/polyseed_release_cell.py \
             --release "${{ steps.fetch.outputs.release }}" --json-out polyseed-release.json
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
         if: always()
         with:
           name: polyseed-release

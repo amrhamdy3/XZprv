@@ -19,9 +19,9 @@ jobs:
       matrix:
         python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7
         with:
           python-version: ${{ matrix.python-version }}
 
@@ -56,7 +56,7 @@ jobs:
     name: console live path (GTK + Xvfb)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
 
       - name: GTK and a virtual display
         run: |
@@ -90,9 +90,9 @@ jobs:
     name: native XMR proofs (Monero binaries)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7
         with:
           python-version: "3.12"
 
@@ -102,7 +102,17 @@ jobs:
           export GNUPGHOME="$(mktemp -d)"
           curl -fsSLo binaryfate.asc https://raw.githubusercontent.com/monero-project/monero/v0.18.5.5/utils/gpg_keys/binaryfate.asc
           gpg --batch --import binaryfate.asc
-          echo "signing key fingerprint: $(gpg --batch --list-keys --with-colons | awk -F: '$1=="fpr" {print $10; exit}')"
+          # The key is imported from the same tag it is used to verify, so the
+          # import alone proves nothing: a repository that served a different key
+          # would verify its own signature with it. The fingerprint is asserted
+          # instead, and this step stops if the key is not binaryFate's.
+          WANTED=81AC591FE9C4B65C5806AFC3F0AF4D462A0BDF92
+          GOT="$(gpg --batch --list-keys --with-colons | awk -F: '$1=="fpr" {print $10; exit}')"
+          echo "signing key fingerprint: $GOT"
+          if [ "$GOT" != "$WANTED" ]; then
+            echo "the imported signing key is $GOT, not binaryFate's $WANTED; refusing to verify anything with it" >&2
+            exit 1
+          fi
           curl -fsSL -A "Mozilla/5.0" -o hashes.txt https://www.getmonero.org/downloads/hashes.txt
           gpg --batch --verify hashes.txt
           echo "the signed list covers:"
@@ -179,7 +189,7 @@ jobs:
 
       - name: Keep the transcript
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
         with:
           name: native-xmr-transcript
           path: |

@@ -3,6 +3,50 @@
 Entries are written from the commits, grouped by release. XZprv is a test-only
 prototype: a release records what the tree does, and carries no support promise.
 
+## Unreleased - the polyseed cell restores, 29 December 2026
+
+Not tagged and not released.
+
+### Changed
+
+- The restore matrix's polyseed cell is a restore cell, not a refusal recorder.
+  Given an engine that reads a 16-word phrase it restores the published vector
+  into a wallet, mines to the address the phrase derives, restores the same 16
+  words into a fresh wallet and compares address, balance and coinbase history
+  against what the daemon says the chain holds - the treatment the other three
+  cells get. Given an engine that cannot read the format, the pinned release
+  v0.18.5.5, it records the refusal and the absence of a wallet file.
+- A cell's status now comes from the checks that ran, not from a fixed field: a
+  cell whose passing checks are all refusal checks is `refusal recorded`, and
+  never `proven`. `proves_a_restore=False` is gone from the polyseed cell.
+- `scripts/polyseed_matrix_cell.py` runs the matrix's own cell instead of a
+  second copy of it, so the master-build workflow and `restore-matrix` report the
+  same checks. The `polyseed-16` entry leaves the unproven list only when a cell
+  proved a restore, and a new entry names what no cell proves: that another
+  implementation derives the same wallet from the same 16 words.
+- `evidence/restore-matrix.json` is the 29 December capture: 14 checks passing,
+  three cells proven, the polyseed cell `refusal recorded` by v0.18.5.5, and the
+  cell's detail carrying `engine_reads_polyseed: false` and the engine's refusal.
+- `evidence/polyseed-cell-v0.18.5.5.json` is the cell script run against the
+  pinned release: `skipped`, with the engine's refusal and no wallet file left.
+
+### Added
+
+- `tests/test_matrix_polyseed.py` (14 tests): the cell against a scripted engine
+  that reads the format, one that restores to a different wallet, and one that
+  refuses; the coinbase expectation is the blocks the cell mined and not the
+  chain's whole history; the birthday restore asks for no height.
+
+### Not claimed
+
+- No chain run of the restore checks against a polyseed-capable engine has been
+  made since the cell changed: the 22 Dec master run proved the restore with the
+  cell script as it stood then. `polyseed-master.yml` runs the matrix's cell now,
+  and its next green run is the one that fills the row in the matrix's checks.
+- Nothing about a polyseed on mainnet or stagenet, and nothing about the
+  passphrase restore, which stays proven offline only.
+
+
 ## Unreleased - the attestation against a node, 26 December 2026
 
 Not tagged and not released.
