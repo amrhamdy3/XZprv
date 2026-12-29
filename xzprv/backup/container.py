@@ -25,7 +25,7 @@ from typing import Union
 
 from . import format as container_format
 from . import hybrid, kems
-from .errors import BackupError, BackupUnavailable
+from .errors import BackupError, BackupUnavailable, install_hint
 from .format import (
     AEAD_AES_256_GCM,
     FORMAT_VERSION,
@@ -96,7 +96,7 @@ def aead_library():
     except ImportError as exc:  # pragma: no cover - exercised by the missing-dependency test
         raise BackupUnavailable(
             "the sealed backup needs the cryptography library for AES-256-GCM and "
-            f"HKDF-SHA256, and it is not installed. Install it with: {hybrid.INSTALL_HINT}"
+            f"HKDF-SHA256, and it is not installed. {install_hint()}"
         ) from exc
     return AESGCM, HKDF, hashes, InvalidTag
 

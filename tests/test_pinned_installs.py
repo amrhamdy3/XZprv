@@ -26,6 +26,8 @@ REQUIREMENTS_DIR = ROOT / "requirements"
 
 RANGE_OPERATORS = (">=", "<=", "~=", "!=", ">", "<")
 HASH_LINE = re.compile(r"--hash=sha256:[0-9a-f]{64}\b")
+PIP_INSTALL = re.compile(r"\bpip3? install\b")
+PRINTING = ("echo ", "printf ", "#")
 
 
 def unpinned_installs(text: str) -> list[str]:
@@ -33,11 +35,17 @@ def unpinned_installs(text: str) -> list[str]:
 
     offenders = []
     for number, line in enumerate(text.splitlines(), 1):
-        if "pip install" not in line and "pip3 install" not in line:
+        stripped = line.strip()
+        # A line that prints the command is not running it: the archive README
+        # tells a reader how to install the extra, and that is advice for them,
+        # not an install this workflow performs.
+        if stripped.startswith(PRINTING):
+            continue
+        if not PIP_INSTALL.search(line):
             continue
         if "--require-hashes" in line:
             continue
-        offenders.append(f"line {number}: {line.strip()}")
+        offenders.append(f"line {number}: {stripped}")
     return offenders
 
 
@@ -103,6 +111,8 @@ class TheWorkflowsTest(unittest.TestCase):
         self.assertEqual(len(unpinned_installs(text)), 1)
         pinned = "run: python -m pip install --require-hashes -r requirements/backup.txt"
         self.assertEqual(unpinned_installs(pinned), [])
+        printed = 'echo "needs the Python install: python3 -m pip install xzprv[backup]"'
+        self.assertEqual(unpinned_installs(printed), [])
 
     def test_every_pin_file_is_installed_by_a_workflow(self) -> None:
         workflows = "\n".join(

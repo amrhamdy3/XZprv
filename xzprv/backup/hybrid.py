@@ -29,7 +29,7 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass, field
 
-from .errors import BackupUnavailable
+from .errors import BackupUnavailable, install_hint
 
 KEM_LABEL = b"xzprv-pq-hybrid-kem-v1"
 
@@ -44,8 +44,6 @@ SHARED_SECRET_LENGTH = 32
 # be checked against the one inside it rather than trusted.
 ML_KEM_768_EK_OFFSET = ML_KEM_768_SECRET_LENGTH - ML_KEM_768_PUBLIC_LENGTH - 64
 
-INSTALL_HINT = "python3 -m pip install 'xzprv[backup]'"
-
 
 def libraries():
     """The two packages the key agreement needs, or a refusal that names them."""
@@ -57,8 +55,7 @@ def libraries():
     except ImportError as exc:  # pragma: no cover - exercised by the missing-dependency test
         raise BackupUnavailable(
             "the sealed backup needs two libraries that are not installed: "
-            "cryptography (X25519) and pqcrypto (ML-KEM-768). Install them with: "
-            f"{INSTALL_HINT}"
+            f"cryptography (X25519) and pqcrypto (ML-KEM-768). {install_hint()}"
         ) from exc
     return x25519, serialization, ml_kem_768
 
