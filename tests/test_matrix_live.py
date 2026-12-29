@@ -39,7 +39,22 @@ class LiveRestoreMatrixTests(unittest.TestCase):
         self.assertEqual(statuses["legacy-25"], "proven")
         self.assertEqual(statuses["seed-offset"], "proven")
         self.assertEqual(statuses["wallet-password"], "proven")
-        self.assertEqual(statuses["polyseed-16"], "proven")
+
+    def test_the_polyseed_cell_is_proven_only_when_the_engine_reads_the_format(self):
+        """The pinned release refuses a 16-word phrase, and that refusal is not a
+        restore. The cell says which of the two it did, so this test asks the
+        report rather than assuming the answer: a run with the pinned binaries
+        must record a refusal, and a run with a build that reads polyseed must
+        prove the restore.
+        """
+
+        cell = next(item for item in self.report["cells"] if item["id"] == "polyseed-16")
+        if cell["detail"]["engine_reads_polyseed"]:
+            self.assertEqual(cell["status"], "proven")
+            names = [row["check"] for row in cell["checks"]]
+            self.assertIn("polyseed_restore_returns_the_address_the_chain_paid", names)
+        else:
+            self.assertEqual(cell["status"], "refusal recorded")
 
     def test_the_node_was_a_stagenet_node(self):
         self.assertEqual(self.report["daemon"]["nettype"], "stagenet")
@@ -55,7 +70,10 @@ class LiveRestoreMatrixTests(unittest.TestCase):
 
     def test_the_polyseed_refusal_came_from_the_engine(self):
         cell = next(item for item in self.report["cells"] if item["id"] == "polyseed-16")
-        self.assertIn("word list", cell["detail"]["engine_refusal"])
+        if cell["detail"]["engine_reads_polyseed"]:
+            self.assertEqual(cell["detail"]["engine_refusal"], "")
+        else:
+            self.assertIn("word list", cell["detail"]["engine_refusal"])
 
     def test_the_report_carries_no_seed_and_no_offset(self):
         text = repr(self.report)
