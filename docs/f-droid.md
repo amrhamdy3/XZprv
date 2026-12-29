@@ -12,7 +12,7 @@ Checked on 15 Dec 2026 against:
 ## The short answer
 
 There is now an Android application: `android/`, application id
-`io.github.amrhamdy3.xzprv.vault`, `versionName` 0.1.0, `versionCode` 1, built from
+`io.github.amrhamdy3.xzprv.vault`, `versionName` 0.1.1, `versionCode` 2, built from
 source by Gradle, and it produces a real APK. What it does is seal a file to a
 hybrid X25519 + ML-KEM-768 key and open it again, which is the sealed container
 specified in xzprv-pq and the second milestone of the CCS proposal.
@@ -31,7 +31,7 @@ runs.
 | FOSS-only dependencies and build toolchain | Inclusion Policy | met: one dependency, `org.bouncycastle:bcprov-jdk18on:1.81` (MIT), AGP and the Android SDK are the standard toolchain |
 | no proprietary analytics, tracking or ad SDKs | Inclusion Policy | met: nothing of the kind is present |
 | the published binary really is built from that source | Inclusion Policy, Build Transparency | the recipe in `fdroid/me.xzprv.vault.yml` builds this tree; no prebuilt binary is committed |
-| `versionName` and `versionCode` in the manifest, one tag per released version | Quick Start, upstream metadata | **met in the manifest** (`android/app/build.gradle`); the tag for this version does not exist yet |
+| `versionName` and `versionCode` in the manifest, one tag per released version | Quick Start, upstream metadata | **met**: `versionName` 0.1.1 and `versionCode` 2 in `android/app/build.gradle`, and `android-v0.1.1` tags this tree; that tag's release carries the signed APK the `android` workflow built from it |
 | upstream Fastlane metadata: `short_description.txt` under 80 characters with no trailing dot, `full_description.txt`, `images/icon.png`, two or more `phoneScreenshots`, and `changelogs/<versionCode>.txt` under 500 characters | Quick Start, upstream metadata | **partly met**: `fastlane/metadata/android/en-US/` has the title, the short description (67 characters), the full description, the changelog for version code 1. **Missing: `images/icon.png` and the screenshots** |
 | a `metadata/<appid>.yml` in fdroiddata with a `Builds:` entry and a working build recipe | Build Metadata Reference | draft in `fdroid/me.xzprv.vault.yml`, with the recipe that was run |
 | an application id that does not duplicate another domain's | Inclusion Policy, Security and Legal | `io.github.amrhamdy3.xzprv.vault`, grounded in the GitHub account that owns the source, not in a domain this project does not hold |
@@ -58,10 +58,13 @@ runs.
    first launch is the kind of thing that gets a merge request closed.
    `docs/android-on-a-phone.md` is the fifteen-minute check that closes this
    without an emulator: it ends with a container sealed to another key being
-   refused, on the phone.
-3. **A tag.** F-Droid builds a commit, not a branch, and the project's convention
-   is a tag per released version. `android-v0.1.0` on the commit this metadata
-   names would be the tag.
+   refused, on the phone. The `android` workflow now installs the APK on an
+   emulator on every tag and drives its first screen
+   (`android/scripts/smoke-on-emulator.sh`); that job's first green run is the
+   first time this app has run on a device, and until then this item stands.
+3. **A tag.** Met: `android-v0.1.1` is a tag on this tree, and the `android`
+   workflow builds the APK from the tag and attaches it to that tag's release, so
+   the commit F-Droid would build is also the commit a person can download.
 4. **The three-month rule.** See the table above. The strongest answer is a
    running build with users, not an argument.
 5. **`images/icon.png`.** The icon exists as an adaptive vector in the app; the
