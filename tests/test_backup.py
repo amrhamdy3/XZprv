@@ -24,6 +24,7 @@ implementation.
 import builtins
 import hashlib
 import json
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -32,7 +33,7 @@ from pathlib import Path
 from unittest import mock
 
 from xzprv import backup
-from xzprv.backup import encoding, format as container_format, hybrid, kems, keys
+from xzprv.backup import encoding, errors, format as container_format, hybrid, kems, keys
 from xzprv.cli import main as cli_main
 
 try:
@@ -571,6 +572,39 @@ class DependencyTests(unittest.TestCase):
                 hybrid.libraries()
         self.assertIn("xzprv[backup]", str(caught.exception))
         self.assertIn("ML-KEM-768", str(caught.exception))
+
+    def test_a_python_install_is_told_what_to_install(self) -> None:
+        with mock.patch.object(sys, "frozen", False, create=True):
+            hint = errors.install_hint()
+        self.assertEqual(hint, "Install it with: python3 -m pip install 'xzprv[backup]'")
+        self.assertNotIn("desktop build", hint)
+
+    def test_a_frozen_build_is_not_told_to_install_anything(self) -> None:
+        # The one-file desktop binary carries its own Python and never reads a
+        # package installed on the machine, so `pip install` is advice its user
+        # cannot follow. What it says instead has to be true of that build and
+        # point at the route that does work.
+        with mock.patch.object(sys, "frozen", True, create=True):
+            hint = errors.install_hint()
+        self.assertIn("desktop build does not carry the sealed backup", hint)
+        self.assertIn("xzprv[backup]", hint)
+
+    def test_the_missing_library_message_is_the_frozen_one_in_a_frozen_build(self) -> None:
+        real_import = builtins.__import__
+
+        def refuse(name, *args, **kwargs):
+            if name.startswith("pqcrypto"):
+                raise ImportError("No module named 'pqcrypto'")
+            return real_import(name, *args, **kwargs)
+
+        with mock.patch.object(sys, "frozen", True, create=True), mock.patch.object(
+            builtins, "__import__", refuse
+        ):
+            with self.assertRaises(backup.BackupUnavailable) as caught:
+                hybrid.libraries()
+        message = str(caught.exception)
+        self.assertIn("desktop build does not carry the sealed backup", message)
+        self.assertIn("ML-KEM-768", message)
 
     @unittest.skipUnless(HAVE_LIBRARIES, NEEDS_EXTRA)
     def test_reading_a_header_needs_no_key_material(self) -> None:

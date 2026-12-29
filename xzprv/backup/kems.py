@@ -30,7 +30,7 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass, field
 
-from .errors import BackupError, BackupUnavailable
+from .errors import BackupError, BackupUnavailable, install_hint
 
 CLASSICAL_ALG_X25519 = 0x0001
 ALG_ML_KEM_768 = 0x0002
@@ -38,8 +38,6 @@ ALG_HQC_128 = 0x0003
 
 SUITE_X25519_ML_KEM_768 = 1
 SUITE_X25519_HQC_128 = 2
-
-INSTALL_HINT = "python3 -m pip install 'xzprv[backup]'"
 
 
 @dataclass(frozen=True)
@@ -71,7 +69,7 @@ class Suite:
         except ImportError as exc:
             raise BackupUnavailable(
                 f"suite {self.suite_id} ({self.name}) needs {self.pq_module} and it is not "
-                f"installed. Install it with: {INSTALL_HINT}"
+                f"installed. {install_hint()}"
             ) from exc
 
 
@@ -196,7 +194,7 @@ def _x25519():
     except ImportError as exc:  # pragma: no cover - exercised by the missing-dependency test
         raise BackupUnavailable(
             "the sealed backup needs the cryptography library for X25519 and it is not "
-            f"installed. Install it with: {INSTALL_HINT}"
+            f"installed. {install_hint()}"
         ) from exc
     return x25519, serialization
 

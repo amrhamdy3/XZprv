@@ -5,6 +5,29 @@
 
 from __future__ import annotations
 
+import sys
+
+INSTALL_HINT = "python3 -m pip install 'xzprv[backup]'"
+
+
+def install_hint() -> str:
+    """How to get the libraries the sealed backup needs, said for this build.
+
+    A frozen build - the one-file desktop binary PyInstaller makes - carries its
+    own Python and never reads a package installed on the machine, so a pip
+    install is advice its user cannot follow. It gets what is true there
+    instead: this build does not carry the sealed backup, and the Python install
+    is the route to it.
+    """
+
+    if getattr(sys, "frozen", False):
+        return (
+            "This desktop build does not carry the sealed backup: it runs its own Python and "
+            "never reads an installed package, so the Python install is the route to it: "
+            f"{INSTALL_HINT}"
+        )
+    return f"Install it with: {INSTALL_HINT}"
+
 
 class BackupError(Exception):
     """A container, a key file or a request this build refuses.
