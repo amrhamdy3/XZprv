@@ -1,4 +1,4 @@
-# Status, 22 Dec 2026 (v0.4.3)
+# Status, 29 Dec 2026 (v0.4.3)
 
 This file separates what was actually exercised from what is still only planned.
 Nothing in this repository is production ready, and no wallet holds or moves
