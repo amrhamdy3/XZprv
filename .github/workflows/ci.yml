@@ -127,6 +127,12 @@ jobs:
           # The hash is the line getmonero's signed list carries for this
           # tarball today. Pinning it as well means a swapped or truncated
           # download fails here even if the signed list itself changed.
+          #
+          # v0.18.5.5 is the newest release as of 29 Dec 2026; getmonero's
+          # signed list carries nothing later. master's wallet2.cpp has moved on
+          # since it was cut: 6e6a8587 and ad73818f (18 Dec), 274b56ae and
+          # e748e4e6 (21 Dec), c2edda1e (22 Dec) - all unreleased, none a
+          # key-handling fix. Re-check this pin when the next release lands.
           PINNED=143522112e46ff2a878e96986302da732fa51a34411e4a3a75e75c3775f82978
           curl -fsSLo monero.tar.bz2 https://downloads.getmonero.org/cli/monero-linux-x64-v0.18.5.5.tar.bz2
           echo "$PINNED  monero.tar.bz2" | sha256sum -c -
