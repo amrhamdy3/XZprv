@@ -153,7 +153,18 @@ jobs:
             echo "no /dev/kvm on this runner, so an x86 emulator cannot start here" >&2
             exit 1
           fi
+          # avdmanager and the emulator have to agree on where the AVD lives, and
+          # on a runner they do not by default: the first attempt created one and
+          # the emulator still answered "Unknown AVD name [ci]" after a five
+          # minute wait. Pin the directory for both, and check it was written.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd -n ci -k "system-images;android-30;aosp_atd;x86_64" -d pixel --force
+          if [ ! -f "$ANDROID_AVD_HOME/ci.ini" ]; then
+            echo "avdmanager did not write ci.ini into $ANDROID_AVD_HOME" >&2
+            ls -la "$ANDROID_AVD_HOME" "$HOME/.android/avd" >&2 || true
+            exit 1
+          fi
           emulator -avd ci -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
           # adb wait-for-device waits forever when the emulator dies on startup,
