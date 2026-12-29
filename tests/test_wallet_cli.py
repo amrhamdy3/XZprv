@@ -86,7 +86,7 @@ class SeedOffsetRouteTests(unittest.TestCase):
 class MainnetGateTests(unittest.TestCase):
     def test_a_mainnet_send_without_the_opt_in_prints_the_warning_and_stops(self):
         code, out = run_cli(
-            ["send", "--network", "mainnet", "--to", MAINNET_ADDRESS, "--amount", "1", "--yes"]
+            ["send", "--network", "mainnet", "--to", MAINNET_ADDRESS, "--amount", "1", "--yes", "--confirm-address", MAINNET_ADDRESS]
         )
         self.assertEqual(code, 2)
         self.assertIn("mainnet is real money", out)
@@ -192,7 +192,7 @@ class UncertainSendTests(unittest.TestCase):
         )
         with mock.patch.object(walletcli, "_send_command", side_effect=uncertain):
             code, out = run_cli(
-                ["send", "--to", STAGENET_ADDRESS, "--amount", "1", "--yes"]
+                ["send", "--to", STAGENET_ADDRESS, "--amount", "1", "--yes", "--confirm-address", STAGENET_ADDRESS]
             )
         self.assertEqual(code, 2)
         self.assertNotIn("nothing was sent", out)
@@ -206,7 +206,7 @@ class UncertainSendTests(unittest.TestCase):
             walletcli, "_send_command", side_effect=send.SendRefused("not enough money")
         ):
             code, out = run_cli(
-                ["send", "--to", STAGENET_ADDRESS, "--amount", "1", "--yes"]
+                ["send", "--to", STAGENET_ADDRESS, "--amount", "1", "--yes", "--confirm-address", STAGENET_ADDRESS]
             )
         self.assertEqual(code, 2)
         self.assertIn("nothing was sent", out)
