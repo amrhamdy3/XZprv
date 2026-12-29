@@ -61,7 +61,7 @@ tool that prints "restored, 0 XMR" has told the user their funds are gone. This
 run therefore compares addresses first and says, in the failure itself, which
 two wallets are being confused:
 
-> the restored wallet derives address 59bjHfGi…; the chain paid 54GPfWTp…. Those
+> the restored wallet derives address 56hMQP4D…; the chain paid 561RqXN1…. Those
 > are two different wallets: this one has 0 piconero and will never receive the
 > payment, so the seed, the offset or the passphrase used here is not the one
 > that wallet was made with
@@ -266,10 +266,11 @@ monero-python as a spend key so that everything after that point is its code.
 | the 25 words, no offset | `499Gc8k4…uGn` | `499Gc8k4…uGn` | yes |
 | the same words, offset `two-wallet-offset` | `44knwEpC…Nj` | `44knwEpC…Nj` | yes |
 
-`evidence/two-wallet-legacy.json` is the run: both addresses in full, the
-implementation names and versions, the seed and the offset as SHA-256
-fingerprints only, and three checks that pass. `scripts/two_wallet_check.py`
-reproduces it.
+`evidence/two-wallet-legacy.json` is the run: both addresses in full, the two
+implementations named, the seed and the offset as SHA-256 fingerprints only, and
+three checks that pass. `scripts/two_wallet_check.py` reproduces it, and the
+monero-python version it used is 1.1.1, the current release on PyPI; the evidence
+file names the implementation without a version.
 
 What it proves: two independent implementations derive the same wallet from the
 same legacy seed, with and without an offset, so the legacy row of the matrix is

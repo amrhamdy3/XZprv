@@ -26,6 +26,13 @@ payouts:
     amount:
 ---
 
+**Superseded draft, kept for the record.** This is not the proposal that was
+submitted. The submission is [MR !719](https://repo.getmonero.org/monero-project/ccs-proposals/-/merge_requests/719),
+which asks for 25 XMR across three milestones (10 / 8 / 7). The amount of 260 XMR
+and the 104 / 104 / 52 milestones in the front matter above are this earlier
+draft's, and nothing in them is current. Read `docs/ccs-readiness.md` for what was
+submitted and what it still needs.
+
 ## What this proposal is about
 
 A Monero user's backup is a file that leaves the machine. Once it is on a disk,
