@@ -154,8 +154,16 @@ jobs:
             exit 1
           fi
           echo no | avdmanager create avd -n ci -k "system-images;android-30;aosp_atd;x86_64" -d pixel --force
-          emulator -avd ci -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect &
-          adb wait-for-device
+          emulator -avd ci -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          # adb wait-for-device waits forever when the emulator dies on startup,
+          # which is how the first run of this job hung instead of failing: bound
+          # every wait and show the emulator's own output when one runs out.
+          if ! timeout 300 adb wait-for-device; then
+            echo "the emulator never appeared on adb within 300s; its output follows" >&2
+            tail -n 60 "$RUNNER_TEMP/emulator.log" >&2 || true
+            exit 1
+          fi
           for i in $(seq 1 60); do
             if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
               echo "booted after $((i * 5))s"
@@ -164,6 +172,7 @@ jobs:
             sleep 5
           done
           echo "the emulator did not finish booting in 300s" >&2
+          tail -n 60 "$RUNNER_TEMP/emulator.log" >&2 || true
           adb logcat -d | tail -n 40 >&2 || true
           exit 1
 
