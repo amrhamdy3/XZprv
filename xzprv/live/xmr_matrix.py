@@ -24,10 +24,12 @@ wallet-password  the 25 words and a wallet    restores, then reopens the     the
                  password                     restored file with the         password must not change,
                                               password, and with a wrong     and the engine's refusal of
                                               one                          a wrong password
-polyseed-16      the 16 words, which carry    reads the birthday out of      nothing on this chain: no
-                 the birthday themselves      the phrase and restores from   released engine can restore
-                                              that height                   a polyseed, so this cell is
-                                                                             recorded as unproven
+polyseed-16      the 16 words, which carry    restores the same 16 words     the coinbase outputs this
+                 the birthday themselves      into a fresh wallet, on an     chain paid the address the
+                                              engine that reads the format,  words derive, read from the
+                                              and records the refusal when   daemon; or the engine's
+                                              it does not                    refusal, when it cannot read
+                                                                             the format at all
 ===============  ==========================  =============================  ============================
 
 Two properties matter more than coverage, and the checks are written to hold
@@ -44,10 +46,20 @@ them:
    offline half (the polyseed codec and the passphrase mask) to published
    vectors.
 
-What this run does not prove: that a polyseed restores correctly, because no
-released Monero engine can read one yet (see ``docs/restore-matrix.md`` for the
-two commits that establish that); and anything about mainnet, because the chain
-here is a throwaway local stagenet node with no peers.
+The polyseed cell runs in one of two shapes, and which one it took is in the
+report rather than in a comment. An engine that reads the format gets the same
+treatment as the other three cells: a wallet restored from the 16 words and
+compared with the chain on address, balance and coinbase history. An engine that
+does not - the pinned release v0.18.5.5 is one - gets its refusal recorded as a
+proven behaviour of that engine, and the cell is labelled ``refusal recorded``
+rather than ``proven``, because a refusal is not a restore.
+
+What this run does not prove either way: anything about mainnet, or about a chain
+mature enough to hide amounts, because the chain here is a throwaway local
+stagenet node with no peers; and that the address an engine derives from the 16
+words is the address another implementation derives, because the restore is
+compared with the same engine's own reading of the same phrase (see
+``docs/restore-matrix.md``).
 """
 
 from __future__ import annotations
@@ -87,6 +99,10 @@ POLYSEED_VECTOR = (
     "raven tail swear infant grief assist regular lamp "
     "duck valid someone little harsh puppy airport language"
 )
+# Blocks mined to the wallet the phrase derives. Fewer than the legacy row mines,
+# because this cell pays one wallet and then reads every coinbase output back;
+# the coinbase rows are compared whether they have matured or not.
+POLYSEED_BLOCKS = 20
 
 MATRIX_CHECKS: dict[str, str] = {
     "legacy_seed_restores_the_address_the_chain_paid": (
@@ -135,6 +151,30 @@ MATRIX_CHECKS: dict[str, str] = {
         "after that refusal no wallet file exists under the name that was asked for, so a refusal "
         "cannot be mistaken for a restore"
     ),
+    "polyseed_engine_reads_the_format": (
+        "the engine this run used restored the published 16-word vector instead of refusing it, so it "
+        "reads the format and the rest of this cell is a restore rather than a refusal"
+    ),
+    "polyseed_restore_returns_the_address_the_chain_paid": (
+        "the 16 words, restored into a fresh wallet, derive the address the chain paid, which the "
+        "daemon's own coinbase outputs name independently of the wallet"
+    ),
+    "polyseed_restore_balance_equals_the_chain_coinbase": (
+        "the restored wallet reports exactly the coinbase the chain shows was paid to that address, "
+        "summed from the blocks this cell mined and no others"
+    ),
+    "polyseed_restore_names_the_coinbase_transactions": (
+        "the restored wallet's history contains every coinbase transaction the daemon has at the "
+        "heights this cell mined, so the restore found the money and not only the address"
+    ),
+    "the_polyseed_comparison_can_fail": (
+        "the same comparison, given a polyseed expectation one piconero too high, reports a failure: a "
+        "green polyseed cell is not a rubber stamp"
+    ),
+    "polyseed_restore_needs_no_height_from_the_user": (
+        "the same 16 words restored with no height given derive the same address, because the phrase "
+        "carries the wallet's birthday and a polyseed restore does not ask for one"
+    ),
 }
 
 
@@ -142,12 +182,15 @@ UNPROVEN: tuple[dict, ...] = (
     {
         "cell": "polyseed-16",
         "part": "restore from the chain, with the address and balance compared",
+        # The one entry a polyseed cell can settle: it leaves the list when a
+        # cell proved a restore, and stays when the engine could only refuse.
+        "settled_by": "polyseed_restore",
         "why": (
             "polyseed is in Monero master (src/mnemonics/polyseed: PR #10765 merged 20 Sep 2026, and "
             "the buffer-wipe follow-up #11385 merged 2 Oct 2026) but in no release. The newest release, "
             "v0.18.5.5, rejects a 16-word phrase with 'Electrum-style word list failed verification'. "
-            "This run records that refusal as proven and the restore itself as unproven, rather than "
-            "restoring something else and calling it a pass"
+            "An engine that refuses it leaves the restore unproven, and recording the refusal as proven "
+            "is not the same thing as proving the restore"
         ),
         "source": "monero-project/monero PR #11385 (see docs/restore-matrix.md for the link)",
     },
@@ -165,6 +208,18 @@ UNPROVEN: tuple[dict, ...] = (
         ),
     },
     {
+        "cell": "polyseed-16 across implementations",
+        "part": "that the address an engine derives from the 16 words is the address another wallet derives",
+        "why": (
+            "the cell restores the phrase into a second wallet on the same engine and compares it with "
+            "the chain, so it proves the phrase survives a restore and that the money is where the "
+            "phrase says. It does not prove that a different implementation reading the same 16 words "
+            "derives the same wallet, because no second implementation of the format was used here; "
+            "the legacy row has that comparison in scripts/two_wallet_check.py, and a polyseed has none"
+        ),
+        "source": "docs/restore-matrix.md, the two-wallet comparison section",
+    },
+    {
         "cell": "all four kinds",
         "part": "behaviour on mainnet, and on a chain mature enough to hide amounts",
         "why": (
@@ -174,6 +229,22 @@ UNPROVEN: tuple[dict, ...] = (
         "source": "docs/status.md",
     },
 )
+
+
+def unproven_parts(*, polyseed_restore_proven: bool) -> list[dict]:
+    """The parts this run leaves unproven, given what its own cells established.
+
+    A polyseed cell that proved a restore settles the first entry and nothing
+    else: the passphrase restore and the cross-implementation comparison are not
+    what restoring an unencrypted vector shows, so they stay on the list either
+    way.
+    """
+
+    return [
+        item
+        for item in UNPROVEN
+        if not (polyseed_restore_proven and item.get("settled_by") == "polyseed_restore")
+    ]
 
 
 class MatrixError(XzprvError):
@@ -251,12 +322,38 @@ CELLS: tuple[Cell, ...] = (
         id="polyseed-16",
         kind=seedformats.POLYSEED_KIND,
         holds="the 16 words, which carry the wallet birthday themselves",
-        tool_does="reads the birthday out of the phrase and would restore from that height",
-        chain_says="nothing: no released engine can restore a polyseed, so this cell is unproven",
-        check_compares="only the refusal: the pinned engine must reject it loudly",
-        proves_a_restore=False,
+        tool_does=(
+            "restores the same 16 words into a fresh wallet on an engine that reads the format, and "
+            "records the engine's refusal when it does not"
+        ),
+        chain_says="the coinbase outputs this chain paid the address the words derive, read from the daemon",
+        check_compares=(
+            "the restored address, balance and coinbase history against the chain; or, when the engine "
+            "cannot read the format, the refusal and the absence of a wallet file"
+        ),
     ),
 )
+
+
+# The two checks an engine that cannot read the format leaves behind. A cell
+# whose passing checks are all in here recorded a refusal, and a refusal is not a
+# restore: this set is what keeps the label honest.
+REFUSAL_CHECKS = frozenset(
+    {
+        "the_pinned_engine_refuses_a_polyseed_and_says_why",
+        "a_refused_polyseed_leaves_no_wallet_behind",
+    }
+)
+
+
+def cell_status(cell: Cell, checks: Checks) -> str:
+    """What this cell established: a restore, a refusal, or a failure."""
+
+    if not checks.rows or checks.failed:
+        return "failed"
+    if all(row["check"] in REFUSAL_CHECKS for row in checks.rows):
+        return "refusal recorded"
+    return "proven" if cell.proves_a_restore else "refusal recorded"
 
 
 def fingerprint(text: str) -> str:
@@ -541,40 +638,32 @@ def cell_offset(chain: LocalMoneroChain, payer: str, checks: Checks) -> dict:
     }
 
 
-def cell_polyseed(chain: LocalMoneroChain, checks: Checks) -> dict:
-    """The polyseed: what the pinned engine does with 16 words, and nothing more."""
+def cell_polyseed(chain, checks: Checks, *, blocks: int = POLYSEED_BLOCKS) -> dict:
+    """The polyseed: a checked restore when the engine reads the format, a refusal when it does not.
 
-    refusal = ""
-    try:
-        _rpc(
-            chain.wallet_port,
-            "restore_deterministic_wallet",
-            {
-                "filename": "polyseed-restore",
-                "password": "",
-                "seed": POLYSEED_VECTOR,
-                "restore_height": 1,
-                "language": "English",
-            },
-            timeout=120,
-        )
-    except Exception as exc:
-        refusal = str(exc)[:600]
-    checks.record(
-        "the_pinned_engine_refuses_a_polyseed_and_says_why",
-        bool(refusal) and "word" in refusal.lower(),
-        refusal or "the engine accepted a 16-word polyseed phrase",
-    )
-    present = _wallet_files(chain, "polyseed-restore")
-    checks.record(
-        "a_refused_polyseed_leaves_no_wallet_behind",
-        not present,
-        f"files matching polyseed-restore* in the wallet directory: {present}",
-    )
+    ``chain`` is anything that offers the two RPC ports, the wallet directory, a
+    way to mine to an address and the coinbase the daemon reports: the stagenet
+    harness in ``run`` here, and a regtest node in
+    ``scripts/polyseed_matrix_cell.py``, which is how a build of monero master is
+    made to fill this cell.
+
+    The phrase is the published vector, so nothing here is anyone's wallet. It is
+    restored first into a wallet this cell then mines to, and second into a fresh
+    wallet that is compared with what the daemon says the chain paid. That order
+    is what makes the second restore a restore: the address it derives is the one
+    the chain paid, and the balance and history are read from the blocks this cell
+    mined rather than from the wallet that mined them.
+
+    An engine that cannot read the format stops at the first restore. Its refusal
+    is recorded with the error the engine gave, and the wallet directory is read
+    to show that no wallet was left behind under the name that was asked for.
+    """
+
     reading = seedformats.read_polyseed(POLYSEED_VECTOR)
-    return {
+    detail: dict = {
         "phrase_source": "tevador/polyseed tests/tests.c g_phrase_en1 (published test vector)",
-        "engine_refusal": refusal,
+        "engine_reads_polyseed": False,
+        "engine_refusal": "",
         "offline_reading": {
             "birthday_index": reading.birthday_index,
             "birthday_month": reading.birthday_month,
@@ -582,8 +671,99 @@ def cell_polyseed(chain: LocalMoneroChain, checks: Checks) -> dict:
             "encrypted": reading.encrypted,
             "secret_fingerprint": reading.secret_fingerprint,
         },
-        "wallet_file_left_behind": present,
     }
+
+    _close(chain)
+    source = _restore(chain, "polyseed-source", POLYSEED_VECTOR, height=1)
+    if not source.get("ok"):
+        refusal = str(source.get("error", ""))[:600]
+        detail["engine_refusal"] = refusal
+        checks.record(
+            "the_pinned_engine_refuses_a_polyseed_and_says_why",
+            bool(refusal) and "word" in refusal.lower(),
+            refusal or "the engine accepted a 16-word polyseed phrase",
+        )
+        present = _wallet_files(chain, "polyseed-source")
+        checks.record(
+            "a_refused_polyseed_leaves_no_wallet_behind",
+            not present,
+            f"files matching polyseed-source* in the wallet directory: {present}",
+        )
+        detail["wallet_file_left_behind"] = present
+        return detail
+
+    detail["engine_reads_polyseed"] = True
+    source_address = source["address"]
+    checks.record(
+        "polyseed_engine_reads_the_format",
+        True,
+        f"the engine restored the published 16-word vector to {source_address}",
+    )
+
+    # Mine to the wallet the phrase derives, then read the coinbase from the
+    # daemon. The blocks mined before this cell belong to another wallet, so the
+    # expectation is the coinbase above the tip this cell found, not the chain's
+    # whole history: summing everything would compare the restore against
+    # someone else's money and call it a pass.
+    tip_before = chain.chain_facts().tip
+    chain.mine(source_address, blocks)
+    facts = chain.chain_facts()
+    paid = [row for row in facts.coinbase if int(row["height"]) > tip_before]
+    expected = {
+        "address": source_address,
+        "balance": sum(int(row["amount"]) for row in paid),
+        "txids": [str(row["txid"]) for row in paid if row.get("txid")],
+    }
+
+    _close(chain)
+    restored = _restore(chain, "polyseed-restore", POLYSEED_VECTOR, height=1)
+    ok, detail_text = compare(expected, restored)
+    checks.record("polyseed_restore_returns_the_address_the_chain_paid", ok, detail_text)
+    checks.record(
+        "polyseed_restore_balance_equals_the_chain_coinbase",
+        restored.get("balance") == expected["balance"],
+        f"the chain paid {expected['balance']} piconero in {len(paid)} coinbase outputs at heights "
+        f"{tip_before + 1} to {facts.tip}, restore reports {restored.get('balance')}",
+    )
+    missing = [txid for txid in expected["txids"] if txid not in (restored.get("txids") or [])]
+    checks.record(
+        "polyseed_restore_names_the_coinbase_transactions",
+        bool(expected["txids"]) and not missing,
+        f"the chain has {len(expected['txids'])} coinbase transactions above height {tip_before}; "
+        f"restore history carries {len(restored.get('txids') or [])} and is missing {len(missing)}",
+    )
+
+    # The negative control: the same comparison with an expectation one piconero
+    # too high must fail, so a green cell is not a function that returns True.
+    strict = dict(expected, balance=expected["balance"] + 1)
+    strict_ok, strict_detail = compare(strict, restored)
+    checks.record(
+        "the_polyseed_comparison_can_fail",
+        not strict_ok and "balance" in strict_detail,
+        f"expectation {expected['balance'] + 1} against {restored.get('balance')} was reported as: "
+        f"{strict_detail}",
+    )
+
+    # The phrase carries the birthday, so the restore needs no height from the
+    # user. Only the address is compared here: how far a scan reaches on a chain
+    # this young is the chain's business, and the address is the wallet.
+    _close(chain)
+    birthday = _restore(chain, "polyseed-birthday", POLYSEED_VECTOR, height=0)
+    checks.record(
+        "polyseed_restore_needs_no_height_from_the_user",
+        bool(birthday.get("ok")) and birthday.get("address") == source_address,
+        f"restored with restore_height 0, address {birthday.get('address')} against {source_address}",
+    )
+
+    detail.update(
+        {
+            "blocks_mined_for_this_cell": len(paid),
+            "coinbase_piconero": expected["balance"],
+            "coinbase_transactions": len(expected["txids"]),
+            "restored": {key: restored.get(key) for key in ("address", "balance", "txids", "error")},
+        }
+    )
+    return detail
 
 
 # -- the run -----------------------------------------------------------------
@@ -594,6 +774,7 @@ def run(
     *,
     workdir: str | Path | None = None,
     blocks: int = BLOCKS_BEFORE_PAYMENT,
+    polyseed_blocks: int = POLYSEED_BLOCKS,
     note: Callable[[str], None] | None = None,
 ) -> dict:
     """Run every cell that this chain and this engine can exercise."""
@@ -653,10 +834,12 @@ def run(
 
         polyseed_checks = Checks()
         say("cell polyseed-16")
-        polyseed_detail = cell_polyseed(chain, polyseed_checks)
-        report["cells"].append(_cell_report(CELLS[3], polyseed_checks, polyseed_detail))
-
-        report["unproven"] = list(UNPROVEN)
+        polyseed_detail = cell_polyseed(chain, polyseed_checks, blocks=polyseed_blocks)
+        polyseed_report = _cell_report(CELLS[3], polyseed_checks, polyseed_detail)
+        report["cells"].append(polyseed_report)
+        report["unproven"] = unproven_parts(
+            polyseed_restore_proven=polyseed_report["status"] == "proven"
+        )
 
     report["elapsed_seconds"] = round(time.time() - started, 1)
     passed = sum(len([row for row in cell["checks"] if row["ok"]]) for cell in report["cells"])
@@ -673,12 +856,7 @@ def run(
 
 
 def _cell_report(cell: Cell, checks: Checks, detail: dict) -> dict:
-    if not checks.rows or checks.failed:
-        status = "failed"
-    elif cell.proves_a_restore:
-        status = "proven"
-    else:
-        status = "refusal recorded"
+    status = cell_status(cell, checks)
     return {
         "id": cell.id,
         "kind": cell.kind,

@@ -1,0 +1,48 @@
+{
+  "run": "polyseed matrix cell",
+  "when": "2026-12-29T14:19:35+0200",
+  "chain": {
+    "nettype": "fakechain",
+    "height": 1
+  },
+  "cell": {
+    "id": "polyseed-16",
+    "kind": "polyseed-16",
+    "holds": "the 16 words, which carry the wallet birthday themselves",
+    "tool_does": "restores the same 16 words into a fresh wallet on an engine that reads the format, and records the engine's refusal when it does not",
+    "chain_says": "the coinbase outputs this chain paid the address the words derive, read from the daemon",
+    "check_compares": "the restored address, balance and coinbase history against the chain; or, when the engine cannot read the format, the refusal and the absence of a wallet file",
+    "status": "refusal recorded",
+    "checks": [
+      {
+        "check": "the_pinned_engine_refuses_a_polyseed_and_says_why",
+        "ok": true,
+        "detail": "restore_deterministic_wallet: {'code': -1, 'message': 'Electrum-style word list failed verification'}"
+      },
+      {
+        "check": "a_refused_polyseed_leaves_no_wallet_behind",
+        "ok": true,
+        "detail": "files matching polyseed-source* in the wallet directory: []"
+      }
+    ],
+    "detail": {
+      "phrase_source": "tevador/polyseed tests/tests.c g_phrase_en1 (published test vector)",
+      "engine_reads_polyseed": false,
+      "engine_refusal": "restore_deterministic_wallet: {'code': -1, 'message': 'Electrum-style word list failed verification'}",
+      "offline_reading": {
+        "birthday_index": 1,
+        "birthday_month": "2021-12",
+        "features": 0,
+        "encrypted": false,
+        "secret_fingerprint": "dc51500026ba23d7"
+      },
+      "wallet_file_left_behind": []
+    }
+  },
+  "checks": {
+    "the_pinned_engine_refuses_a_polyseed_and_says_why": true,
+    "a_refused_polyseed_leaves_no_wallet_behind": true
+  },
+  "status": "skipped",
+  "stop": "this engine cannot read a 16-word polyseed, so there is nothing to restore: the refusal it gave is in the cell's checks, and the matrix's polyseed row stays unproven for it"
+}
