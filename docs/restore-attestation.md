@@ -135,8 +135,17 @@ held, restores the wallet from its seed, runs the twelve checks against the node
 signs an attestation of the same claim, and verifies it with the node's own
 answers as the chain facts - no recorded file anywhere in the path.
 
-`evidence/restore-claim-live.json` is one such run. The attestation verifies with
-all nine of its checks, and two controls fail where they should: an attestation
+Both positions are run against the node. The owner's position supplies the claim,
+and the attestation verifies with all nine of its checks. The stranger's position
+supplies only the attestation, the public key and the chain: seven checks run and
+pass, and the two that need the claim - `claim_digest_matches` and
+`claim_summary_matches` - are named as skipped in the notes rather than counted as
+passes, which is the same rule the recorded-chain demo holds. The run fails if
+either position fails, so a change that broke the stranger's path could not pass.
+
+`evidence/restore-claim-live.json` is one such run. In it the attestation verifies
+with all nine of its checks from the owner's position and seven of seven from the
+stranger's, and two controls fail where they should: an attestation
 whose anchor names another block's hash fails at `signature_verifies`,
 `claim_summary_matches` and `anchor_hash_matches` (the document was edited after
 signing, and the anchor it now names is not the one its summary and the chain
