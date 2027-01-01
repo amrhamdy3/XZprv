@@ -54,6 +54,7 @@ from xzprv import attestation, restorecheck  # noqa: E402
 from xzprv.backup import claim as claim_module  # noqa: E402
 from xzprv.backup import container as container_module  # noqa: E402
 from xzprv.backup import hybrid  # noqa: E402
+from xzprv.backup import keys as key_file  # noqa: E402
 from xzprv.chainfacts import DaemonChain  # noqa: E402
 from xzprv.live.xmr_testnet import LiveHarnessError, LocalMoneroChain  # noqa: E402
 
@@ -407,6 +408,82 @@ def main(argv: list[str] | None = None) -> int:
                 "anchor_height": document["anchor"]["height"],
             }
 
+            # The command a stranger runs, rather than the library call above.
+            # Everything so far checked the verifier in-process; this runs the
+            # CLI a reader would type, with the same live node behind it, which
+            # is the path nobody had exercised against a node.
+            cli_dir = Path(workdir) / "attestation-cli"
+            cli_dir.mkdir(parents=True, exist_ok=True)
+            attestation_path = cli_dir / "attestation.json"
+            public_key_path = cli_dir / "public.key"
+            attestation_path.write_text(json.dumps(document, indent=2), encoding="utf-8")
+            public_key_path.write_bytes(attestation.encode_key(signing_public, public=True))
+            cli_command = [
+                sys.executable,
+                "-m",
+                "xzprv",
+                "backup",
+                "verify-attestation",
+                "--attestation",
+                str(attestation_path),
+                "--public-key",
+                str(public_key_path),
+                "--chain-daemon",
+                f"127.0.0.1:{chain.daemon_port}",
+                "--json",
+            ]
+            cli = subprocess.run(cli_command, capture_output=True, text=True, timeout=300)
+            cli_status = None
+            cli_checks: list[str] = []
+            try:
+                parsed = json.loads(cli.stdout) if cli.stdout.strip() else {}
+            except json.JSONDecodeError:
+                parsed = {}
+            if isinstance(parsed, dict):
+                cli_status = parsed.get("status")
+                cli_checks = [check.get("name", "") for check in parsed.get("checks", [])]
+            evidence["attestation_via_cli"] = {
+                "command": " ".join(
+                    part.replace(str(Path(workdir)), "<workdir>") for part in cli_command
+                ),
+                "exit_code": cli.returncode,
+                "status": cli_status,
+                "checks": cli_checks,
+                "stderr": cli.stderr.strip()[-800:],
+                "as_expected": cli.returncode == 0 and cli_status == attestation.PASS,
+            }
+
+            # The same command for the owner rather than a stranger: with the
+            # container and its key the CLI can compare the claim summary too, so
+            # the digest check runs as well. Two paths, one command, and both
+            # against the node that mined the chain.
+            container_path = cli_dir / "container.xzb"
+            key_path = cli_dir / "container.key"
+            container_path.write_bytes(bytes(container))
+            key_path.write_bytes(key_file.encode_secret_key(secret_key))
+            key_path.chmod(0o600)
+            owner_command = cli_command + ["--container", str(container_path), "--key", str(key_path)]
+            owner = subprocess.run(owner_command, capture_output=True, text=True, timeout=300)
+            owner_status = None
+            owner_checks: list[str] = []
+            try:
+                owner_parsed = json.loads(owner.stdout) if owner.stdout.strip() else {}
+            except json.JSONDecodeError:
+                owner_parsed = {}
+            if isinstance(owner_parsed, dict):
+                owner_status = owner_parsed.get("status")
+                owner_checks = [check.get("name", "") for check in owner_parsed.get("checks", [])]
+            evidence["attestation_via_cli_with_the_container"] = {
+                "command": " ".join(
+                    part.replace(str(Path(workdir)), "<workdir>") for part in owner_command
+                ),
+                "exit_code": owner.returncode,
+                "status": owner_status,
+                "checks": owner_checks,
+                "stderr": owner.stderr.strip()[-800:],
+                "as_expected": owner.returncode == 0 and owner_status == attestation.PASS,
+            }
+
             # Two attestation controls against the node: an anchor of another
             # block, and a signature by a key the verifier was not told to expect.
             attestation_controls = []
@@ -509,6 +586,8 @@ def main(argv: list[str] | None = None) -> int:
                 and evidence["controls_as_expected"]
                 and attested.status == attestation.PASS
                 and evidence["attestation_controls_as_expected"]
+                and evidence["attestation_via_cli"]["as_expected"]
+                and evidence["attestation_via_cli_with_the_container"]["as_expected"]
                 else "fail"
             )
             evidence["claims"] = {
