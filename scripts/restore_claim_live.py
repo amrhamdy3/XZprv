@@ -611,7 +611,10 @@ def main(argv: list[str] | None = None) -> int:
     # round trip is worth more than a wider margin.
     text = json.dumps(evidence, indent=1)
     if args.json_out:
-        Path(args.json_out).write_text(text, encoding="utf-8")
+        # One trailing newline, so a run's output is byte-for-byte the file a
+        # commit carries: the GitHub editor adds one to every file it saves, and
+        # without this the committed evidence differed from a fresh run by a byte.
+        Path(args.json_out).write_text(text + "\n", encoding="utf-8")
     print(json.dumps({key: evidence[key] for key in ("verdict", "chain", "restore", "seconds", "controls_as_expected")}, indent=2))
     for control_item in evidence["controls"]:
         print(
