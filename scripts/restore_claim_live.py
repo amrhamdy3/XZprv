@@ -407,6 +407,19 @@ def main(argv: list[str] | None = None) -> int:
                 "anchor_height": document["anchor"]["height"],
             }
 
+            # The stranger's position, against the same node: the attestation, the
+            # public key and the chain, and nothing else. The two checks that need
+            # the claim are skipped and named in the notes instead of counted as
+            # passes, so this is the case a third party actually runs.
+            stranger = attestation.verify(document, expect_public_key=signing_public, chain=facts)
+            evidence["attestation_stranger"] = {
+                "status": stranger.status,
+                "checks_run": [check.name for check in stranger.checks],
+                "checks_ok": [check.name for check in stranger.checks if check.ok],
+                "failed_checks": stranger.failed,
+                "notes": list(stranger.notes),
+            }
+
             # Two attestation controls against the node: an anchor of another
             # block, and a signature by a key the verifier was not told to expect.
             attestation_controls = []
@@ -508,6 +521,7 @@ def main(argv: list[str] | None = None) -> int:
                 if passing.status == restorecheck.PASS
                 and evidence["controls_as_expected"]
                 and attested.status == attestation.PASS
+                and stranger.status == attestation.PASS
                 and evidence["attestation_controls_as_expected"]
                 else "fail"
             )
@@ -515,6 +529,7 @@ def main(argv: list[str] | None = None) -> int:
                 "what_it_proves": [
                     "the twelve checks run against a node, not only against a written-down record",
                     "a detached attestation of the same claim verifies against the node that mined the chain, with no recorded file in the way",
+                    "the same attestation verifies from a stranger's position against that node - no container, no claim - with the two checks that need the claim named as skipped rather than counted as passes",
                     "an attestation whose anchor is another block's fails against the node, and one signed by a key the verifier was not told to expect fails on the pin",
                     "the claim's receipts are anchored in blocks the node shows, at the heights claimed",
                     "each negative control still fails at the check named for it on a live chain",
