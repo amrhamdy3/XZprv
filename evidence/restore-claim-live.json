@@ -9,7 +9,7 @@
   "monero-wallet-rpc": "Monero 'Fluorine Fermi' (v0.18.5.5-release)"
  },
  "chain": {
-  "address": "127.0.0.1:34873",
+  "address": "127.0.0.1:38315",
   "nettype": "testnet",
   "network": "testnet",
   "height": 76,
@@ -18,7 +18,7 @@
   "synchronized": true,
   "blocks_mined": 70,
   "anchor_height": 75,
-  "anchor_hash": "06370fe8f9d9c19ecd586e121bd9c996dc88fff76bd37db697002920d7d6ac59",
+  "anchor_hash": "44348494011dce1849c04bb785595166572ba3e93f2db14d59b9d65111345566",
   "receipts": 75,
   "receipt_heights": [
    1,
@@ -104,535 +104,535 @@
   "software": "xzprv restore_claim_live",
   "anchor": {
    "height": 75,
-   "hash": "06370fe8f9d9c19ecd586e121bd9c996dc88fff76bd37db697002920d7d6ac59"
+   "hash": "44348494011dce1849c04bb785595166572ba3e93f2db14d59b9d65111345566"
   },
-  "sealed_at": "2026-12-26T14:32:58Z",
+  "sealed_at": "2027-01-01T14:49:53Z",
   "total_piconero": 1319366139390326,
   "addresses": [
    {
     "index": 0,
-    "address": "9ysbbhEaDvXHq3Eg2NkJ1ee2YHSrXm5iTb28MAYEtyk7WfNsZ1p3Ps44cN2hE2U8WR9wZTqCqXiKsMdusu1LA64jTjSZFMn",
+    "address": "A2HPpwWJQZs87bDpz62eQTJPXuyubHLeXcMdGPMEZk52U6UuvswJhaESdZCTMhr33vCUXScxoyiCS4dRiXR9YPJjFyWRPxi",
     "outputs": [
      {
-      "txid": "2780b823e4f8b103bc936f9351be99f5f8d0cfd1fa6e1d3a2bb92b5b98f18b70",
+      "txid": "d0332234c879e0942e0f60aece74a39299eb9ad55ac899e0dca2fa704892d8ba",
       "index": 0,
       "height": 1,
       "amount_piconero": 17592169267200,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "91d8220ba85e29d94a70339080b2526bb63cacf568e7643b3133f7713518476c",
+      "txid": "ca618f549970dd31ddb5e6423ce45d27de0d14fc4b3a5e427e0796d4249203b3",
       "index": 0,
       "height": 2,
       "amount_piconero": 17592152490000,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "c895e9baa38badd5999e1be60830b93a29a681809228f9c620f8b469ac6ad299",
+      "txid": "7029f75cbc626a58dedfd868701adedb173c1d7866afd2487908b6ce828fa110",
       "index": 0,
       "height": 3,
       "amount_piconero": 17592135712815,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "7a61a68e3dcc42c6d4d62fe991031dd5d60de3ae97f972f27abc04cbfdd2f285",
+      "txid": "c23b6047922290835df0f0ecee10b0539415bd8e08b733ead10c57b63d7260ae",
       "index": 0,
       "height": 4,
       "amount_piconero": 17592118935647,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "da4640f0055a4a45b8fc422d56caccf615eaa35179a8ff634d89dd0eb60c801c",
+      "txid": "0e83cfa21d3c777e6ff41a71a5096e9b52897d5729efd7803a934049f95ae9fa",
       "index": 0,
       "height": 5,
       "amount_piconero": 17592102158495,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "4288c8cf895d9a27926c1af99463dd8d9b32eb8933147ecd0560f9f6ff892df8",
+      "txid": "47d4113fd778974960ab069ebc9e73286c19b110fb5d8ea3563b8a6d7fc24b94",
       "index": 0,
       "height": 6,
       "amount_piconero": 17592085381359,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "daac6fa706d560eb9a9e56f7b2688fa79c431e8584d414065fe348a90ef08cce",
+      "txid": "68e07b7b839c21eb691acf3dcf7a4630717fd29966481242c3ceba87f972b1e2",
       "index": 0,
       "height": 7,
       "amount_piconero": 17592068604239,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "66b2a08926f6403fe7017928a94ce4de57b103a401fd068492aeb3b1de1ac9af",
+      "txid": "01f9c5e45bc2f52608a97bb91fdc60e869e6de45a150e90e6d03171ad23d54ee",
       "index": 0,
       "height": 8,
       "amount_piconero": 17592051827135,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "5e7fcd9748c7998c73344648ac3dd4d6038ebebed9051e021cdf0a375a0547c0",
+      "txid": "25100fe71dfccd0968c2f226cfa58c17e7dc684de79d54065f74037713714bf6",
       "index": 0,
       "height": 9,
       "amount_piconero": 17592035050047,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "961b6985289017133669e9bde92219c542f11551694409bea9f5bdfc67a191b2",
+      "txid": "f7aa851888ce9b45ae576fc4a1eb33b6bfb6f18cbe5d814507e0dd334459d4e9",
       "index": 0,
       "height": 10,
       "amount_piconero": 17592018272975,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "98b7a3bc662fe51744994d0841bc10b5ccfbd8469128cf7549529661b9c91128",
+      "txid": "0db8eff46b9e33cd2cac987f6cfd47e83dc81e44f1239a4326bc6ed30e392065",
       "index": 0,
       "height": 11,
       "amount_piconero": 17592001495919,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "0721ad10137606fdb793308a5e5455d41c73e113162cbbf73428677b72571039",
+      "txid": "8c4fd27f9e04efdb7601060e80f1d60e322ad19c18dcfc4436c2679e68006180",
       "index": 0,
       "height": 12,
       "amount_piconero": 17591984718879,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "76aaaf0e720f5061d8a7b08839f05b3d37c2c34a3e47452da21e5a9b70cfe021",
+      "txid": "70d2bbc71e995c824cdc3360e7969fc2b9c835262e1982615e3d68f39b8d221b",
       "index": 0,
       "height": 13,
       "amount_piconero": 17591967941855,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "08d340b04784757dcf438b27c0e989be4aa301ef1291e69d7edb889fb2cb9834",
+      "txid": "60ff470d056e6dee9f9c610ca54480653393f49f076ae12c58991309bc211552",
       "index": 0,
       "height": 14,
       "amount_piconero": 17591951164847,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "bebe19b2915264a96d0d07e03baa43ac866b18b87560594cc28a3d1c37301c04",
+      "txid": "d26f65b1afd1a26d988cc21e586a5cd89d41ea9813cbae3125e78be3eebbc00f",
       "index": 0,
       "height": 15,
       "amount_piconero": 17591934387855,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "9b21406a56bcb206e4e1676ce9bf8392922900f0ac93bfe277eae7aac537c5ba",
+      "txid": "e657bd9b235c964653df49a3b7300f410f9506f5448deeb4084613b157c3d690",
       "index": 0,
       "height": 16,
       "amount_piconero": 17591917610879,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "c6d5027df9da8d6f40e5a5cd2322a88b52a89919a9411b209264658928acefd5",
+      "txid": "1498de2d9bfdd662a49edb3961f2912d5caf1917a747916979579a45675ac481",
       "index": 0,
       "height": 17,
       "amount_piconero": 17591900833919,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "f6752352c3189f7ee4c6e3b15fa2db2319c32168b7a1a242b4cb7aa5c307cc08",
+      "txid": "3a66f462219e8c7d4e71a3467f1949e505dde6eff441dbe65c6aee0ce455126a",
       "index": 0,
       "height": 18,
       "amount_piconero": 17591884056975,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "46ef9ed498fe0ee432655b3b56d709063a921d770b0acd68e38395b957539b5b",
+      "txid": "d1c51f8426753930aecde318d1e47e9f41e2f47703440d8133e5cd00e82f7e24",
       "index": 0,
       "height": 19,
       "amount_piconero": 17591867280047,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "71350a94273a2173915fea170e93ae9fc01126039db7d2b71ea48a116fc9510b",
+      "txid": "bcafdfb9c033f1e7a49dc108ba9d1b07dadf16e07445c096b67881f8811279aa",
       "index": 0,
       "height": 20,
       "amount_piconero": 17591850503135,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "efaa24973b7afa510a7752334d4b619dd2c5dce9825b3629905ecaf60e0732b9",
+      "txid": "3f06e3070e2850ebdc19d62c88c0e9f65e19a2c75133d4c3eb02dc9c03c376c6",
       "index": 0,
       "height": 21,
       "amount_piconero": 17591833726239,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "3a4fdd601ad813ab3a66e0f8d7400e519337a7282ea901a289716057bf815e57",
+      "txid": "9521fe191d73467b189bd518a6e3d344764df06c17c409621d77b3644a1b40bb",
       "index": 0,
       "height": 22,
       "amount_piconero": 17591816949359,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "a1b58daa5d158c6a42d55c630f287dda35d2d237cdb0c9491ac4ae06c1f9b20d",
+      "txid": "964afe8dc77ac6132aadf315ba62f2633d83c7a9d88b8e5cea75811bca1a9457",
       "index": 0,
       "height": 23,
       "amount_piconero": 17591800172495,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "f8fd8bf0b208d1cca79185e8b36f825a2eb5556d5ecc3e0dedd0b0309e8b6eee",
+      "txid": "1dfc36e3b403a089963cf42680e764e2d95ae5a4006e89d8fe7bfbdf28fb871d",
       "index": 0,
       "height": 24,
       "amount_piconero": 17591783395647,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "c786711d542095a9bda0d712da9b70cc568ea93d188f33419b4a2dee0c0bc744",
+      "txid": "9702686075dadc487de9e52f1a33c396fd7be539a1cbf71058449d2e8beaf246",
       "index": 0,
       "height": 25,
       "amount_piconero": 17591766618815,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "4670dc8f10eace02402c2332180e2119721fa94ec1b6668955d86719b057c15f",
+      "txid": "65ad42c87d702c2dfc041ae3e5034a7a44006935eebf4aa7de0de4629accd2fb",
       "index": 0,
       "height": 26,
       "amount_piconero": 17591749841999,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "57ebbc17b8893d7bbb40c1f0bb7e7f03fade00ea96b1d06e9147f5da3236e690",
+      "txid": "697849506214944a4f81bef87adb8d7b0b413906a4003871608f0a83db7ef8b0",
       "index": 0,
       "height": 27,
       "amount_piconero": 17591733065199,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "1f29299aec897b1271e6d72bb8453b0ffe9c1e88e8a3cee057c095a0cf02bf4e",
+      "txid": "d57c0b4e9314d932ef511e6ca7debc93ebe00b0d00b8390c3d05392b8eb2e27f",
       "index": 0,
       "height": 28,
       "amount_piconero": 17591716288415,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "b5911a28dfc991f45f4482e610e288a87d41c95ec647d09294759a8bd765aea0",
+      "txid": "a2aac515e4475e3e8f5320ea376f64350635af430c7aaa87bf90300b87c0e0e1",
       "index": 0,
       "height": 29,
       "amount_piconero": 17591699511647,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "1e26cf31b811a0bda6d8c08b2b9bd54f72a88225203870d03b603de02bf9f182",
+      "txid": "8f823aab6a0b708dd9c22e3e0e19339e285b16a1904afda5cb10534bae2d4dfc",
       "index": 0,
       "height": 30,
       "amount_piconero": 17591682734895,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "567907e04df8452799e5ec4ac8198000a99f88af090074ab324e5106fb548cdc",
+      "txid": "2aed15f7727bb2bd1f85a18e5e7eb068021233dc557eca86785100623cb2e9bb",
       "index": 0,
       "height": 31,
       "amount_piconero": 17591665958159,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "bc235c19043aa26f00a9dcb1e96cbd2a7f981e4e4eea81c75bea5a77c7838a4d",
+      "txid": "4738bc009dc3665a1a6a631f7f7964acbe5635a6dd3f027e75a4d1e996f47261",
       "index": 0,
       "height": 32,
       "amount_piconero": 17591649181439,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "22caace6549e7e96129e7f491cf4f8aaf77ae217c3d56cf4c354fe21692bc531",
+      "txid": "429ae3af117b90401f58fa9798ed057ccc64af47f4594f6bfbe74f91b35ba2a8",
       "index": 0,
       "height": 33,
       "amount_piconero": 17591632404735,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "9494bdc46de201a1ab3ef843f0807777a83cc0e6a587c1b47ce26ff3eb315359",
+      "txid": "045b56bbcaefa6a71d773fe144a581e58fcd59d8e68a4097aabbe92ea823d18e",
       "index": 0,
       "height": 34,
       "amount_piconero": 17591615628047,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "204131725dbf018dc3983d2b916b796f5455afaed2a5a84aca4634dd626e3dfd",
+      "txid": "2cc56243b5482ed07b267d02bcef78bf9ebe3206f67f9639ba7d0b76952d22f4",
       "index": 0,
       "height": 35,
       "amount_piconero": 17591598851375,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "1d343c1b1df3ae5a08beaa3bfa5eedf2c84311d64f9245f7150ef031d938b81f",
+      "txid": "430fa5e0fd94b0b9dc05a3c08bd71340c067dd7dea841727b782f65311a87a91",
       "index": 0,
       "height": 36,
       "amount_piconero": 17591582074719,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "166218309ac0415235dde704310412a437fd0619651e640eff43512a60d8fbcf",
+      "txid": "a391be1ffbdaeec552c1cbf8713f77113470c3541b39db5a25e6b05699694f72",
       "index": 0,
       "height": 37,
       "amount_piconero": 17591565298079,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "77aa210d1ee9585a3ac6f21da17ce13e11305c4a602c30c1b36844f12c9c1008",
+      "txid": "e9d892a353f55b36319de487715e1a7e8e82796cfe95266428c51ad69e1645f7",
       "index": 0,
       "height": 38,
       "amount_piconero": 17591548521455,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "1b913c8732e99a37bf1b2abe9bdd2eb5f9aa3aa72a16d7316ccbe4a8e03fccf5",
+      "txid": "b81e2b90df4bee17797c2cd0fa2a66f1f8e9e2ab97e41959784d98316fa32c11",
       "index": 0,
       "height": 39,
       "amount_piconero": 17591531744847,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "45bff44f4c799a3cc6864b3d1a5f62e0400e41f5dff012d84a27db6f5ad1ac2e",
+      "txid": "c820bcd31a8e63a370c09c5e55eda2cf346323a789714fd82875c406d143991f",
       "index": 0,
       "height": 40,
       "amount_piconero": 17591514968255,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "8d5f32d6c093e5861c563befb661ddd072db54e28515f3f6c1be3c09b8d9c30f",
+      "txid": "e4655b26e1ddba29ed56b3311a59e161fe54170a4efde725e47db2e25a733d96",
       "index": 0,
       "height": 41,
       "amount_piconero": 17591498191679,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "b8d881768e1206c61ac129368d486ffe177db58650412b75cd33e50e24333346",
+      "txid": "be1e43003c4834135440a90e362b01649b78680e9a80daab910a0a47b269d39f",
       "index": 0,
       "height": 42,
       "amount_piconero": 17591481415119,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "c23eefaea5d353bf52acf3d54704238055233ed7a5557bf5582c7efae8839e1d",
+      "txid": "08c9c0891dccfa59fc2828f1663aefb8f61967496c895ca660f26f2b03eb998f",
       "index": 0,
       "height": 43,
       "amount_piconero": 17591464638575,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "5cd735adb7720ac4548d61ed6958a2e275351567a8f9ec8e34115f7408d95bec",
+      "txid": "e3cec20aa8acb67d8c58b0272e481b3e151c84d5c7bbda96cbecc9ee59757ed1",
       "index": 0,
       "height": 44,
       "amount_piconero": 17591447862047,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "04f771e21724597f95e5f4988fa3086a50c695a15e0b6008cbbc7c5a1e7267f9",
+      "txid": "b74e1975d81b36d9d27c995455a3cd5ac732a00c25e2d18914e63a664e417945",
       "index": 0,
       "height": 45,
       "amount_piconero": 17591431085535,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "61b9fdaf4be5324115c8a9c286137a6961fc707ff81a52cba684c462eba3caa3",
+      "txid": "71c421966bcb71246c6b1ba062344012cf43173c731e9ba68d9e8ec51c8097e1",
       "index": 0,
       "height": 46,
       "amount_piconero": 17591414309039,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "836b7d8d843a5793bfac7651589acadff386bf99c952dbe173a2493e856a9915",
+      "txid": "3fd5595f554a95a35723a0ad9b1c50190170c5837f9324d7ed580ec88a8cde40",
       "index": 0,
       "height": 47,
       "amount_piconero": 17591397532559,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "647ae13bd72e940fe52401164dd484bd8a877950d1567623ddf10ccd3a06c151",
+      "txid": "195fdfd9cfdaa4bbc6c614b1364183988cc41c1c79c7fc8a3cb50860cf42b7a7",
       "index": 0,
       "height": 48,
       "amount_piconero": 17591380756095,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "5ccd98fbf00de4564c451fc45c61ba9bd8c145d3c2cab3194c4700cc5d48c92d",
+      "txid": "2b6db4838799e29066a93a56e9b3298e5b981335ccb7efa0e531b1dd88bc1016",
       "index": 0,
       "height": 49,
       "amount_piconero": 17591363979647,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "457bd87b6b174922ccef0b80dd6c54863bbc38caf23759eb2800ab44333f370d",
+      "txid": "03aa8c890e8fcac537460a72dc69becd5cef26d861bb352c62b300558c75f846",
       "index": 0,
       "height": 50,
       "amount_piconero": 17591347203215,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "b997fc4494b4847b97dda064dacec6d4dec9efaf0b618d2f46bf249f31f7f0fe",
+      "txid": "cc97603104e417376bc09ad506e709ca7c80a36ce9f248aabe42efa444bfd9f2",
       "index": 0,
       "height": 51,
       "amount_piconero": 17591330426799,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "1c50a7d9ec6879facd640848fc0be61dc4159df51e7906ca852d9878834ceef0",
+      "txid": "d6d23fe57384fdcacbd43478a345b6950a8fee90803735d8f61364ce14c2901f",
       "index": 0,
       "height": 52,
       "amount_piconero": 17591313650399,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "a80c53d0271235c4de42b1aae0541c060d1427d2241b7e0480d8ba473ebe2cdc",
+      "txid": "7ff0b6824a2144a02243093dbaeb4814cd05a9227130cc131fcb12cadaba27a0",
       "index": 0,
       "height": 53,
       "amount_piconero": 17591296874015,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "2a9b0b57373232cb2f4aa69629179c4d928334a2df42ca0b7060475eef8a1d40",
+      "txid": "a08b31ba20c36b11694a6bc687cf0d304144601dcff205e3210d7a5fd94f2af1",
       "index": 0,
       "height": 54,
       "amount_piconero": 17591280097647,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "86536a36256cb353a9b8e0a3cb4c2da5632476cb73d862bfd13eb33969230c2c",
+      "txid": "e049c026699588eaec6938049640c67dc697812c1e0119d556754ad3d763bfda",
       "index": 0,
       "height": 55,
       "amount_piconero": 17591263321295,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "1482eb6575e0a4ca03b28ceb80150e15bf9943cc7ec43983d84076b7ae073ea0",
+      "txid": "65e297649b9dce4b1ec91eeb6bc9f52342092dd204b72d487fd829d8c1fc5643",
       "index": 0,
       "height": 56,
       "amount_piconero": 17591246544959,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "d841461d72c3511950500a66f1f58179d2bb90992bcce4f351813abdbb8cd897",
+      "txid": "e5e3678107de055c6d919df8925120b63bb4324b0cbd1caefe3fe9dc6ea3d823",
       "index": 0,
       "height": 57,
       "amount_piconero": 17591229768639,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "092cd02265039fc55a549447d0cf727acfc8d5786625c277a0c039b7d540cc7b",
+      "txid": "8ba8504f821e314ab13ea0668e556683efc4d2ec3d0b2a975e4264b94b41251f",
       "index": 0,
       "height": 58,
       "amount_piconero": 17591212992335,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "197d5128e76aeb422c6027b9619cebfdb87aded7c3cbd28fcfb04d8f0467f3fb",
+      "txid": "20949565cc5e37863194dcec1ead3ee9e0aeac3f60edcb5015cd841175028fa7",
       "index": 0,
       "height": 59,
       "amount_piconero": 17591196216047,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "157b24ba7f38f2312ff260ac451404321ee5262ee36260c286315241aa587434",
+      "txid": "6128a8fde5d7651c8d60e678578099a55635feef4356eb43eb50418db29535ea",
       "index": 0,
       "height": 60,
       "amount_piconero": 17591179439775,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "d1aff6c4dc864cc4286a6f056c27f6ef1dd24e5fa44b251ef2f8bb81173eb76a",
+      "txid": "aee5cdfd85c7771996f3ec41b54f1e584c7d239fe2c7dd1d6ecd938cb08f9c69",
       "index": 0,
       "height": 61,
       "amount_piconero": 17591162663519,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "bfa231cbec9ac01a2dbc084c169cc2318ccd8e83f791d66f0c5024643b85e71e",
+      "txid": "a4704864d75332787a8b95f8efb609a3a776fbc0baf64b233dd6e343601c7d28",
       "index": 0,
       "height": 62,
       "amount_piconero": 17591145887279,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "411a1bb3ce062cd48af29dc47498cd70c5a06b3c597d1d26e2941122d0a3d3fa",
+      "txid": "a69b70f102bd3670ee4dfb8f55cf1640d4f9525fc02de00024499a0b359abfd6",
       "index": 0,
       "height": 63,
       "amount_piconero": 17591129111055,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "0aa7dd22decca3a9cd54506690a375a05a192971c8cb368fd679b725899aa4ad",
+      "txid": "791b62b271d9afa902c5be4520d96a38819905858241d8a8c2b4ca5ecd2b9148",
       "index": 0,
       "height": 64,
       "amount_piconero": 17591112334847,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "938511f0d4514daacaddce9c7edb238d4eb741c315e5f0d6f03a7bdbb6289eee",
+      "txid": "8880eee024712852327d4c8b4ca5db743144985e70ce0d9f3e89090446fd5336",
       "index": 0,
       "height": 65,
       "amount_piconero": 17591095558655,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "4de8e757b577cf6d581cf87925fcb324b85626dd72ff3698686c53eb80b6ad02",
+      "txid": "dc4136330d1eb9eaecf4e399b701717e9cece3a2690a06d9caeb43f625dccfbc",
       "index": 0,
       "height": 66,
       "amount_piconero": 17591078782479,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "0f915603d26341973be9c82aaf7760a950c50b05b4ddff2e35e869b9dac89d38",
+      "txid": "ff8c7100cbb80373b5fff02ba7238c4b3e9812b9c954f82572e1056988e3e720",
       "index": 0,
       "height": 67,
       "amount_piconero": 17591062006319,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "a8683e2e5abfda9367b924c21ecc49644e044b4bed09c92ff44aceb83cc96f35",
+      "txid": "eaf0d356238f5d187f13e0b0c8aa63b07fd681910effdf13095eb79ccb49c509",
       "index": 0,
       "height": 68,
       "amount_piconero": 17591045230175,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "82f5979e93dc7c95c30130c22c35a23e47a77086444bb93cc31a52240194a5b1",
+      "txid": "4ad5010640e810973d2c8ba6d9691e438d4f89506890fcfeb55790871dc8b412",
       "index": 0,
       "height": 69,
       "amount_piconero": 17591028454047,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "4b8a81d351ab1a614a4fb1a211172aaaf12c57cacfba86e4617f8703871c2f01",
+      "txid": "f5ae300f7996c7f03065fc9da8de50a963126decced45e170be527ada9117479",
       "index": 0,
       "height": 70,
       "amount_piconero": 17591011677935,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "a126327511d6f18206ff5061a0da3ba7069a533aebec6dcfc30f7226606bc7fc",
+      "txid": "f230807650c322234bd953f79b0de78e9dc8bc67d37ddd418b1afd09f15247fd",
       "index": 0,
       "height": 71,
       "amount_piconero": 17590994901839,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "819cd2ea73288f94e6857b68b1ae2d5d74f88e14f1dcf977634fd85f7fbeecc9",
+      "txid": "77242212b222830e66aab8c8a3c44cb2c9368b9e1192b7e55193cd189114a890",
       "index": 0,
       "height": 72,
       "amount_piconero": 17590978125759,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "dea9787ef8c31043b3002ee303162e26bd936fff319a83cd21e2622a87460737",
+      "txid": "db32a463767095fdbe81a7f530e95273de9b1072d96025403aa30581cb6ba69b",
       "index": 0,
       "height": 73,
       "amount_piconero": 17590961349695,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "8b85993e6b1f417d41879cc180d29d26a46dd0d69bf739c1240d760c279fa4e4",
+      "txid": "e829b20ccc5e98beefc25615fa16abfe8c9373d12643c1d39fa0466ece33c3b7",
       "index": 0,
       "height": 74,
       "amount_piconero": 17590944573647,
       "amount_source": "visible-on-chain"
      },
      {
-      "txid": "930ebc3d9c1880d5c55c0f8170b90171ddfb112442478a370e2b05bfee36dc2a",
+      "txid": "8593eb24d289c98ca6483e84fc4b3d5671cfea2c5704d262782c8696d0784417",
       "index": 0,
       "height": 75,
       "amount_piconero": 17590927797614,
@@ -689,7 +689,7 @@
    {
     "name": "anchor_hash_matches",
     "ok": true,
-    "detail": "chain hash 06370fe8f9d9c19ecd586e121bd9c996dc88fff76bd37db697002920d7d6ac59, claim hash 06370fe8f9d9c19ecd586e121bd9c996dc88fff76bd37db697002920d7d6ac59",
+    "detail": "chain hash 44348494011dce1849c04bb785595166572ba3e93f2db14d59b9d65111345566, claim hash 44348494011dce1849c04bb785595166572ba3e93f2db14d59b9d65111345566",
     "meaning": "the hash the chain reports at that height is the hash the claim names, so the claim is about a block that exists here and not about a height someone picked"
    },
    {
@@ -736,535 +736,535 @@
    "software": "xzprv restore_claim_live",
    "anchor": {
     "height": 75,
-    "hash": "06370fe8f9d9c19ecd586e121bd9c996dc88fff76bd37db697002920d7d6ac59"
+    "hash": "44348494011dce1849c04bb785595166572ba3e93f2db14d59b9d65111345566"
    },
-   "sealed_at": "2026-12-26T14:32:58Z",
+   "sealed_at": "2027-01-01T14:49:53Z",
    "total_piconero": 1319366139390326,
    "addresses": [
     {
      "index": 0,
-     "address": "9ysbbhEaDvXHq3Eg2NkJ1ee2YHSrXm5iTb28MAYEtyk7WfNsZ1p3Ps44cN2hE2U8WR9wZTqCqXiKsMdusu1LA64jTjSZFMn",
+     "address": "A2HPpwWJQZs87bDpz62eQTJPXuyubHLeXcMdGPMEZk52U6UuvswJhaESdZCTMhr33vCUXScxoyiCS4dRiXR9YPJjFyWRPxi",
      "outputs": [
       {
-       "txid": "2780b823e4f8b103bc936f9351be99f5f8d0cfd1fa6e1d3a2bb92b5b98f18b70",
+       "txid": "d0332234c879e0942e0f60aece74a39299eb9ad55ac899e0dca2fa704892d8ba",
        "index": 0,
        "height": 1,
        "amount_piconero": 17592169267200,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "91d8220ba85e29d94a70339080b2526bb63cacf568e7643b3133f7713518476c",
+       "txid": "ca618f549970dd31ddb5e6423ce45d27de0d14fc4b3a5e427e0796d4249203b3",
        "index": 0,
        "height": 2,
        "amount_piconero": 17592152490000,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "c895e9baa38badd5999e1be60830b93a29a681809228f9c620f8b469ac6ad299",
+       "txid": "7029f75cbc626a58dedfd868701adedb173c1d7866afd2487908b6ce828fa110",
        "index": 0,
        "height": 3,
        "amount_piconero": 17592135712815,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "7a61a68e3dcc42c6d4d62fe991031dd5d60de3ae97f972f27abc04cbfdd2f285",
+       "txid": "c23b6047922290835df0f0ecee10b0539415bd8e08b733ead10c57b63d7260ae",
        "index": 0,
        "height": 4,
        "amount_piconero": 17592118935647,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "da4640f0055a4a45b8fc422d56caccf615eaa35179a8ff634d89dd0eb60c801c",
+       "txid": "0e83cfa21d3c777e6ff41a71a5096e9b52897d5729efd7803a934049f95ae9fa",
        "index": 0,
        "height": 5,
        "amount_piconero": 17592102158495,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "4288c8cf895d9a27926c1af99463dd8d9b32eb8933147ecd0560f9f6ff892df8",
+       "txid": "47d4113fd778974960ab069ebc9e73286c19b110fb5d8ea3563b8a6d7fc24b94",
        "index": 0,
        "height": 6,
        "amount_piconero": 17592085381359,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "daac6fa706d560eb9a9e56f7b2688fa79c431e8584d414065fe348a90ef08cce",
+       "txid": "68e07b7b839c21eb691acf3dcf7a4630717fd29966481242c3ceba87f972b1e2",
        "index": 0,
        "height": 7,
        "amount_piconero": 17592068604239,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "66b2a08926f6403fe7017928a94ce4de57b103a401fd068492aeb3b1de1ac9af",
+       "txid": "01f9c5e45bc2f52608a97bb91fdc60e869e6de45a150e90e6d03171ad23d54ee",
        "index": 0,
        "height": 8,
        "amount_piconero": 17592051827135,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "5e7fcd9748c7998c73344648ac3dd4d6038ebebed9051e021cdf0a375a0547c0",
+       "txid": "25100fe71dfccd0968c2f226cfa58c17e7dc684de79d54065f74037713714bf6",
        "index": 0,
        "height": 9,
        "amount_piconero": 17592035050047,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "961b6985289017133669e9bde92219c542f11551694409bea9f5bdfc67a191b2",
+       "txid": "f7aa851888ce9b45ae576fc4a1eb33b6bfb6f18cbe5d814507e0dd334459d4e9",
        "index": 0,
        "height": 10,
        "amount_piconero": 17592018272975,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "98b7a3bc662fe51744994d0841bc10b5ccfbd8469128cf7549529661b9c91128",
+       "txid": "0db8eff46b9e33cd2cac987f6cfd47e83dc81e44f1239a4326bc6ed30e392065",
        "index": 0,
        "height": 11,
        "amount_piconero": 17592001495919,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "0721ad10137606fdb793308a5e5455d41c73e113162cbbf73428677b72571039",
+       "txid": "8c4fd27f9e04efdb7601060e80f1d60e322ad19c18dcfc4436c2679e68006180",
        "index": 0,
        "height": 12,
        "amount_piconero": 17591984718879,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "76aaaf0e720f5061d8a7b08839f05b3d37c2c34a3e47452da21e5a9b70cfe021",
+       "txid": "70d2bbc71e995c824cdc3360e7969fc2b9c835262e1982615e3d68f39b8d221b",
        "index": 0,
        "height": 13,
        "amount_piconero": 17591967941855,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "08d340b04784757dcf438b27c0e989be4aa301ef1291e69d7edb889fb2cb9834",
+       "txid": "60ff470d056e6dee9f9c610ca54480653393f49f076ae12c58991309bc211552",
        "index": 0,
        "height": 14,
        "amount_piconero": 17591951164847,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "bebe19b2915264a96d0d07e03baa43ac866b18b87560594cc28a3d1c37301c04",
+       "txid": "d26f65b1afd1a26d988cc21e586a5cd89d41ea9813cbae3125e78be3eebbc00f",
        "index": 0,
        "height": 15,
        "amount_piconero": 17591934387855,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "9b21406a56bcb206e4e1676ce9bf8392922900f0ac93bfe277eae7aac537c5ba",
+       "txid": "e657bd9b235c964653df49a3b7300f410f9506f5448deeb4084613b157c3d690",
        "index": 0,
        "height": 16,
        "amount_piconero": 17591917610879,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "c6d5027df9da8d6f40e5a5cd2322a88b52a89919a9411b209264658928acefd5",
+       "txid": "1498de2d9bfdd662a49edb3961f2912d5caf1917a747916979579a45675ac481",
        "index": 0,
        "height": 17,
        "amount_piconero": 17591900833919,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "f6752352c3189f7ee4c6e3b15fa2db2319c32168b7a1a242b4cb7aa5c307cc08",
+       "txid": "3a66f462219e8c7d4e71a3467f1949e505dde6eff441dbe65c6aee0ce455126a",
        "index": 0,
        "height": 18,
        "amount_piconero": 17591884056975,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "46ef9ed498fe0ee432655b3b56d709063a921d770b0acd68e38395b957539b5b",
+       "txid": "d1c51f8426753930aecde318d1e47e9f41e2f47703440d8133e5cd00e82f7e24",
        "index": 0,
        "height": 19,
        "amount_piconero": 17591867280047,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "71350a94273a2173915fea170e93ae9fc01126039db7d2b71ea48a116fc9510b",
+       "txid": "bcafdfb9c033f1e7a49dc108ba9d1b07dadf16e07445c096b67881f8811279aa",
        "index": 0,
        "height": 20,
        "amount_piconero": 17591850503135,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "efaa24973b7afa510a7752334d4b619dd2c5dce9825b3629905ecaf60e0732b9",
+       "txid": "3f06e3070e2850ebdc19d62c88c0e9f65e19a2c75133d4c3eb02dc9c03c376c6",
        "index": 0,
        "height": 21,
        "amount_piconero": 17591833726239,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "3a4fdd601ad813ab3a66e0f8d7400e519337a7282ea901a289716057bf815e57",
+       "txid": "9521fe191d73467b189bd518a6e3d344764df06c17c409621d77b3644a1b40bb",
        "index": 0,
        "height": 22,
        "amount_piconero": 17591816949359,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "a1b58daa5d158c6a42d55c630f287dda35d2d237cdb0c9491ac4ae06c1f9b20d",
+       "txid": "964afe8dc77ac6132aadf315ba62f2633d83c7a9d88b8e5cea75811bca1a9457",
        "index": 0,
        "height": 23,
        "amount_piconero": 17591800172495,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "f8fd8bf0b208d1cca79185e8b36f825a2eb5556d5ecc3e0dedd0b0309e8b6eee",
+       "txid": "1dfc36e3b403a089963cf42680e764e2d95ae5a4006e89d8fe7bfbdf28fb871d",
        "index": 0,
        "height": 24,
        "amount_piconero": 17591783395647,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "c786711d542095a9bda0d712da9b70cc568ea93d188f33419b4a2dee0c0bc744",
+       "txid": "9702686075dadc487de9e52f1a33c396fd7be539a1cbf71058449d2e8beaf246",
        "index": 0,
        "height": 25,
        "amount_piconero": 17591766618815,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "4670dc8f10eace02402c2332180e2119721fa94ec1b6668955d86719b057c15f",
+       "txid": "65ad42c87d702c2dfc041ae3e5034a7a44006935eebf4aa7de0de4629accd2fb",
        "index": 0,
        "height": 26,
        "amount_piconero": 17591749841999,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "57ebbc17b8893d7bbb40c1f0bb7e7f03fade00ea96b1d06e9147f5da3236e690",
+       "txid": "697849506214944a4f81bef87adb8d7b0b413906a4003871608f0a83db7ef8b0",
        "index": 0,
        "height": 27,
        "amount_piconero": 17591733065199,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "1f29299aec897b1271e6d72bb8453b0ffe9c1e88e8a3cee057c095a0cf02bf4e",
+       "txid": "d57c0b4e9314d932ef511e6ca7debc93ebe00b0d00b8390c3d05392b8eb2e27f",
        "index": 0,
        "height": 28,
        "amount_piconero": 17591716288415,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "b5911a28dfc991f45f4482e610e288a87d41c95ec647d09294759a8bd765aea0",
+       "txid": "a2aac515e4475e3e8f5320ea376f64350635af430c7aaa87bf90300b87c0e0e1",
        "index": 0,
        "height": 29,
        "amount_piconero": 17591699511647,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "1e26cf31b811a0bda6d8c08b2b9bd54f72a88225203870d03b603de02bf9f182",
+       "txid": "8f823aab6a0b708dd9c22e3e0e19339e285b16a1904afda5cb10534bae2d4dfc",
        "index": 0,
        "height": 30,
        "amount_piconero": 17591682734895,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "567907e04df8452799e5ec4ac8198000a99f88af090074ab324e5106fb548cdc",
+       "txid": "2aed15f7727bb2bd1f85a18e5e7eb068021233dc557eca86785100623cb2e9bb",
        "index": 0,
        "height": 31,
        "amount_piconero": 17591665958159,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "bc235c19043aa26f00a9dcb1e96cbd2a7f981e4e4eea81c75bea5a77c7838a4d",
+       "txid": "4738bc009dc3665a1a6a631f7f7964acbe5635a6dd3f027e75a4d1e996f47261",
        "index": 0,
        "height": 32,
        "amount_piconero": 17591649181439,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "22caace6549e7e96129e7f491cf4f8aaf77ae217c3d56cf4c354fe21692bc531",
+       "txid": "429ae3af117b90401f58fa9798ed057ccc64af47f4594f6bfbe74f91b35ba2a8",
        "index": 0,
        "height": 33,
        "amount_piconero": 17591632404735,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "9494bdc46de201a1ab3ef843f0807777a83cc0e6a587c1b47ce26ff3eb315359",
+       "txid": "045b56bbcaefa6a71d773fe144a581e58fcd59d8e68a4097aabbe92ea823d18e",
        "index": 0,
        "height": 34,
        "amount_piconero": 17591615628047,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "204131725dbf018dc3983d2b916b796f5455afaed2a5a84aca4634dd626e3dfd",
+       "txid": "2cc56243b5482ed07b267d02bcef78bf9ebe3206f67f9639ba7d0b76952d22f4",
        "index": 0,
        "height": 35,
        "amount_piconero": 17591598851375,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "1d343c1b1df3ae5a08beaa3bfa5eedf2c84311d64f9245f7150ef031d938b81f",
+       "txid": "430fa5e0fd94b0b9dc05a3c08bd71340c067dd7dea841727b782f65311a87a91",
        "index": 0,
        "height": 36,
        "amount_piconero": 17591582074719,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "166218309ac0415235dde704310412a437fd0619651e640eff43512a60d8fbcf",
+       "txid": "a391be1ffbdaeec552c1cbf8713f77113470c3541b39db5a25e6b05699694f72",
        "index": 0,
        "height": 37,
        "amount_piconero": 17591565298079,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "77aa210d1ee9585a3ac6f21da17ce13e11305c4a602c30c1b36844f12c9c1008",
+       "txid": "e9d892a353f55b36319de487715e1a7e8e82796cfe95266428c51ad69e1645f7",
        "index": 0,
        "height": 38,
        "amount_piconero": 17591548521455,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "1b913c8732e99a37bf1b2abe9bdd2eb5f9aa3aa72a16d7316ccbe4a8e03fccf5",
+       "txid": "b81e2b90df4bee17797c2cd0fa2a66f1f8e9e2ab97e41959784d98316fa32c11",
        "index": 0,
        "height": 39,
        "amount_piconero": 17591531744847,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "45bff44f4c799a3cc6864b3d1a5f62e0400e41f5dff012d84a27db6f5ad1ac2e",
+       "txid": "c820bcd31a8e63a370c09c5e55eda2cf346323a789714fd82875c406d143991f",
        "index": 0,
        "height": 40,
        "amount_piconero": 17591514968255,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "8d5f32d6c093e5861c563befb661ddd072db54e28515f3f6c1be3c09b8d9c30f",
+       "txid": "e4655b26e1ddba29ed56b3311a59e161fe54170a4efde725e47db2e25a733d96",
        "index": 0,
        "height": 41,
        "amount_piconero": 17591498191679,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "b8d881768e1206c61ac129368d486ffe177db58650412b75cd33e50e24333346",
+       "txid": "be1e43003c4834135440a90e362b01649b78680e9a80daab910a0a47b269d39f",
        "index": 0,
        "height": 42,
        "amount_piconero": 17591481415119,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "c23eefaea5d353bf52acf3d54704238055233ed7a5557bf5582c7efae8839e1d",
+       "txid": "08c9c0891dccfa59fc2828f1663aefb8f61967496c895ca660f26f2b03eb998f",
        "index": 0,
        "height": 43,
        "amount_piconero": 17591464638575,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "5cd735adb7720ac4548d61ed6958a2e275351567a8f9ec8e34115f7408d95bec",
+       "txid": "e3cec20aa8acb67d8c58b0272e481b3e151c84d5c7bbda96cbecc9ee59757ed1",
        "index": 0,
        "height": 44,
        "amount_piconero": 17591447862047,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "04f771e21724597f95e5f4988fa3086a50c695a15e0b6008cbbc7c5a1e7267f9",
+       "txid": "b74e1975d81b36d9d27c995455a3cd5ac732a00c25e2d18914e63a664e417945",
        "index": 0,
        "height": 45,
        "amount_piconero": 17591431085535,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "61b9fdaf4be5324115c8a9c286137a6961fc707ff81a52cba684c462eba3caa3",
+       "txid": "71c421966bcb71246c6b1ba062344012cf43173c731e9ba68d9e8ec51c8097e1",
        "index": 0,
        "height": 46,
        "amount_piconero": 17591414309039,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "836b7d8d843a5793bfac7651589acadff386bf99c952dbe173a2493e856a9915",
+       "txid": "3fd5595f554a95a35723a0ad9b1c50190170c5837f9324d7ed580ec88a8cde40",
        "index": 0,
        "height": 47,
        "amount_piconero": 17591397532559,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "647ae13bd72e940fe52401164dd484bd8a877950d1567623ddf10ccd3a06c151",
+       "txid": "195fdfd9cfdaa4bbc6c614b1364183988cc41c1c79c7fc8a3cb50860cf42b7a7",
        "index": 0,
        "height": 48,
        "amount_piconero": 17591380756095,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "5ccd98fbf00de4564c451fc45c61ba9bd8c145d3c2cab3194c4700cc5d48c92d",
+       "txid": "2b6db4838799e29066a93a56e9b3298e5b981335ccb7efa0e531b1dd88bc1016",
        "index": 0,
        "height": 49,
        "amount_piconero": 17591363979647,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "457bd87b6b174922ccef0b80dd6c54863bbc38caf23759eb2800ab44333f370d",
+       "txid": "03aa8c890e8fcac537460a72dc69becd5cef26d861bb352c62b300558c75f846",
        "index": 0,
        "height": 50,
        "amount_piconero": 17591347203215,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "b997fc4494b4847b97dda064dacec6d4dec9efaf0b618d2f46bf249f31f7f0fe",
+       "txid": "cc97603104e417376bc09ad506e709ca7c80a36ce9f248aabe42efa444bfd9f2",
        "index": 0,
        "height": 51,
        "amount_piconero": 17591330426799,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "1c50a7d9ec6879facd640848fc0be61dc4159df51e7906ca852d9878834ceef0",
+       "txid": "d6d23fe57384fdcacbd43478a345b6950a8fee90803735d8f61364ce14c2901f",
        "index": 0,
        "height": 52,
        "amount_piconero": 17591313650399,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "a80c53d0271235c4de42b1aae0541c060d1427d2241b7e0480d8ba473ebe2cdc",
+       "txid": "7ff0b6824a2144a02243093dbaeb4814cd05a9227130cc131fcb12cadaba27a0",
        "index": 0,
        "height": 53,
        "amount_piconero": 17591296874015,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "2a9b0b57373232cb2f4aa69629179c4d928334a2df42ca0b7060475eef8a1d40",
+       "txid": "a08b31ba20c36b11694a6bc687cf0d304144601dcff205e3210d7a5fd94f2af1",
        "index": 0,
        "height": 54,
        "amount_piconero": 17591280097647,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "86536a36256cb353a9b8e0a3cb4c2da5632476cb73d862bfd13eb33969230c2c",
+       "txid": "e049c026699588eaec6938049640c67dc697812c1e0119d556754ad3d763bfda",
        "index": 0,
        "height": 55,
        "amount_piconero": 17591263321295,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "1482eb6575e0a4ca03b28ceb80150e15bf9943cc7ec43983d84076b7ae073ea0",
+       "txid": "65e297649b9dce4b1ec91eeb6bc9f52342092dd204b72d487fd829d8c1fc5643",
        "index": 0,
        "height": 56,
        "amount_piconero": 17591246544959,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "d841461d72c3511950500a66f1f58179d2bb90992bcce4f351813abdbb8cd897",
+       "txid": "e5e3678107de055c6d919df8925120b63bb4324b0cbd1caefe3fe9dc6ea3d823",
        "index": 0,
        "height": 57,
        "amount_piconero": 17591229768639,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "092cd02265039fc55a549447d0cf727acfc8d5786625c277a0c039b7d540cc7b",
+       "txid": "8ba8504f821e314ab13ea0668e556683efc4d2ec3d0b2a975e4264b94b41251f",
        "index": 0,
        "height": 58,
        "amount_piconero": 17591212992335,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "197d5128e76aeb422c6027b9619cebfdb87aded7c3cbd28fcfb04d8f0467f3fb",
+       "txid": "20949565cc5e37863194dcec1ead3ee9e0aeac3f60edcb5015cd841175028fa7",
        "index": 0,
        "height": 59,
        "amount_piconero": 17591196216047,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "157b24ba7f38f2312ff260ac451404321ee5262ee36260c286315241aa587434",
+       "txid": "6128a8fde5d7651c8d60e678578099a55635feef4356eb43eb50418db29535ea",
        "index": 0,
        "height": 60,
        "amount_piconero": 17591179439775,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "d1aff6c4dc864cc4286a6f056c27f6ef1dd24e5fa44b251ef2f8bb81173eb76a",
+       "txid": "aee5cdfd85c7771996f3ec41b54f1e584c7d239fe2c7dd1d6ecd938cb08f9c69",
        "index": 0,
        "height": 61,
        "amount_piconero": 17591162663519,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "bfa231cbec9ac01a2dbc084c169cc2318ccd8e83f791d66f0c5024643b85e71e",
+       "txid": "a4704864d75332787a8b95f8efb609a3a776fbc0baf64b233dd6e343601c7d28",
        "index": 0,
        "height": 62,
        "amount_piconero": 17591145887279,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "411a1bb3ce062cd48af29dc47498cd70c5a06b3c597d1d26e2941122d0a3d3fa",
+       "txid": "a69b70f102bd3670ee4dfb8f55cf1640d4f9525fc02de00024499a0b359abfd6",
        "index": 0,
        "height": 63,
        "amount_piconero": 17591129111055,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "0aa7dd22decca3a9cd54506690a375a05a192971c8cb368fd679b725899aa4ad",
+       "txid": "791b62b271d9afa902c5be4520d96a38819905858241d8a8c2b4ca5ecd2b9148",
        "index": 0,
        "height": 64,
        "amount_piconero": 17591112334847,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "938511f0d4514daacaddce9c7edb238d4eb741c315e5f0d6f03a7bdbb6289eee",
+       "txid": "8880eee024712852327d4c8b4ca5db743144985e70ce0d9f3e89090446fd5336",
        "index": 0,
        "height": 65,
        "amount_piconero": 17591095558655,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "4de8e757b577cf6d581cf87925fcb324b85626dd72ff3698686c53eb80b6ad02",
+       "txid": "dc4136330d1eb9eaecf4e399b701717e9cece3a2690a06d9caeb43f625dccfbc",
        "index": 0,
        "height": 66,
        "amount_piconero": 17591078782479,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "0f915603d26341973be9c82aaf7760a950c50b05b4ddff2e35e869b9dac89d38",
+       "txid": "ff8c7100cbb80373b5fff02ba7238c4b3e9812b9c954f82572e1056988e3e720",
        "index": 0,
        "height": 67,
        "amount_piconero": 17591062006319,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "a8683e2e5abfda9367b924c21ecc49644e044b4bed09c92ff44aceb83cc96f35",
+       "txid": "eaf0d356238f5d187f13e0b0c8aa63b07fd681910effdf13095eb79ccb49c509",
        "index": 0,
        "height": 68,
        "amount_piconero": 17591045230175,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "82f5979e93dc7c95c30130c22c35a23e47a77086444bb93cc31a52240194a5b1",
+       "txid": "4ad5010640e810973d2c8ba6d9691e438d4f89506890fcfeb55790871dc8b412",
        "index": 0,
        "height": 69,
        "amount_piconero": 17591028454047,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "4b8a81d351ab1a614a4fb1a211172aaaf12c57cacfba86e4617f8703871c2f01",
+       "txid": "f5ae300f7996c7f03065fc9da8de50a963126decced45e170be527ada9117479",
        "index": 0,
        "height": 70,
        "amount_piconero": 17591011677935,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "a126327511d6f18206ff5061a0da3ba7069a533aebec6dcfc30f7226606bc7fc",
+       "txid": "f230807650c322234bd953f79b0de78e9dc8bc67d37ddd418b1afd09f15247fd",
        "index": 0,
        "height": 71,
        "amount_piconero": 17590994901839,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "819cd2ea73288f94e6857b68b1ae2d5d74f88e14f1dcf977634fd85f7fbeecc9",
+       "txid": "77242212b222830e66aab8c8a3c44cb2c9368b9e1192b7e55193cd189114a890",
        "index": 0,
        "height": 72,
        "amount_piconero": 17590978125759,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "dea9787ef8c31043b3002ee303162e26bd936fff319a83cd21e2622a87460737",
+       "txid": "db32a463767095fdbe81a7f530e95273de9b1072d96025403aa30581cb6ba69b",
        "index": 0,
        "height": 73,
        "amount_piconero": 17590961349695,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "8b85993e6b1f417d41879cc180d29d26a46dd0d69bf739c1240d760c279fa4e4",
+       "txid": "e829b20ccc5e98beefc25615fa16abfe8c9373d12643c1d39fa0466ece33c3b7",
        "index": 0,
        "height": 74,
        "amount_piconero": 17590944573647,
        "amount_source": "visible-on-chain"
       },
       {
-       "txid": "930ebc3d9c1880d5c55c0f8170b90171ddfb112442478a370e2b05bfee36dc2a",
+       "txid": "8593eb24d289c98ca6483e84fc4b3d5671cfea2c5704d262782c8696d0784417",
        "index": 0,
        "height": 75,
        "amount_piconero": 17590927797614,
@@ -1309,6 +1309,32 @@
   "canonical_bytes": 13069,
   "receipts": 75,
   "anchor_height": 75
+ },
+ "attestation_stranger": {
+  "status": "pass",
+  "checks_run": [
+   "attestation_well_formed",
+   "scheme_is_implemented_here",
+   "signature_verifies",
+   "public_key_is_the_expected_one",
+   "anchor_block_is_on_chain",
+   "anchor_hash_matches",
+   "receipts_are_anchored"
+  ],
+  "checks_ok": [
+   "attestation_well_formed",
+   "scheme_is_implemented_here",
+   "signature_verifies",
+   "public_key_is_the_expected_one",
+   "anchor_block_is_on_chain",
+   "anchor_hash_matches",
+   "receipts_are_anchored"
+  ],
+  "failed_checks": [],
+  "notes": [
+   "no claim was supplied, so the digest and the summary were not compared with one",
+   "the signature is Ed25519: an attestation is exactly as strong as that scheme, and this build implements no post-quantum one"
+  ]
  },
  "attestation_controls": [
   {
@@ -1398,12 +1424,13 @@
   }
  ],
  "controls_as_expected": true,
- "seconds": 17.3,
+ "seconds": 21.2,
  "verdict": "pass",
  "claims": {
   "what_it_proves": [
    "the twelve checks run against a node, not only against a written-down record",
    "a detached attestation of the same claim verifies against the node that mined the chain, with no recorded file in the way",
+   "the same attestation verifies from a stranger's position against that node - no container, no claim - with the two checks that need the claim named as skipped rather than counted as passes",
    "an attestation whose anchor is another block's fails against the node, and one signed by a key the verifier was not told to expect fails on the pin",
    "the claim's receipts are anchored in blocks the node shows, at the heights claimed",
    "each negative control still fails at the check named for it on a live chain"
