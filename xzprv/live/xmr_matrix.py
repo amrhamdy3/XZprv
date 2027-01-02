@@ -1147,11 +1147,18 @@ def cell_polyseed(
     # for a number of blocks; the daemon has to show that number, each paying the
     # same reward, before the sum means anything.
     reward = int(paid[0]["amount"]) if paid else 0
+    amounts = [int(row["amount"]) for row in paid]
+    # The block reward is not constant: emission falls by a fraction of a piconero
+    # per block, so 20 blocks of a fakechain differ in the last few digits. The
+    # guard is that the count is what the cell asked for and that every block paid
+    # something close to the first one - not that they are identical.
+    spread = (max(amounts) - min(amounts)) if amounts else 0
     checks.record(
         "polyseed_cell_mined_the_blocks_it_expects",
-        len(paid) == blocks and reward > 0 and expected["balance"] == reward * blocks,
+        len(paid) == blocks and reward > 0 and spread <= max(reward // 1000, 1) and expected["balance"] == sum(amounts),
         f"the daemon shows {len(paid)} coinbase outputs above height {tip_before} summing to "
-        f"{expected['balance']} piconero; the cell asked for {blocks} blocks of {reward} piconero",
+        f"{expected['balance']} piconero, the first {reward} and the spread between them {spread}; "
+        f"the cell asked for {blocks} blocks",
     )
 
     _close(chain)
