@@ -8,9 +8,12 @@ tree and are marked below.
 
 ## 1. The 21 user-facing commands, and which 9 have a green CI run
 
-`python3 -m xzprv --help` lists 21 subcommands. A command counts as proven end
-to end when a CI job on every push runs it against a real engine and the run is
-green; the job is `native` in `.github/workflows/ci.yml`.
+`python3 -m xzprv --help` lists 21 subcommands. A command counts as run by CI
+when a job that runs on every push executes it and the run is green: two of them
+in the `test` job (`checks`, `acceptance`, on every Python version) and seven in
+the `native` job against a real engine, in `.github/workflows/ci.yml`. The
+stricter reading - a real engine only - would count seven, and the column below
+says which job proves each one so a reader can apply either.
 
 | # | command | run end to end in CI | where |
 | ---: | --- | --- | --- |
@@ -52,7 +55,7 @@ paper quotes, not every sentence in `docs/`.
 | 1 | the suite is 899 tests, 850 pass, 49 skip | `docs/status.md` | held (measured, and `scripts/update_test_count.py --check` passes) |
 | 2 | 47 skips need `XZPRV_MONERO_BIN`, 2 need GTK and a display | `docs/status.md` | held (skip reasons counted) |
 | 3 | `acceptance` exits 0 on a clean checkout | `docs/status.md` | held |
-| 4 | every named check has a stated meaning | `docs/status.md` | held (21 checks print with meanings) |
+| 4 | every named check has a stated meaning | `docs/status.md` | held (19 checks print with meanings) |
 | 5 | the pinned tarball hashes to `143522112e...f82978` | `ci.yml`, `docs/status.md` | held (downloaded and hashed) |
 | 6 | `live-xmr` passes 17 checks | `docs/status.md` | held (17, and the negative control fails) |
 | 7 | the matrix runs 14 checks over 12 names, 3 cells proven | `docs/status.md` | held |
@@ -60,12 +63,12 @@ paper quotes, not every sentence in `docs/`.
 | 9 | `live-ringct` passes 17 checks in 60.6 s | `evidence/ringct-hidden-spend.json` | held (48.3 s on a fresh run) |
 | 10 | `live-subaddress` passes 12 named checks | `evidence/subaddress-recovery.json` | held |
 | 11 | the hidden claim run holds 89 receipts, 87 visible and 2 decrypted, 6 controls | `evidence/restore-claim-hidden.json` | held |
-| 12 | v0.4.3 is the tagged release at `ea3a9ee` with seven files | `docs/status.md`, API | held |
+| 12 | v0.4.4 is the tagged release at `b37ac43`, published 2 January 2027 with seven files | API | held |
 | 13 | the polyseed master run 51113816599 is green on `7150abc` | `docs/restore-matrix.md`, API | held |
 | 14 | `two-wallet-legacy.json` is a historical capture, not reproducible | `evidence/README.md` | held |
 | 15 | the harness itself needs no third-party packages | `docs/status.md`, `pyproject.toml` | held (`dependencies = []`) |
 | 16 | CI covers Python 3.11 to 3.15 | `docs/status.md` | held (five job rows) |
-| 17 | the release builds four binaries and runs each on its own machine | `docs/status.md` | held (four platform jobs, run 51259484432) |
+| 17 | the release builds four binaries and runs each on its own machine | `docs/status.md` | held (four platform jobs, run 53290932420) |
 | 18 | CI runs **three** jobs on every push | `docs/status.md` line 29 | **failed**: it runs four; `lint` was added in `d50bd69`. Corrected in this tree |
 | 19 | the `native` job runs four commands | `docs/status.md` line 29 | **failed**: it runs seven plus both restore-claim runs. Corrected in this tree |
 
@@ -103,10 +106,10 @@ evidence files carry the timings of the machines that made them, which differ.
 | command | result | wall clock |
 | --- | --- | --- |
 | `python -m unittest discover -s tests -t .` | 899 tests, 850 pass, 49 skip | 28.4 s |
-| the same, with nothing installed | 891 tests, 249 skip | 23.6 s |
+| the same in a fresh virtualenv with no packages installed | 891 tests, 249 skip (the count depends on what is importable; another run of the same command saw 217 skips) | 23.6 s |
 | `scripts/update_test_count.py --check` | passes, prints `measured at 9ad3406` | - |
 | `python -m xzprv acceptance` | exit 0, mock 1 pass, native unavailable | 0.1 s warm |
-| `python -m xzprv checks` | 21 named checks | - |
+| `python -m xzprv checks` | 19 named checks | - |
 | `python -m xzprv live-xmr --blocks 70` | pass, 17 checks | 37.5 s |
 | `python -m xzprv restore-matrix --blocks 61` | pass, 14/14, 3 of 4 cells | 51.0 s |
 | `python -m xzprv live-ringct` | pass, 17 checks | 48.3 s |
