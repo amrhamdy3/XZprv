@@ -146,7 +146,7 @@ if either stops matching what the tool prints.
   different family plugs in; it is not chosen, not reviewed here, and not
   recommended.
 - **Nothing here is audited or production ready.** What exists is a tagged test
-  release, v0.4.3.
+  release, v0.4.4.
 - **Mainnet sending is refused** without `--accept-mainnet-risk` and its warning,
   and it is untested even then. Stagenet is the default, and the public stagenet
   network has not been used either.
@@ -188,17 +188,21 @@ fresh clone and an empty virtualenv before it is published.
 
 ## Releases
 
-**v0.4.3 is the current release**:
-<https://github.com/amrhamdy3/XZprv/releases/tag/v0.4.3>. v0.4.0 is the release
-that makes the wallet receive and send, and it carries the seed path (`new`,
-`export-seed`, `restore`, `set-password`). Everything this page describes on the
-two tracks - the claim and its twelve checks, the attestation, the suite slot,
-the protocol-generation field - is on `main` since that tag, not in it. The release includes four desktop archives, a Python wheel,
-a source distribution and `SHA256SUMS.txt`. Each desktop executable is run on its
-target OS by the release workflow before its archive is published.
+**v0.4.4 is the current release**:
+<https://github.com/amrhamdy3/XZprv/releases/tag/v0.4.4>. It carries everything
+this page describes on the two tracks - the claim and its twelve checks, the
+check against a node, the attestation, the suite slot, the protocol-generation
+field and the polyseed matrix cell - all of which landed on `main` after v0.4.3,
+and it fixes what the 2 January audit found in the desktop build, the release
+gate, the sealed container and the CLI's refusals. Its desktop binaries are the
+first that can run `restore-matrix`: the one-file build carries `xzprv/data`, and
+the release gate runs the command and requires its refusal. The release includes
+four desktop archives, a Python wheel, a source distribution and
+`SHA256SUMS.txt`. Each desktop executable is run on its target OS by the release
+workflow before its archive is published.
 
-at `bf182a6` runs 820 tests with the backup extra installed: 773 pass and
-47 skip, 45 of them needing the official Monero binaries and 2 needing GTK and a
+The suite at `bf182a6` runs 820 tests with the backup extra installed: 773 pass
+and 47 skip, 45 of them needing the official Monero binaries and 2 needing GTK and a
 display. Measured with `make test` on a clean checkout of that commit, Python
 3.11.18. A skip is a test this machine could not run, not a test that passed.
 The count moves as tests are added, so it is anchored to a commit rather than
