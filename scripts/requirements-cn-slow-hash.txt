@@ -1,0 +1,21 @@
+# cn_slow_hash's dependency surface, stated where nothing installs it.
+#
+#   python3 scripts/cn_slow_hash.py --hex 6465206f6d6e69627573206475626974616e64756d
+#
+# There is nothing to install. scripts/cn_slow_hash.py imports only the standard
+# library: keccak-1600, the AES round and the four CryptoNight finalizers (blake,
+# groestl, jh, skein) are implemented in the script, so the hash has no package to
+# resolve, nothing to pin, and nothing that can go stale between a run here and a
+# run in CI.
+#
+# The cost of that choice is speed, not correctness: one cn_slow_hash takes about
+# 13 seconds in pure Python on a 2026 laptop CPU, which is fine for checking
+# Monero's vectors and useless for anything else. If that ever needs to be fast,
+# the honest place to put a C implementation is beside this file, compiled in CI,
+# and it would still be judged against the same published vectors.
+#
+# This file exists so the dependency surface is a statement in the tree and not a
+# claim in a document. It is not referenced by pyproject.toml, the Makefile or any
+# workflow: the package never installs it and the release gate never installs it.
+# tests/test_cn_slow_hash.py asserts both - that this file lists no package, and
+# that no gate reads it.

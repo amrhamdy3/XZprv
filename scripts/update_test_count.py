@@ -253,7 +253,11 @@ def main(argv: list[str] | None = None) -> int:
         if _without_anchor(before) == _without_anchor(after):
             print("docs/status.md carries the numbers this tree produces")
             return 0
-        print("docs/status.md is stale: run this without --check to rewrite it", file=sys.stderr)
+        print(
+            "docs/status.md is stale: run python3 scripts/update_test_count.py, then commit "
+            "the rewritten line in docs/status.md",
+            file=sys.stderr,
+        )
         return 1
     if before == after:
         print("docs/status.md already carries that line")
