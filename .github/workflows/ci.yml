@@ -58,7 +58,12 @@ jobs:
       # branch's own commits, so it runs on push and the PR run leaves it out.
       - name: The test count in docs/status.md is the one this tree produces
         if: github.event_name == 'push'
-        run: python scripts/update_test_count.py --check
+        run: |
+          if ! python3 scripts/update_test_count.py --check; then
+            echo "This is the only failure in this job: the suite above ran and passed."
+            echo "Fix: run python3 scripts/update_test_count.py, then commit the rewritten line in docs/status.md."
+            exit 1
+          fi
 
       - name: Security gate
         run: make security
