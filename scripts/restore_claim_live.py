@@ -77,6 +77,14 @@ from xzprv.live.xmr_testnet import LiveHarnessError, LocalMoneroChain  # noqa: E
 # the payload is a fingerprint of the seed, never the seed.
 PAYLOAD = b'{"format":"xzprv-restore-claim-live","note":"throwaway local-chain wallet"}'
 
+# What the visible-amount run moves, in piconero. The wallet the claim is made over
+# is funded by a fixed number of payments rather than by mining, because a testnet
+# chain this build mines produces however many blocks the machine can mine before
+# stop_mining lands: a claim that grows with the mining speed is a claim whose size
+# nobody chose, and it crossed the format's 64 KiB bound on one run and not another.
+CLAIMED_PAYMENTS = 5
+PAYMENT_PICONERO = 1_000_000_000_000
+
 # What the RingCT run moves, in piconero. A wallet will not use its own outputs as
 # decoys, so a decoy wallet mines first; the change kept is what the paying wallet
 # leaves behind; and the payment is the receipt whose amount the chain will not
@@ -396,6 +404,58 @@ def run_check(container: bytes, key, report: dict, chain: DaemonChain) -> dict:
     return result
 
 
+def open_wallet(chain, name: str) -> None:
+    """Switch the wallet RPC to a wallet file that already exists."""
+
+    rpc(chain.wallet_port, "open_wallet", {"filename": name, "password": ""})
+    rpc(chain.wallet_port, "refresh", {"start_height": 0}, timeout=600)
+
+
+def prepare_testnet(chain: LocalMoneroChain, blocks: int) -> dict:
+    """Put a wallet on this chain holding a fixed number of receipts.
+
+    The claim is made over a wallet that only receives. Mining to the claimed wallet
+    was the previous shape, and it made the claim's size a property of the machine:
+    the run asks the daemon to stop mining, and a fast runner lands however many
+    blocks it can before the stop takes effect. Those blocks are receipts, so the
+    claim grew with the mining speed and passed the format's 64 KiB bound on one run
+    and not on another. A receiving wallet holds exactly what this script pays it,
+    whatever the miner did.
+    """
+
+    miner = chain.create_wallet("miner")
+    chain.mine(miner, blocks)
+    refresh_wallet(chain)
+    miner_outputs = len(rpc(chain.wallet_port, "incoming_transfers", {"transfer_type": "all"}).get("transfers") or [])
+
+    recipient = chain.create_wallet("recipient")
+    open_wallet(chain, "miner")
+    spendable = int(rpc(chain.wallet_port, "get_balance")["unlocked_balance"])
+    if spendable < CLAIMED_PAYMENTS * PAYMENT_PICONERO:
+        raise LiveHarnessError(
+            f"the mining wallet holds {spendable} unlocked piconero, which is not enough for "
+            f"{CLAIMED_PAYMENTS} payments of {PAYMENT_PICONERO}: mine more blocks"
+        )
+    txids = []
+    for _ in range(CLAIMED_PAYMENTS):
+        payment = chain.transfer(recipient, PAYMENT_PICONERO)
+        txids.append(str(payment.get("tx_hash", "")))
+        # One block each, so the receipts sit at distinct heights and the height
+        # lookup is exercised on more than one answer.
+        chain.mine(miner, 1)
+    open_wallet(chain, "recipient")
+    return {
+        "claimed_payments": CLAIMED_PAYMENTS,
+        "paid_piconero": PAYMENT_PICONERO,
+        "payment_txids": txids,
+        "miner_outputs_not_claimed": miner_outputs,
+        "why_the_miner_is_not_claimed": (
+            "the claim is about the wallet that received these payments; the mining wallet's "
+            "outputs belong to it and are not part of this claim"
+        ),
+    }
+
+
 def prepare_ringct(chain: RingCtChain, blocks: int) -> dict:
     """Put one wallet on this chain holding a receipt whose amount the chain hides.
 
@@ -507,8 +567,7 @@ def main(argv: list[str] | None = None) -> int:
             if ringct:
                 evidence["hidden_amount_payment"] = prepare_ringct(chain, args.blocks)
             else:
-                address = chain.create_wallet("miner")
-                chain.mine(address, args.blocks)
+                evidence["visible_amount_payments"] = prepare_testnet(chain, args.blocks)
             # Let the miner finish before anything is read: a block that lands
             # after the claim is sealed would make the restore hold more than the
             # claim says, and the run would fail on its own race.
@@ -566,6 +625,7 @@ def main(argv: list[str] | None = None) -> int:
                 # are the receipts it has already spent, left out on purpose.
                 evidence["chain"]["spent_receipts_left_out"] = spent_left_out
             evidence["claim"] = claim.as_dict()
+            evidence["claim"]["canonical_bytes"] = len(claim_module.encode_claim(claim))
             evidence["container"] = {
                 "format": "xzprv-sealed-v1",
                 "bytes": len(container),
