@@ -150,6 +150,10 @@ class RestoreCheckTests(unittest.TestCase):
         self.assertIn("1 carry an amount the chain shows", note)
         self.assertIn("1 carry an amount the wallet decrypted", note)
         self.assertIn("does not confirm a decrypted amount", note)
+        # The index is the wallet's attribution, not a position the chain
+        # confirms, and the note says so rather than letting a reader assume the
+        # chain placed the receipt at that output.
+        self.assertIn("the wallet's attribution", note)
 
     def test_the_report_carries_the_claim_it_checked(self):
         report = self.run_check()
