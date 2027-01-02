@@ -63,6 +63,8 @@ to.
 | the chain is isolated and leaves nothing behind | `--testnet --offline`, random loopback ports, no peers; the run deletes its data directory and the adapter deletes the wallet file it restored |
 
 Measured at `6b7a4f4`: 954 tests, 905 pass with the backup extra installed, 49 skip, of which 47 need `XZPRV_MONERO_BIN` set and 2 need GTK and a display.
+
+The 49 that skip in the `test` job are run by the full-suite job in `.github/workflows/full-suite.yml`, which installs the Monero binaries and GTK and runs the whole suite with no skips.
 Python 3.11.18, the floor in `pyproject.toml`, and Python 3.10.12 gave the same
 numbers; CI covers 3.11 through 3.15. The count moves as tests are added, so this
 line is anchored to that commit instead of being kept current: CI reports the
