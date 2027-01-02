@@ -202,6 +202,7 @@ def resolve_decoder(path: str, json_path: str, phrase: str) -> tuple[dict | None
     """
 
     note: dict = {"used": False, "name": "", "source": "", "reason": "no decoder was given"}
+    decoder: dict = {}
 
     def address_in(payload: object) -> str:
         if not isinstance(payload, dict):
@@ -238,7 +239,16 @@ def resolve_decoder(path: str, json_path: str, phrase: str) -> tuple[dict | None
             return None, note
         name = name or Path(json_path).name
         note.update(used=True, name=name, source=json_path, reason="")
-        return {"address": address, "name": name}, note
+        built = {"address": address, "name": name}
+        if isinstance(payload, dict):
+            keys = {
+                key: payload[key]
+                for key in ("spend_public_key", "view_public_key", "spend_secret_key", "view_secret_key", "birthday_utc")
+                if payload.get(key)
+            }
+            if keys:
+                built["key_material"] = keys
+        return built, note
 
     if not path:
         return None, note
@@ -265,7 +275,15 @@ def resolve_decoder(path: str, json_path: str, phrase: str) -> tuple[dict | None
             continue
         name = str((payload or {}).get("decoder") or (payload or {}).get("name") or Path(path).name)
         note.update(used=True, name=name, source=path, reason="")
-        return {"address": address, "name": name}, note
+        keys = {
+            key: payload[key]
+            for key in ("spend_public_key", "view_public_key", "spend_secret_key", "view_secret_key", "birthday_utc")
+            if isinstance(payload, dict) and payload.get(key)
+        }
+        decoder = {"address": address, "name": name}
+        if keys:
+            decoder["key_material"] = keys
+        return decoder, note
 
     note.update(source=path, reason=last or f"{Path(path).name} named no address")
     return None, note

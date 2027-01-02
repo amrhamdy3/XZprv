@@ -219,6 +219,7 @@ def build(
                 "address": expected_address,
                 "derived_by": derived_by,
                 "decoder": decoder,
+                "key_material": (decoder or {}).get("key_material"),
                 "decoder_validated_against": (decoder or {}).get("validated_against") if decoder else None,
                 "engine_derived_address": engine_address,
                 "addresses_agree": bool(decoder) and expected_address == engine_address,
