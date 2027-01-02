@@ -73,8 +73,10 @@ record.
 **Showable.** A run on a throwaway local chain, with the claim sealed before the
 run, and the negative controls repeated against it:
 `scripts/restore_claim_live.py`, recorded in `evidence/restore-claim-live.json`
-(75 coinbase receipts on a local testnet chain this build mined, twelve of twelve
-checks passing, five of five controls failing where they should). The command a
+(five payment receipts on a local testnet chain this build mined, twelve of twelve
+checks passing, five of five controls failing where they should; the wallet the claim
+is made over only receives, so the claim's size does not depend on how fast the
+machine mines). The command a
 person runs is `backup restore-check --chain-daemon HOST:PORT`.
 
 **Done, 25 December 2026.** `xzprv/chainfacts.py` is the adapter and
@@ -94,7 +96,7 @@ receipt's amount is a chain fact on a chain where amounts are hidden.
 amounts: a regtest chain at hard-fork version 16, where a second wallet pays the
 first, so the claim holds a receipt whose amount only the wallet can decrypt
 (`evidence/restore-claim-hidden.json`, 89 receipts, 87 visible and 2 decrypted,
-twelve of twelve, six controls). What that proves is narrower than it looks and the
+twelve of twelve, six controls, 50.0 seconds). What that proves is narrower than it looks and the
 record says so: the chain anchors the transaction and the block, not the amount, and
 a decrypted amount raised by one piconero is caught by the restore and not by the
 node. `docs/restore-claim.md` names the four defects the run exposed on the way.

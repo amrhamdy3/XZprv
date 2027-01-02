@@ -199,9 +199,21 @@ refused before anything is asked.
 binaries; blocks mined to a throwaway wallet; a claim sealed over what that wallet
 held, with the anchor height and its block hash read from the node; a restore of
 the same wallet from its seed; the twelve checks against the node; then five
-controls that must each fail at the check named for them. `evidence/restore-claim-live.json`
-is one run of it: 75 coinbase receipts, anchor height 75 with its hash, twelve of
-twelve checks passing, five of five controls failing where they should, in 17.3
+controls that must each fail at the check named for them.
+
+The wallet the claim is made over only receives: the run mines to a wallet of its
+own, then pays a second wallet a fixed number of times, and the claim is made over
+that second wallet. The first version mined to the wallet it claimed, which made the
+claim's size a property of the machine rather than of the script: the run asks the
+daemon to stop mining, a fast machine lands hundreds of blocks before the stop takes
+effect, and every one of them is a receipt. On one CI run that produced 421 outputs
+and a claim of 66,886 bytes, past the format's 64 KiB bound; on another run the same
+commit passed. The claimed wallet now holds exactly the five payments, so the claim
+is 1,232 bytes whatever the miner did, and the evidence records how many outputs the
+mining wallet held and were not claimed.
+
+`evidence/restore-claim-live.json` is one run of it: five payment receipts, twelve of
+twelve checks passing, five of five controls failing where they should, in 27.9
 seconds. The CI job `native XMR proofs` runs the same script on the runner and
 keeps the evidence as an artifact.
 
@@ -221,7 +233,7 @@ holds a payment whose amount is encrypted to the wallet's keys.
 `evidence/restore-claim-hidden.json` is one run: 89 receipts, 87 carrying an amount
 the chain shows and 2 carrying one the wallet decrypted (the payment, and the change
 from funding the paying wallet), twelve of twelve checks passing, six of six controls
-failing where they should, 36.2 seconds.
+failing where they should, 50.0 seconds, and a claim of 15,352 bytes.
 
 The control that matters is the sixth. A claim that raises a decrypted amount by one
 piconero fails `outputs_recovered` and `restored_balances_match_claim`, and does
