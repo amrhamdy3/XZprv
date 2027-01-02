@@ -709,7 +709,10 @@ def _restore(
     # Refresh from the height this restore was given, not from zero: refreshing
     # from zero scans the whole chain whatever the restore height said, which
     # would make the height - and a polyseed birthday - impossible to observe.
-    _rpc(chain.wallet_port, "refresh", {"start_height": int(height)}, timeout=300)
+    # The floor is 1 because a refresh from block 0 answers "Unexpected hashchain
+    # size" on a fakechain (monero master, a9f6afe1), and a wallet restored with
+    # no height still has its birthday-derived restore height of its own.
+    _rpc(chain.wallet_port, "refresh", {"start_height": max(int(height), 1)}, timeout=300)
     return {
         "ok": True,
         "address": _address(chain),
