@@ -31,6 +31,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "update_test_count.py"
+# A source archive carries the package and its tests, not the repository's docs,
+# scripts, requirements or workflows. The tests below read those, so they skip in
+# an unpacked sdist rather than failing on a file the archive never had.
+REPO_ONLY = (
+    (ROOT / "docs").is_dir()
+    and (ROOT / "scripts").is_dir()
+    and (ROOT / "requirements").is_dir()
+    and (ROOT / ".github" / "workflows").is_dir()
+)
+REPO_ONLY_REASON = "reads files a source archive does not carry"
+
 STATUS = ROOT / "docs" / "status.md"
 ANCHOR = re.compile(r"^Measured at `([0-9a-f]{7,40})`", re.MULTILINE)
 
@@ -133,6 +144,7 @@ class ThePublishedAnchorTest(unittest.TestCase):
         )
 
 
+@unittest.skipUnless(REPO_ONLY, REPO_ONLY_REASON)
 class TheAnchorRefusalTest(unittest.TestCase):
     """The script's own check, exercised on repositories built for the test."""
 

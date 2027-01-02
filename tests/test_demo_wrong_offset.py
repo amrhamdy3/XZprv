@@ -28,6 +28,12 @@ from xzprv.live import xmr_demo
 ROOT = Path(__file__).resolve().parents[1]
 DOC = ROOT / "docs" / "demo-wrong-offset.md"
 EVIDENCE = ROOT / "evidence" / "wrong-offset-demo.json"
+# A source archive carries the package and its tests, not the repository's docs,
+# scripts, requirements or workflows. The tests below read those, so they skip in
+# an unpacked sdist rather than failing on a file the archive never had.
+REPO_ONLY = (ROOT / "docs").is_dir() and (ROOT / "scripts").is_dir()
+REPO_ONLY_REASON = "reads files a source archive does not carry"
+
 MONERO_BIN = os.environ.get("XZPRV_MONERO_BIN", "")
 
 BEGIN = "<!-- demo-transcript:begin -->"
@@ -78,6 +84,7 @@ class SeedGuardTests(unittest.TestCase):
         self.assertFalse(looks_like_a_seed(" ".join(["word"] * 24) + " 1234"))
 
 
+@unittest.skipUnless(REPO_ONLY, REPO_ONLY_REASON)
 class CapturedRunTests(unittest.TestCase):
     """What the committed run and the document say, checked without binaries."""
 

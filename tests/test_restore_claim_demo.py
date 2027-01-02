@@ -20,6 +20,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "restore_claim_demo.py"
 EVIDENCE = ROOT / "evidence" / "restore-claim-demo.json"
+# A source archive carries the package and its tests, not the repository's docs,
+# scripts, requirements or workflows. The tests below read those, so they skip in
+# an unpacked sdist rather than failing on a file the archive never had.
+REPO_ONLY = (ROOT / "docs").is_dir() and (ROOT / "scripts").is_dir()
+REPO_ONLY_REASON = "reads files a source archive does not carry"
+
 
 try:  # the demonstration seals a container, so it needs the backup extra
     from xzprv import backup
@@ -43,6 +49,7 @@ def run_demo(destination: Path) -> subprocess.CompletedProcess:
 
 
 @unittest.skipUnless(HAVE_LIBRARIES, NEEDS_EXTRA)
+@unittest.skipUnless(REPO_ONLY, REPO_ONLY_REASON)
 class DemoRunTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -91,6 +98,7 @@ class DemoRunTests(unittest.TestCase):
 
 
 @unittest.skipUnless(HAVE_LIBRARIES, NEEDS_EXTRA)
+@unittest.skipUnless(REPO_ONLY, REPO_ONLY_REASON)
 class CommittedEvidenceTests(unittest.TestCase):
     """The committed file is a real run, not a claim about one."""
 

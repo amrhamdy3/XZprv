@@ -2,6 +2,11 @@
 # ship with them: without this the unpacked sdist runs 227 tests and errors on
 # 30 of them with FileNotFoundError on tests/fixtures/xmr-synthetic-0001.json,
 # and on tests/data/backup-v1-legacy.json for the legacy container test.
+# tests/__init__.py is what makes `unittest discover -s tests -t .` work in the
+# unpacked archive. It was the one file the archive left out, and discover failed
+# with "Start directory is not importable" on a tree whose tests all pass here.
+include tests/__init__.py
+recursive-include tests *.py
 recursive-include tests/fixtures *
 recursive-include tests/data *
 # tests/doubles holds the fake engines and the recorded derivation the suite
