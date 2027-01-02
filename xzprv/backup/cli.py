@@ -15,9 +15,11 @@ encrypted to a public key, and this is the only thing the commands do.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import sys
+import tempfile
 from pathlib import Path
 from typing import Sequence
 
@@ -41,30 +43,55 @@ SECRET_FILE_MODE = 0o600
 
 
 def _write_owner_only(path: Path, data: bytes) -> None:
-    """Write a file only its owner can read, including one that already existed."""
+    """Write a file only its owner can read, all of it or none of it.
 
-    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, SECRET_FILE_MODE)
-    # os.open's mode applies only to a file it creates, so a file that was here
-    # before keeps whatever mode it had. The mode is set before any of the secret
-    # is written: on the descriptor where the platform has an fchmod for it, and
-    # by path where it does not. A chmod after the write leaves the secret
-    # readable to anyone who can list the directory until it runs, and for good
-    # if the write stops part-way. The file is empty at either point, so the
-    # fallback is not a window, and a file neither call can tighten is never
-    # written at all.
+    The bytes go to a temporary file in the same directory and are renamed over
+    the target only once they are all written and on disk. Writing straight into
+    the target left a prefix of the recovery at the path the user asked for when
+    the write could not finish, and with ``--force`` over an older recovery it
+    destroyed the good copy first: a backup that half-wrote and looks like a file
+    is the failure this whole path exists to prevent.
+
+    The temporary is created by ``mkstemp``, which asks the system for 0o600, so
+    the secret is never readable to anyone else at any point. Where that mode is
+    not what the platform gives, it is tightened on the descriptor before a byte
+    is written, and the file is empty while it is still a temporary.
+    """
+
+    directory = path.parent if str(path.parent) else Path(".")
+    descriptor, temporary = tempfile.mkstemp(
+        prefix=f".{path.name}.", suffix=".part", dir=str(directory)
+    )
     try:
-        os.fchmod(descriptor, SECRET_FILE_MODE)
-    except (AttributeError, OSError):
-        # Windows has no fchmod, and a filesystem can refuse one. The path still
-        # names the file that was truncated a moment ago, and nothing has been
-        # written into it yet.
         try:
-            os.chmod(path, SECRET_FILE_MODE)
-        except OSError:
+            os.fchmod(descriptor, SECRET_FILE_MODE)
+        except (AttributeError, OSError):
+            # Windows has no fchmod, and a filesystem can refuse one.
+            os.chmod(temporary, SECRET_FILE_MODE)
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+    except BaseException:
+        # The descriptor is closed by fdopen's context manager when the write
+        # itself failed, and still open when it failed before that; closing an
+        # already-closed descriptor is an error, so the close is guarded and the
+        # unlink is what must not be skipped.
+        with contextlib.suppress(OSError):
             os.close(descriptor)
-            raise
-    with os.fdopen(descriptor, "wb") as stream:
-        stream.write(data)
+        with contextlib.suppress(OSError):
+            os.unlink(temporary)
+        raise
+    # The rename is what makes the new file visible; fsyncing the directory is
+    # what makes the rename survive a power loss, and not every filesystem or
+    # platform allows it, so it is best effort and after the file is in place.
+    with contextlib.suppress(OSError, AttributeError):
+        directory_descriptor = os.open(directory, os.O_RDONLY)
+        try:
+            os.fsync(directory_descriptor)
+        finally:
+            os.close(directory_descriptor)
 
 
 def _kind(value: str) -> int:
@@ -422,8 +449,14 @@ def _open(args: argparse.Namespace) -> int:
         # A key file the user cannot read is a refusal naming the path, not a
         # PermissionError traceback out of a command whose job is to say no.
         raise BackupError(f"{args.key}: cannot read the key file: {exc}") from exc
-    _refuse_oversized(Path(args.source))
-    container = Path(args.source).read_bytes()
+    try:
+        _refuse_oversized(Path(args.source))
+        container = Path(args.source).read_bytes()
+    except OSError as exc:
+        # A directory, a file this user cannot read, a device node: the container
+        # path is read the same way the key path is, so it is refused the same
+        # way rather than as a traceback out of a command whose job is to say no.
+        raise BackupError(f"{args.source}: cannot read the container: {exc}") from exc
     described = container_format.describe(container)
     sealed_to = str(described.get("sealed_to", ""))
     if args.expect_fingerprint:
@@ -671,6 +704,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"refused: {exc}", file=sys.stderr)
         return 1
     except FileNotFoundError as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        return 1
+    except OSError as exc:
+        # A write that could not finish, a directory where a file was expected, a
+        # full disk: the refusal a user can act on, not a traceback. The atomic
+        # write in _write_owner_only means nothing was left behind at the target.
         print(f"refused: {exc}", file=sys.stderr)
         return 1
 

@@ -44,7 +44,15 @@ MAX_PAYLOAD = 64 * 1024 * 1024
 # A container is a header, a ciphertext and a tag. Nothing this build opens can
 # be larger than that plus the largest payload it seals, and saying so before
 # parsing means a hostile file is refused by its size instead of by its content.
-MAX_CONTAINER_SIZE = MAX_PAYLOAD + container_format.HEADER_LENGTH + TAG_SIZE
+#
+# The header is the largest one any suite can carry, not the version 1 length: a
+# version 2 header is 6,799 bytes with HQC-128 against 2,396 for version 1, so
+# the version 1 length refused a suite 2 container this build had just sealed,
+# 4,403 bytes before the end of what seal can produce. The bound is the worst
+# case because it has to hold before the header is parsed; once the header is
+# parsed, the payload itself is checked against MAX_PAYLOAD below.
+MAX_HEADER_LENGTH = container_format.maximum_header_length()
+MAX_CONTAINER_SIZE = MAX_PAYLOAD + MAX_HEADER_LENGTH + TAG_SIZE
 
 
 def _too_large(what: str, size: int) -> BackupError:
@@ -201,6 +209,11 @@ def open_container(
         raise _too_large("that container", len(container))
     AESGCM, _, _, InvalidTag = aead_library()
     parsed = parse_header(container)
+    # The file-size guard above is the worst case over every version and suite.
+    # This is the same bound against the header this container actually carries,
+    # so the refusal names the payload, which is the thing that is too large.
+    if parsed["payload_length"] > MAX_PAYLOAD:
+        raise _too_large("that container's payload", parsed["payload_length"])
     if expect_kind is not None and parsed["kind"] != expect_kind:
         raise BackupError(
             f"this container holds a {parsed['kind_name']}, not a "
@@ -215,6 +228,17 @@ def open_container(
             "one suite never opens a container from another"
         )
     if parsed["kem_public"].post_quantum != recipient.post_quantum_public:
+        suite = kems.suite_for(container_suite)
+        if not suite.pq_secret_carries_public:
+            # Suite 2's secret key does not carry the public half, and this build
+            # knows no offset for one, so a damaged key file and another
+            # recipient's key reach this line looking the same. Naming only the
+            # wrong key sends the reader looking for a key they do not have.
+            raise BackupError(
+                "this container is sealed to a different recipient key, or this key "
+                f"file is damaged: suite {suite.suite_id} ({suite.name}) keeps no "
+                "public half in its secret key, so the two cannot be told apart here"
+            )
         raise BackupError("this container is sealed to a different recipient key")
     ciphertext = parsed["kem_ciphertext"]
     if not isinstance(ciphertext, kems.Ciphertext):

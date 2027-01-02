@@ -81,6 +81,36 @@ def overhead_bytes() -> int:
     return HEADER_LENGTH + TAG_SIZE
 
 
+def maximum_header_length() -> int:
+    """The largest header any container this build opens can carry.
+
+    A version 1 header is one fixed length. A version 2 header is a fixed part
+    plus the key material of the suite it names, and the suites carry different
+    amounts of it, so the bound that covers every container this build can open
+    is the largest of them: 6,799 bytes with the HQC-128 suite, against the 2,396
+    a version 1 header takes.
+
+    This is the bound a size guard has to use before it has parsed anything, and
+    that is why it is the largest header rather than the header in hand. A guard
+    that used the version 1 length refused a suite 2 container this same build
+    had just sealed, 4,403 bytes before the end of what seal can produce.
+    """
+
+    # Imported here because kems reads this module: at module level the two would
+    # import each other.
+    from . import kems
+
+    fixed = len(MAGIC) + 4 + 1 + 4 + 4 + NONCE_SIZE
+    lengths = [HEADER_LENGTH]
+    for suite in kems.SUITES.values():
+        lengths.append(
+            fixed
+            + encoding.encoded_length(suite, encoding.TYPE_KEM_PUBLIC)
+            + encoding.encoded_length(suite, encoding.TYPE_KEM_CIPHERTEXT)
+        )
+    return max(lengths)
+
+
 def require_kind(kind: int) -> int:
     if kind not in KINDS:
         raise BackupError(f"unknown container kind: {kind!r}")
@@ -183,6 +213,12 @@ def parse_header_v2(data: bytes) -> dict:
             f"the KEM public key length is {public_length}, and suite {suite.suite_id} "
             f"({suite.name}) fixes {expected_public}"
         )
+    if position + public_length > len(data):
+        raise BackupError(
+            f"truncated key material: the header declares {public_length} bytes of "
+            f"public key and the file ends {position + public_length - len(data)} "
+            "bytes short of it"
+        )
     encoded_public = data[position : position + public_length]
     position += public_length
     if position + 4 > len(data):
@@ -194,6 +230,12 @@ def parse_header_v2(data: bytes) -> dict:
         raise BackupError(
             f"the KEM ciphertext length is {ciphertext_length}, and suite {suite.suite_id} "
             f"({suite.name}) fixes {expected_ciphertext}"
+        )
+    if position + ciphertext_length > len(data):
+        raise BackupError(
+            f"truncated key material: the header declares {ciphertext_length} bytes "
+            f"of ciphertext and the file ends "
+            f"{position + ciphertext_length - len(data)} bytes short of it"
         )
     encoded_ciphertext = data[position : position + ciphertext_length]
     position += ciphertext_length
@@ -257,7 +299,22 @@ def parse_header(container: bytes) -> dict:
         raise BackupError(f"unknown AEAD identifier: {aead}")
 
     if version == FORMAT_VERSION_2:
-        return parse_header_v2(data)
+        try:
+            return parse_header_v2(data)
+        except BackupError as exc:
+            # A version 1 header whose version byte was flipped to 2 reads as a
+            # version 2 header whose suite byte is the first byte of the old
+            # public-key length field, which is 0. The refusal is correct either
+            # way, but "unknown key-agreement suite 0" sends the reader looking
+            # for a suite when what they have is an altered file.
+            if "unknown key-agreement suite" not in str(exc):
+                raise
+            raise BackupError(
+                "this container's version byte says format "
+                f"{FORMAT_VERSION_2}, but the byte after it does not name a suite "
+                f"this build carries ({exc}). A version 1 container whose version "
+                "byte was altered reads exactly like this."
+            ) from exc
     if len(data) < HEADER_LENGTH + TAG_SIZE:
         raise BackupError(
             f"too short to be a version {FORMAT_VERSION} container: {len(data)} bytes, at least "
@@ -279,6 +336,12 @@ def parse_header(container: bytes) -> dict:
         raise BackupError(
             f"the KEM ciphertext length is {ciphertext_length}, this format fixes "
             f"{KEM_CIPHERTEXT_LENGTH}"
+        )
+    if position + ciphertext_length > len(data):
+        raise BackupError(
+            f"truncated key material: the header declares {ciphertext_length} bytes "
+            f"of ciphertext and the file ends "
+            f"{position + ciphertext_length - len(data)} bytes short of it"
         )
     encoded_ciphertext = data[position : position + ciphertext_length]
     position += ciphertext_length
