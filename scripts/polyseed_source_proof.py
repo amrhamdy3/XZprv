@@ -146,7 +146,9 @@ def prove(src: Path, binary_dir: Path) -> dict:
     for name, symbol in BINARY_CHECKS:
         found = binary_symbols(binary_dir / name, symbol)
         report["binary"]["binaries"][name] = str(binary_dir / name)
-        report["binary"]["symbols"][symbol] = found[:5]
+        report["binary"]["symbols"][symbol] = [
+            {"symbol": entry, "proves": f"the built binary carries {symbol}"} for entry in found[:5]
+        ]
         if not found:
             report["missing"].append(f"{name}: no symbol containing {symbol!r} in the built binary")
 

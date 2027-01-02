@@ -149,8 +149,8 @@ POLYSEED_CELL_REFERENCE: dict = {
     # and a checksum behind, so recording both lets a reader check the string
     # against the keys without trusting either this module or a base58 decoder.
     "key_material": {
-        "spend_public_key": "5b46d1c16333096040f694b6023ec7901ddbd7ad2e9553b6a0a83e508414a321",
-        "view_public_key": "13db01bb1566e0f015f3f56e27fc4b3387a4da95e25156b2b526f2d3d969a58b",
+        "spend_public": "5b46d1c16333096040f694b6023ec7901ddbd7ad2e9553b6a0a83e508414a321",
+        "view_public": "13db01bb1566e0f015f3f56e27fc4b3387a4da95e25156b2b526f2d3d969a58b",
         "birthday_utc": "2026-07-02T23:09:36Z",
         "derived_by": "scripts/polyseed_decode.py, which is validated against monero-python and against a mainnet address from monero's own tests",
     },

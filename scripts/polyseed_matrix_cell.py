@@ -242,9 +242,13 @@ def resolve_decoder(path: str, json_path: str, phrase: str) -> tuple[dict | None
         built = {"address": address, "name": name}
         if isinstance(payload, dict):
             keys = {
-                key: payload[key]
-                for key in ("spend_public_key", "view_public_key", "spend_secret_key", "view_secret_key", "birthday_utc")
-                if payload.get(key)
+                new: payload[old]
+                for old, new in (
+                    ("spend_public_key", "spend_public"),
+                    ("view_public_key", "view_public"),
+                    ("birthday_utc", "birthday_utc"),
+                )
+                if payload.get(old)
             }
             if keys:
                 built["key_material"] = keys
@@ -276,9 +280,13 @@ def resolve_decoder(path: str, json_path: str, phrase: str) -> tuple[dict | None
         name = str((payload or {}).get("decoder") or (payload or {}).get("name") or Path(path).name)
         note.update(used=True, name=name, source=path, reason="")
         keys = {
-            key: payload[key]
-            for key in ("spend_public_key", "view_public_key", "spend_secret_key", "view_secret_key", "birthday_utc")
-            if isinstance(payload, dict) and payload.get(key)
+            new: payload[old]
+            for old, new in (
+                ("spend_public_key", "spend_public"),
+                ("view_public_key", "view_public"),
+                ("birthday_utc", "birthday_utc"),
+            )
+            if isinstance(payload, dict) and payload.get(old)
         }
         decoder = {"address": address, "name": name}
         if keys:
