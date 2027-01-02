@@ -4,8 +4,9 @@
 defines the interface, the refusal, and the single call the rest of the wallet
 makes. It holds no cryptography: a scheme brings its own implementation.
 
-Status: this is a seam, not a feature. Nothing in this build signs a transaction or
-builds one. The only chain traffic the build has is reading the chain tip and block
+Status: this is a seam, not a feature. The Python layer signs no transaction and
+builds none; `xzprv send` signs through the engine, which does it inside its own
+process. The only chain traffic the build has is reading the chain tip and block
 hashes from a node the caller names, for the restore check (`docs/restore-claim.md`).
 
 ## 1. Why a seam, and not a scheme

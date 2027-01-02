@@ -345,7 +345,7 @@ Not tagged and not released. This section describes what is on main after v0.4.3
 - Nothing post-quantum: the claim and the check contain no primitive, which is why
   a change of cryptographic direction does not reach them.
 
-## v0.4.3 - 22 December 2026
+## v0.4.3 - 23 December 2026
 
 v0.4.3 fixes the polyseed mask salt and the three security findings the December
 review left open, and adds the polyseed evidence path, the workflows that run it,
@@ -356,7 +356,7 @@ and the documentation that says what it does and does not prove.
 - `xzprv/seedformats.py` derived the polyseed passphrase mask with a 15-byte
   salt where upstream uses 16. A wrong salt still yields a stable mask, so
   nothing failed: every polyseed this build encrypted or decrypted produced a
-  different secret from the reference implementation. An independent audit of
+  different secret from the reference implementation. An internal review of
   the evidence chain found it on 22 Dec 2026, and the fix carries a test that
   holds the mask to the reference. Commit `ecb7d37`.
 - `backup open` now pins the container it opens: `--expect-fingerprint` refuses a

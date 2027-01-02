@@ -38,7 +38,7 @@ seals, so any change to it is a container that does not authenticate:
 magic "XZPRVCLM1" (9) | version 0x01 (1) | claim length (4) | claim, canonical JSON | payload
 ```
 
-The container format does not change. `xzprv.backup.format` stays version 1 of
+The claim's envelope does not change. `xzprv.backup.format` version 1 is what the shipped suite writes; version 2 exists for the second suite and carries the same claim, so nothing here depends on which of the two sealed the container. Version 1 of
 the format `xzprv-pq/docs/vault.md` specifies, containers written by other
 implementations still open, and a container with no envelope is reported as
 carrying no claim rather than as carrying an empty one.

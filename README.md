@@ -47,7 +47,7 @@ What the track has produced, each checkable in this tree:
 
 | produced | where it is |
 | --- | --- |
-| **The restore matrix.** Four kinds of Monero seed - legacy 25-word, seed offset, passphrase, polyseed 16-word - each restored and checked against a chain. 14 named checks; the polyseed cell is recorded as the pinned engine's refusal, and proven on a private chain by a build of monero master. | [docs/restore-matrix.md](docs/restore-matrix.md), `evidence/restore-matrix.json`, `xzprv/live/xmr_matrix.py` |
+| **The restore matrix.** Four kinds of Monero seed - legacy 25-word, seed offset, passphrase, polyseed 16-word. 18 named checks are defined; 14 ran in the recorded capture, where three cells were restored and checked against the chain and the polyseed cell is recorded as the pinned engine's refusal, proven on a private chain by a build of monero master. | [docs/restore-matrix.md](docs/restore-matrix.md), `evidence/restore-matrix.json`, `xzprv/live/xmr_matrix.py` |
 | **The conformance checks.** Twelve named checks comparing a sealed claim, a restored wallet and a chain, each failing at the check named for the thing that disagrees. Run against a node as well as a recorded chain: twelve of twelve, with five negative controls failing where they should. | [docs/restore-claim.md](docs/restore-claim.md), `xzprv/restorecheck.py`, `evidence/restore-claim-live.json` |
 | **The signed restore attestation.** The claim, signed, published without the container, checkable by someone who holds the public key and a node. Nine named checks; Ed25519 is the only scheme it implements. | [docs/restore-attestation.md](docs/restore-attestation.md), `xzprv/attestation.py`, `evidence/restore-attestation-demo.json` |
 | **The native XMR recovery proof.** A wallet mined, spent from and restored from its seed against the official Monero engine, with the balance and every history row reproduced from chain arithmetic. | `python3 -m xzprv live-xmr`, run by CI on every push |
@@ -192,13 +192,12 @@ fresh clone and an empty virtualenv before it is published.
 <https://github.com/amrhamdy3/XZprv/releases/tag/v0.4.3>. v0.4.0 is the release
 that makes the wallet receive and send, and it carries the seed path (`new`,
 `export-seed`, `restore`, `set-password`). Everything this page describes on the
-two tracks - the restore matrix, the claim and its twelve checks, the
-attestation, the suite slot, the protocol-generation field - is on `main` since
-that tag, not in it. The release includes four desktop archives, a Python wheel,
+two tracks - the claim and its twelve checks, the attestation, the suite slot,
+the protocol-generation field - is on `main` since that tag, not in it. The release includes four desktop archives, a Python wheel,
 a source distribution and `SHA256SUMS.txt`. Each desktop executable is run on its
 target OS by the release workflow before its archive is published.
 
-`main` at `bf182a6` runs 820 tests with the backup extra installed: 773 pass and
+at `bf182a6` runs 820 tests with the backup extra installed: 773 pass and
 47 skip, 45 of them needing the official Monero binaries and 2 needing GTK and a
 display. Measured with `make test` on a clean checkout of that commit, Python
 3.11.18. A skip is a test this machine could not run, not a test that passed.

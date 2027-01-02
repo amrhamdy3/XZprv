@@ -12,7 +12,7 @@ scaffold follows:
 
 No maintained pure-Python signing engine suitable for this project was found, and
 bridging a native library is a different thing from rewriting signing in Python.
-So this repository contains no cryptography at all. If a future adapter needs a
+So this repository contains no cryptography of its own on the wallet path: it signs no transaction and derives no key. (The sealed backup and the attestation do hold cryptography - X25519, ML-KEM, HKDF-SHA256, AES-256-GCM and Ed25519 - and those are described where they live, in `docs/backup-format.md` and `docs/restore-attestation.md`.) If a future adapter needs a
 native library, it wraps that library through a process boundary or FFI; it does
 not reimplement key derivation, address encoding or signing.
 
