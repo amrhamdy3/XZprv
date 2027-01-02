@@ -1,35 +1,60 @@
 # Copyright (c) 2026 Amr Hamdy
 # SPDX-License-Identifier: MIT
 #
-# Builds monero master on ubuntu-latest, asks the built wallet RPC to read a
-# published 16-word polyseed (scripts/polyseed_engine_probe.py), then runs the
-# matrix's own polyseed cell on a private regtest chain
-# (scripts/polyseed_matrix_cell.py): it mines to the address the phrase derives,
-# restores the same 16 words into a fresh wallet and compares address, balance
-# and coinbase history against what the daemon says the chain holds. The checks
-# it reports are the matrix's, so this job and `restore-matrix` cannot drift.
+# Builds monero at a pinned commit on ubuntu-latest and fills the matrix's
+# polyseed cell on that build, in steps that each say what they prove:
 #
-# It has run green on main: run 51113816599 on 22 Dec 2026, monero master
-# 83d90c7, 13m 40s:
-# https://github.com/amrhamdy3/XZprv/actions/runs/51113816599
-# That run printed the cell script's own nine checks, from before the script was
-# made to run the matrix's cell. The next green run is the one that fills the
-# matrix's row in the matrix's checks; it has not been made yet. Either way the
-# row is proven on a private chain by this build, and says nothing about mainnet,
-# stagenet or any release.
+#   1. does this build read a 16-word polyseed: scripts/polyseed_source_proof.py
+#      reads the checked-out tree for the eight lines a phrase has to pass
+#      through and the built monero-wallet-rpc for the same code as symbols.
+#      Missing either is the finding: the job stops there and names the line.
+#   2. the address the chain is paid: it comes from a derivation that is not this
+#      engine (POLYSEED_VECTOR_REFERENCE, or scripts/polyseed_decode.py when the
+#      tree has one). An engine compared with its own earlier reading of the same
+#      phrase is consistent, not proven - the defect the 2 Jan audit found - so
+#      the report says which of the two shapes it took.
+#   3. the restore: scripts/polyseed_matrix_cell.py starts a private regtest chain
+#      and runs xzprv.live.xmr_matrix.cell_polyseed on it - create from the 16
+#      words, mine to the expected address, restore the same 16 words into a
+#      fresh wallet, compare address, balance and coinbase history against what
+#      the daemon reports, run the negative controls, and record the engine's
+#      version and the monero commit it ran against.
+#   4. the evidence: evidence/polyseed-cell-master-<xzprv sha7>-<monero sha7>.json,
+#      in the shape xzprv/live/polyseed_evidence.py builds, uploaded as an
+#      artifact and committed by hand after review - a green CI job does not push
+#      to the default branch by itself.
 #
-# The compiler cache is there so a failed cell can be fixed and retried in
-# minutes rather than paying nine minutes of rebuild each time.
+# The engine is pinned by monero_ref, because master moves daily and an evidence
+# file that does not name its engine is not evidence. Pass a tag or a full commit
+# to reproduce a run.
+#
+# The gate at the end reads the report's content, not the script's exit code:
+# a shape change that stops recording a check fails the job here.
+#
+# The compiler cache cannot hold a monero build (24 MB against a build several
+# times that), so every run is near-cold: 10 to 13.5 minutes, mostly compiling.
 
 name: polyseed engine (monero master)
 
 on:
   workflow_dispatch:
+    inputs:
+      monero_ref:
+        description: the monero tag, branch or commit to build and test
+        type: string
+        default: master
+      require-decoder:
+        description: fail unless an independent decoder named the address the chain is paid
+        type: boolean
+        default: true
   push:
     branches: [polyseed-master]
 
+permissions:
+  contents: read
+
 jobs:
-  build-master-and-probe:
+  build-master-and-fill-the-cell:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -44,8 +69,88 @@ jobs:
             libpgm-dev libhidapi-dev libusb-1.0-0-dev libprotobuf-dev protobuf-compiler \
             libudev-dev libboost-all-dev libspdlog-dev ccache
 
-      - name: fetch monero master
-        run: git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/monero-project/monero.git monero-master
+      - name: fetch the pinned monero
+        env:
+          MONERO_REF: ${{ inputs.monero_ref || 'master' }}
+        run: |
+          git clone --recurse-submodules --shallow-submodules https://github.com/monero-project/monero.git monero-master
+          git -C monero-master checkout --detach "$MONERO_REF" 2>/dev/null || git -C monero-master fetch --depth 1 origin "$MONERO_REF"
+          git -C monero-master checkout --detach FETCH_HEAD 2>/dev/null || true
+          git -C monero-master log -1 --format='%H %ad %s' --date=iso
+
+      - name: record the engine and the tree being tested
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+
+
+          def sh(*argv, cwd=None):
+              completed = subprocess.run(argv, cwd=cwd, capture_output=True, text=True)
+              return (completed.stdout or completed.stderr or "").strip()
+
+
+          def sha256(path):
+              try:
+                  return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+              except Exception as exc:  # noqa: BLE001 - a missing file is stated
+                  return f"missing: {exc}"
+
+
+          commit = sh("git", "-C", "monero-master", "rev-parse", "HEAD")
+          provenance = {
+              "engine": {
+                  "name": "monero",
+                  "commit": commit,
+                  "commit_date": sh("git", "-C", "monero-master", "log", "-1", "--format=%ad", "--date=iso"),
+                  "subject": sh("git", "-C", "monero-master", "log", "-1", "--format=%s"),
+                  "dirty": bool(sh("git", "-C", "monero-master", "status", "--porcelain")),
+                  "refetch": f"git clone https://github.com/monero-project/monero.git && git checkout {commit}",
+                  "binaries": {
+                      "monerod": {
+                          "path": "monero-master/build/bin/monerod",
+                          "sha256": sha256("monero-master/build/bin/monerod"),
+                      },
+                      "monero-wallet-rpc": {
+                          "path": "monero-master/build/bin/monero-wallet-rpc",
+                          "sha256": sha256("monero-master/build/bin/monero-wallet-rpc"),
+                      },
+                  },
+                  "monerod_version": sh("monero-master/build/bin/monerod", "--version"),
+              },
+              "xzprv": {
+                  "commit": os.environ.get("GITHUB_SHA", ""),
+                  "workflow_ref": os.environ.get("GITHUB_WORKFLOW_REF", ""),
+                  "ref": os.environ.get("GITHUB_REF_NAME", ""),
+                  "run_id": os.environ.get("GITHUB_RUN_ID", ""),
+                  "run_url": (
+                      f"{os.environ.get('GITHUB_SERVER_URL', '')}/{os.environ.get('GITHUB_REPOSITORY', '')}"
+                      f"/actions/runs/{os.environ.get('GITHUB_RUN_ID', '')}"
+                  ),
+                  "runner_image": os.environ.get("ImageOS", "") + " " + os.environ.get("ImageVersion", ""),
+                  "files": {
+                      "scripts/polyseed_matrix_cell.py": sha256("scripts/polyseed_matrix_cell.py"),
+                      "xzprv/live/xmr_matrix.py": sha256("xzprv/live/xmr_matrix.py"),
+                      "xzprv/live/polyseed_evidence.py": sha256("xzprv/live/polyseed_evidence.py"),
+                  },
+              },
+              "reproduce": {
+                  "workflow": ".github/workflows/polyseed-master.yml",
+                  "dispatch": f"gh workflow run polyseed-master.yml -f monero_ref={commit}",
+                  "monero_refetch": f"git clone https://github.com/monero-project/monero.git && git checkout {commit}",
+                  "cell": (
+                      "XZPRV_MONERO_BIN=monero-master/build/bin python3 scripts/polyseed_matrix_cell.py "
+                      "--provenance polyseed-provenance.json --source-proof polyseed-source.json "
+                      "--evidence-out evidence/polyseed-cell-master-<xzprv sha7>-<monero sha7>.json"
+                  ),
+              },
+          }
+          Path("polyseed-provenance.json").write_text(json.dumps(provenance, indent=2) + "\n", encoding="utf-8")
+          print(json.dumps({"monero_commit": commit, "xzprv_commit": provenance["xzprv"]["commit"]}))
+          PY
 
       - name: cache the compiler
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6
@@ -54,9 +159,6 @@ jobs:
           key: ccache-monero-${{ hashFiles('monero-master/CMakeLists.txt') }}
           restore-keys: |
             ccache-monero-
-
-      - name: record the commit being tested
-        run: git -C monero-master log -1 --format='%H %ad %s' --date=iso
 
       - name: build daemon and wallet
         env:
@@ -70,27 +172,97 @@ jobs:
           cmake --build monero-master/build -j"$(nproc)" \
             --target daemon wallet_rpc_server simplewallet
 
-      - name: does this engine read a polyseed?
+      - name: does this build read a 16-word polyseed
         run: |
-          XZPRV_MONERO_BIN=monero-master/build/bin \
-            python3 scripts/polyseed_engine_probe.py --json-out polyseed-engine.json
+          python3 scripts/polyseed_source_proof.py \
+            --monero-src monero-master \
+            --monero-bin monero-master/build/bin \
+            --json-out polyseed-source.json
 
       - name: fill the matrix's polyseed cell
+        env:
+          REQUIRE_DECODER: ${{ inputs.require-decoder }}
+          XZPRV_MONERO_BIN: monero-master/build/bin
+          XZPRV_SHA: ${{ github.sha }}
         run: |
-          XZPRV_MONERO_BIN=monero-master/build/bin \
-            python3 scripts/polyseed_matrix_cell.py --json-out polyseed-matrix.json || status=$?
+          decoder=""
+          for candidate in scripts/polyseed_decode.py scripts/polyseed_decoder.py; do
+            if [ -f "$candidate" ]; then decoder="$candidate"; break; fi
+          done
+          args=""
+          if [ -n "$decoder" ]; then
+            echo "decoder: $decoder"
+            args="--decoder $decoder"
+          else
+            echo "no decoder script in this tree: the expectation is POLYSEED_VECTOR_REFERENCE, the reference build's derivation"
+          fi
+          if [ "${REQUIRE_DECODER:-true}" = "true" ]; then args="$args --require-decoder"; fi
+          monero_short="$(git -C monero-master rev-parse --short=7 HEAD)"
+          xzprv_short="$(git rev-parse --short=7 HEAD)"
+          evidence="evidence/polyseed-cell-master-${xzprv_short}-${monero_short}.json"
+          status=0
+          python3 scripts/polyseed_matrix_cell.py \
+            --json-out polyseed-matrix.json \
+            --provenance polyseed-provenance.json \
+            --source-proof polyseed-source.json \
+            --evidence-out "$evidence" $args || status=$?
+          echo "evidence=$evidence" >> "$GITHUB_ENV"
           {
-            echo '### polyseed matrix cell'
+            echo '### polyseed cell'
             echo '```json'
-            cat polyseed-matrix.json 2>/dev/null || echo 'the cell wrote no report'
+            cat "$evidence" 2>/dev/null || echo 'the cell wrote no evidence file'
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          exit ${status:-0}
+          exit "$status"
+
+      - name: the report has to be the shape this workflow exists to produce
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          candidates = sorted(Path("evidence").glob("polyseed-cell-master-*.json"))
+          if not candidates:
+              print("the cell wrote no evidence file: there is nothing to gate on", file=sys.stderr)
+              raise SystemExit(1)
+          evidence = json.loads(candidates[-1].read_text(encoding="utf-8"))
+          expected = {
+              "polyseed_decoder_derives_the_address_the_engine_restores",
+              "polyseed_restore_returns_the_address_the_chain_paid",
+              "polyseed_restore_balance_equals_the_chain_coinbase",
+              "polyseed_restore_names_the_coinbase_transactions",
+              "the_polyseed_comparison_can_fail",
+              "polyseed_restore_needs_no_height_from_the_user",
+              "polyseed_cell_mined_the_blocks_it_expects",
+              "polyseed_restore_at_a_later_height_excludes_the_earlier_blocks",
+          }
+          recorded = {row["check"] for row in evidence.get("checks") or []}
+          problems = []
+          if evidence.get("schema") != "xzprv.evidence.polyseed-cell/1":
+              problems.append(f"schema is {evidence.get('schema')!r}")
+          if not evidence["provenance"]["engine"].get("commit"):
+              problems.append("the evidence names no engine commit")
+          status = evidence["status"]["status"]
+          if status == "proven":
+              missing = sorted(expected - recorded)
+              if missing:
+                  problems.append(f"the cell is proven without recording {missing}")
+          elif status not in {"refusal recorded"}:
+              problems.append(f"the cell is {status!r}, and this workflow exists to prove it")
+          print(json.dumps({"status": status, "checks": len(recorded), "problems": problems}, indent=2))
+          if problems:
+              print("; ".join(problems), file=sys.stderr)
+              raise SystemExit(1)
+          PY
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
         if: always()
         with:
-          name: polyseed-engine
+          name: polyseed-master
           path: |
-            polyseed-engine.json
+            polyseed-source.json
             polyseed-matrix.json
+            polyseed-provenance.json
+            evidence/polyseed-cell-master-*.json
