@@ -228,7 +228,7 @@ class CellHarness(unittest.TestCase):
         # default here is a scripted decoder that names the address this double's
         # engine derives. Pass decoder=None for the engine-only diagnostic shape.
         if decoder == "default":
-            decoder = {"address": address_for(xmr_matrix.POLYSEED_VECTOR), "name": "a scripted decoder"}
+            decoder = {"address": address_for(xmr_matrix.POLYSEED_CELL_PHRASE), "name": "a scripted decoder"}
         checks = xmr_matrix.Checks()
         detail = xmr_matrix.cell_polyseed(self.chain, checks, blocks=blocks, decoder=decoder)
         cell = next(item for item in xmr_matrix.CELLS if item.id == "polyseed-16")
@@ -299,7 +299,7 @@ class ADecoderThatIsNotTheEngineTests(CellHarness):
     """
 
     def test_the_chain_is_paid_at_the_address_the_decoder_names(self):
-        decoder = {"address": address_for(xmr_matrix.POLYSEED_VECTOR), "name": "a scripted decoder"}
+        decoder = {"address": address_for(xmr_matrix.POLYSEED_CELL_PHRASE), "name": "a scripted decoder"}
         checks, detail, report = self.run_cell(decoder=decoder)
         self.assertEqual(checks.failed, [], report["checks"])
         self.assertEqual(report["status"], "proven")
@@ -320,7 +320,7 @@ class ADecoderThatIsNotTheEngineTests(CellHarness):
         )
         self.assertFalse(row["ok"])
         self.assertIn(wrong, row["detail"])
-        self.assertIn(address_for(xmr_matrix.POLYSEED_VECTOR), row["detail"])
+        self.assertIn(address_for(xmr_matrix.POLYSEED_CELL_PHRASE), row["detail"])
         self.assertEqual(report["status"], "failed")
 
     def test_without_a_decoder_the_report_says_the_expectation_came_from_the_engine(self):
@@ -348,7 +348,7 @@ class ARestoreOfAnotherWalletTests(CellHarness):
         )
         self.assertFalse(row["ok"])
         self.assertIn("two different wallets", row["detail"])
-        self.assertIn(address_for(xmr_matrix.POLYSEED_VECTOR), row["detail"])
+        self.assertIn(address_for(xmr_matrix.POLYSEED_CELL_PHRASE), row["detail"])
         self.assertEqual(report["status"], "failed")
 
     def test_a_failing_cell_is_never_called_proven(self):

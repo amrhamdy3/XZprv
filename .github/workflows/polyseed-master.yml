@@ -78,6 +78,26 @@ jobs:
           git -C monero-master checkout --detach FETCH_HEAD 2>/dev/null || true
           git -C monero-master log -1 --format='%H %ad %s' --date=iso
 
+      - name: cache the compiler
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6
+        with:
+          path: ~/.ccache
+          key: ccache-monero-${{ hashFiles('monero-master/CMakeLists.txt') }}
+          restore-keys: |
+            ccache-monero-
+
+      - name: build daemon and wallet
+        env:
+          CCACHE_DIR: /home/runner/.ccache
+          CCACHE_MAXSIZE: 2G
+        run: |
+          ccache --version
+          cmake -S monero-master -B monero-master/build \
+            -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF -DUSE_DEVICE_TREZOR=OFF \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build monero-master/build -j"$(nproc)" \
+            --target daemon wallet_rpc_server simplewallet
+
       - name: record the engine and the tree being tested
         run: |
           python3 - <<'PY'
@@ -89,7 +109,10 @@ jobs:
 
 
           def sh(*argv, cwd=None):
-              completed = subprocess.run(argv, cwd=cwd, capture_output=True, text=True)
+              try:
+                  completed = subprocess.run(argv, cwd=cwd, capture_output=True, text=True)
+              except FileNotFoundError as exc:
+                  return f"missing: {exc}"
               return (completed.stdout or completed.stderr or "").strip()
 
 
@@ -151,26 +174,6 @@ jobs:
           Path("polyseed-provenance.json").write_text(json.dumps(provenance, indent=2) + "\n", encoding="utf-8")
           print(json.dumps({"monero_commit": commit, "xzprv_commit": provenance["xzprv"]["commit"]}))
           PY
-
-      - name: cache the compiler
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6
-        with:
-          path: ~/.ccache
-          key: ccache-monero-${{ hashFiles('monero-master/CMakeLists.txt') }}
-          restore-keys: |
-            ccache-monero-
-
-      - name: build daemon and wallet
-        env:
-          CCACHE_DIR: /home/runner/.ccache
-          CCACHE_MAXSIZE: 2G
-        run: |
-          ccache --version
-          cmake -S monero-master -B monero-master/build \
-            -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF -DUSE_DEVICE_TREZOR=OFF \
-            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
-          cmake --build monero-master/build -j"$(nproc)" \
-            --target daemon wallet_rpc_server simplewallet
 
       - name: does this build read a 16-word polyseed
         run: |

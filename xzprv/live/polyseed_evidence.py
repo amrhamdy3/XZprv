@@ -201,9 +201,9 @@ def build(
             "cell_script": provenance.get("cell_script", ""),
         },
         "phrase": {
-            "id": PHRASE_ID,
-            "source": PHRASE_SOURCE,
-            "words": len(xmr_matrix.POLYSEED_VECTOR.split()),
+            "id": detail.get("phrase_id", PHRASE_ID),
+            "source": detail.get("phrase_source", PHRASE_SOURCE),
+            "words": 16,
             "coin": "monero",
             "sha256_utf8": _sha256_text(xmr_matrix.POLYSEED_VECTOR),
             "passphrase": None,

@@ -345,16 +345,16 @@ def main(argv: list[str] | None = None) -> int:
         print("set XZPRV_MONERO_BIN to the directory holding monerod and monero-wallet-rpc")
         return 2
     workdir = Path(args.workdir) if args.workdir else Path("/tmp/xzprv-polyseed-matrix")
-    decoder, decoder_note = resolve_decoder(args.decoder, args.decoder_json, xmr_matrix.POLYSEED_VECTOR)
+    decoder, decoder_note = resolve_decoder(args.decoder, args.decoder_json, xmr_matrix.POLYSEED_CELL_PHRASE)
     if decoder is None and not args.engine_only:
         # The reference derivation is in the tree, so the default expectation is
         # still not the engine's: a run without a decoder script compares the
         # engine with the derivation the reference build made.
-        decoder = dict(xmr_matrix.POLYSEED_VECTOR_REFERENCE)
+        decoder = dict(xmr_matrix.POLYSEED_CELL_REFERENCE)
         decoder_note = {
             "used": True,
             "name": decoder["name"],
-            "source": "xzprv/live/xmr_matrix.py POLYSEED_VECTOR_REFERENCE",
+            "source": "xzprv/live/xmr_matrix.py POLYSEED_CELL_REFERENCE",
             "reason": "",
         }
     report = run(args.monero_bin, workdir, decoder=decoder, decoder_note=decoder_note)

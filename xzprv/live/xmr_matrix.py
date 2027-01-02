@@ -109,6 +109,48 @@ POLYSEED_VECTOR = (
 # the coinbase rows are compared whether they have matured or not.
 POLYSEED_BLOCKS = 20
 
+# Monero's own functional test pins this phrase to this address, and it is the
+# strongest expectation side available: upstream CI asserts the address, so a
+# wrong derivation cannot produce it, and it is neither this build nor our
+# harness nor the format's author (monero tests/functional_tests/wallet.py:108-110
+# at the commit the CI job builds; the passphrase variant is at :558-567, the same
+# 16 words with seed_passphrase "abc" restoring to 49Pem...). The cell restores
+# this phrase; the tevador vector stays for the stagenet matrix run, whose
+# addresses carry the stagenet prefix.
+POLYSEED_CELL_PHRASE = (
+    "pulse tone truth head invite orphan sock wet crumble oven price corn pilot antenna luxury strategy"
+)
+POLYSEED_CELL_ADDRESS_MAINNET = (
+    "455jFA8HBVzH6nMt2AnNXGR77VR3BypYJXYiYCRkHmTY6XtqebWpu9RhA8gv6q68fC9cuSg2NUX49Wtgtr9Az5ynGgogCzt"
+)
+POLYSEED_CELL_PASSPHRASE = "abc"
+POLYSEED_CELL_PASSPHRASE_ADDRESS_MAINNET = (
+    "49PemLZHxP1hCUsbcRZVrAJWBjn7dYi9UQGEqTVAo3hWY1a8PD14Mdcf2fNC5QN3iM6XahTc9qdMi2W3i75C2KU5B7ZDiqn"
+)
+POLYSEED_CELL_REFERENCE: dict = {
+    "address": POLYSEED_CELL_ADDRESS_MAINNET,
+    "addresses": {"mainnet": POLYSEED_CELL_ADDRESS_MAINNET},
+    "name": "monero's functional test (tests/functional_tests/wallet.py:108-110)",
+    "kind": "upstream-published",
+    "validated_against": {
+        "vector": "monero tests/functional_tests/wallet.py:108 (pulse tone truth ...)",
+        "address_assertion": "monero tests/functional_tests/wallet.py:110",
+        "passphrase_variant": (
+            "monero tests/functional_tests/wallet.py:558-567: the same 16 words with seed_passphrase "
+            "abc restore to 49Pem... and read back as a polyseed, unencrypted, birthday 1783033776"
+        ),
+        "corroboration": (
+            "reproduced against the vendored polyseed at 91b0a954 by our own harness: decode, birthday "
+            "1783033776, spend key 65074f82f608601d9cd8f470b4cb5bc7609ac3bcd4bd6385a0ff3c6f8718539e, "
+            "and the address byte-identical"
+        ),
+        "what_it_does_not_prove": (
+            "the unit test in tests/unit_tests/mnemonics.cpp:334-342 only asserts that a 16-word phrase "
+            "parses as a polyseed; the derivation is pinned by the functional test, not by that"
+        ),
+    },
+}
+
 # The address the published vector derives, from a derivation that is not this
 # engine and is not computed by it. The reference build checked the
 # phrase-to-secret step against tevador's published secret for this phrase and
@@ -203,7 +245,8 @@ MATRIX_CHECKS: dict[str, str] = {
     ),
     "polyseed_restore_returns_the_address_the_chain_paid": (
         "the 16 words, restored into a fresh wallet, derive the address the independent decoder names "
-        "and the chain paid, which the daemon's own coinbase outputs name independently of the wallet"
+        "and the chain paid, whose coinbase the daemon reports as one-time outputs that address's keys "
+        "can spend rather than as an address written into a block"
     ),
     "polyseed_restore_balance_equals_the_chain_coinbase": (
         "the restored wallet reports exactly the coinbase the chain shows was paid to that address, "
@@ -446,13 +489,18 @@ class Cell:
     tool_does: str
     chain_says: str
     check_compares: str
-    # True when this cell's checks are a restore compared against the chain, so
-    # passing them proves the restore. Every cell sets it True today: the label
-    # comes from the checks that actually ran (`cell_status`, and the
-    # REFUSAL_CHECKS set below), so a cell whose only passing checks are refusals
-    # is `refusal recorded` whatever this field says. The field stays because a
-    # cell that could never prove a restore has to be able to say so.
+    # The label comes from the checks that actually ran and from the set they
+    # form (`cell_status`, CELL_CHECK_SETS, REFUSAL_CHECK_SETS below). A cell
+    # whose only passing checks are refusals is `refusal recorded`, and a cell
+    # whose expectation came from its own engine is `engine self-consistent` -
+    # neither is `proven`, whatever this flag says.
     proves_a_restore: bool = True
+    # True when the address this cell compares against was derived by the engine
+    # under test. The offset cell is the one: the offset is applied by the engine,
+    # nothing independent derives the offset wallet yet, so its checks show the
+    # engine agrees with itself about the offset and not that it applied it
+    # correctly.
+    self_consistent_only: bool = False
 
 
 CELLS: tuple[Cell, ...] = (
@@ -468,6 +516,7 @@ CELLS: tuple[Cell, ...] = (
         id="seed-offset",
         kind=seedformats.LEGACY_KIND,
         holds="the 25 words, a restore height, a seed offset passphrase, and a wallet password",
+        self_consistent_only=True,
         tool_does="restores with the offset, which the engine applies to the key it derives",
         chain_says="a wallet on this chain that was paid through that offset",
         check_compares="the same three, for the right offset, a missing offset and a wrong one",
@@ -488,7 +537,10 @@ CELLS: tuple[Cell, ...] = (
             "restores the same 16 words into a fresh wallet on an engine that reads the format, and "
             "records the engine's refusal when it does not"
         ),
-        chain_says="the coinbase outputs this chain paid the address the words derive, read from the daemon",
+        chain_says=(
+            "the coinbase outputs this chain paid to the address the words derive, read from the "
+            "daemon: one-time outputs that address's keys can spend, not an address a block names"
+        ),
         check_compares=(
             "the restored address, balance and coinbase history against the chain; or, when the engine "
             "cannot read the format, the refusal and the absence of a wallet file"
@@ -579,6 +631,8 @@ def cell_status(cell: Cell, checks: Checks) -> str:
         return "refusal recorded"
     if set(names) != CELL_CHECK_SETS[cell.id]:
         return "failed"
+    if cell.self_consistent_only:
+        return "engine self-consistent"
     return "proven" if cell.proves_a_restore else "refusal recorded"
 
 
@@ -890,6 +944,7 @@ def cell_polyseed(
     checks: Checks,
     *,
     blocks: int = POLYSEED_BLOCKS,
+    phrase: str = POLYSEED_CELL_PHRASE,
     decoder: dict | None = None,
     controls: Controls | None = None,
 ) -> dict:
@@ -926,9 +981,14 @@ def cell_polyseed(
     not with a claim that they would fail.
     """
 
-    reading = seedformats.read_polyseed(POLYSEED_VECTOR)
+    reading = seedformats.read_polyseed(phrase)
     detail: dict = {
-        "phrase_source": "tevador/polyseed tests/tests.c g_phrase_en1 (published test vector)",
+        "phrase_id": "monero-functional-wallet-py" if phrase == POLYSEED_CELL_PHRASE else "tevador-en1",
+        "phrase_source": (
+            "monero tests/functional_tests/wallet.py:108-110 (the phrase upstream CI pins to an address)"
+            if phrase == POLYSEED_CELL_PHRASE
+            else "tevador/polyseed tests/tests.c g_phrase_en1 (published test vector)"
+        ),
         "engine_reads_polyseed": False,
         "engine_refusal": "",
         "offline_reading": {
@@ -941,7 +1001,7 @@ def cell_polyseed(
     }
 
     _close(chain)
-    source = _restore(chain, "polyseed-source", POLYSEED_VECTOR, height=1)
+    source = _restore(chain, "polyseed-source", phrase, height=1)
     if not source.get("ok"):
         refusal = str(source.get("error", ""))[:600]
         detail["engine_refusal"] = refusal
@@ -1053,7 +1113,7 @@ def cell_polyseed(
     )
 
     _close(chain)
-    restored = _restore(chain, "polyseed-restore", POLYSEED_VECTOR, height=1)
+    restored = _restore(chain, "polyseed-restore", phrase, height=1)
     ok, detail_text = compare(expected, restored)
     checks.record("polyseed_restore_returns_the_address_the_chain_paid", ok, detail_text)
     checks.record(
@@ -1085,7 +1145,7 @@ def cell_polyseed(
     # user. Only the address is compared here: how far a scan reaches on a chain
     # this young is the chain's business, and the address is the wallet.
     _close(chain)
-    birthday = _restore(chain, "polyseed-birthday", POLYSEED_VECTOR, height=0)
+    birthday = _restore(chain, "polyseed-birthday", phrase, height=0)
     checks.record(
         "polyseed_restore_needs_no_height_from_the_user",
         bool(birthday.get("ok")) and birthday.get("address") == source_address,
@@ -1097,7 +1157,7 @@ def cell_polyseed(
     # report the coinbase above that height and not the whole sum.
     _close(chain)
     later = tip_before + max(1, blocks // 2)
-    partial = _restore(chain, "polyseed-later-height", POLYSEED_VECTOR, height=later)
+    partial = _restore(chain, "polyseed-later-height", phrase, height=later)
     above_later = sum(int(row["amount"]) for row in paid if int(row["height"]) >= later)
     checks.record(
         "polyseed_restore_at_a_later_height_excludes_the_earlier_blocks",
@@ -1188,7 +1248,7 @@ def _polyseed_controls(
         {
             "filename": "polyseed-unrefreshed",
             "password": "",
-            "seed": POLYSEED_VECTOR,
+            "seed": phrase,
             "restore_height": 1,
             "language": "English",
         },
@@ -1208,7 +1268,7 @@ def _polyseed_controls(
     # wallet and finds nothing: a wrong height is a visible zero, not a silent
     # lost wallet.
     _close(chain)
-    above = _restore(chain, "polyseed-above-tip", POLYSEED_VECTOR, height=int(facts.tip) + 5)
+    above = _restore(chain, "polyseed-above-tip", phrase, height=int(facts.tip) + 5)
     controls.must_fail(
         "a_restore_started_above_the_mined_heights_reports_zero",
         bool(above.get("ok")) and above.get("address") == expected["address"] and above.get("balance") == 0,
@@ -1219,7 +1279,7 @@ def _polyseed_controls(
     # One word changed: the phrase is no longer the phrase, and the pipeline must
     # not land in the funded wallet.
     _close(chain)
-    words = POLYSEED_VECTOR.split()
+    words = phrase.split()
     replacement = next(word for word in seedformats.WORDS if word != words[-1])
     changed = " ".join(words[:-1] + [replacement])
     altered = _restore(chain, "polyseed-changed-word", changed, height=1)
@@ -1233,14 +1293,20 @@ def _polyseed_controls(
     # A passphrase nobody used: a valid wallet, a different one, and a wallet
     # cannot tell. This is the case the cell exists to make loud.
     _close(chain)
-    offset = _restore(chain, "polyseed-wrong-passphrase", POLYSEED_VECTOR, offset="a passphrase nobody used", height=1)
+    offset = _restore(chain, "polyseed-wrong-passphrase", phrase, offset=POLYSEED_CELL_PASSPHRASE, height=1)
+    # Monero's own functional test pins the same phrase with the passphrase
+    # "abc" to 49Pem..., so this control is anchored upstream as well: the wallet
+    # a passphrase produces is a different wallet, and it is the one upstream CI
+    # says it should be.
     controls.must_fail(
         "a_wrong_passphrase_restores_a_valid_wallet_that_is_not_the_funded_one",
         bool(offset.get("ok"))
         and offset.get("address") != expected["address"]
-        and offset.get("balance") == 0,
-        f"restored with a passphrase: address {offset.get('address')}, balance "
-        f"{offset.get('balance')} piconero; the funded wallet is {expected['address']}",
+        and offset.get("balance") == 0
+        and offset.get("address") == POLYSEED_CELL_PASSPHRASE_ADDRESS_MAINNET,
+        f"restored with the passphrase {POLYSEED_CELL_PASSPHRASE!r}: address {offset.get('address')}, "
+        f"balance {offset.get('balance')} piconero; the funded wallet is {expected['address']} and the "
+        f"passphrase wallet upstream publishes is {POLYSEED_CELL_PASSPHRASE_ADDRESS_MAINNET}",
     )
 
     return [row["control"] for row in controls.rows]
@@ -1318,6 +1384,7 @@ def run(
             chain,
             polyseed_checks,
             blocks=polyseed_blocks,
+            phrase=POLYSEED_VECTOR,
             decoder=dict(POLYSEED_VECTOR_REFERENCE),
         )
         polyseed_report = _cell_report(CELLS[3], polyseed_checks, polyseed_detail)
