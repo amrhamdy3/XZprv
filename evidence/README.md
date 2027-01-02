@@ -25,5 +25,10 @@ Two things a reader should know before reading them:
   phrase; the history scan described in `docs/threat-model.md` is the second
   guard.
 
+Two claim runs sit here rather than one. `restore-claim-live.json` is a chain whose
+amounts are in the clear; `restore-claim-hidden.json` is a regtest chain with RingCT
+active, where a second wallet pays the first and the claim records two receipts
+whose amounts only the wallet can decrypt.
+
 Every run also deletes its throwaway data directory, so a report is a record of
 a run that no longer exists on disk.
