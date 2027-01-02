@@ -1,0 +1,124 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+#
+# The whole suite, in one job, with the two things the `test` job cannot have:
+# the pinned Monero binaries and a display. The 49 tests that job skips run
+# here instead of being described as a gap.
+#
+#   47 of them need `XZPRV_MONERO_BIN` pointing at the official v0.18.5.5 Linux
+#   binaries. The tarball is cached under its own SHA256 - the line getmonero's
+#   signed list carries for it, and the same pin the `native` job downloads -
+#   so the cache saves the download and never the check: the hash is verified on
+#   every run, hit or miss.
+#   2 of them need GTK 3 and a display, and run under Xvfb.
+#
+# This job gates on zero skips. With the binaries and the display in place every
+# test in the tree runs, so a skip here means a module stopped being collected
+# or a guard fired that nobody meant. That count is what the white paper quotes,
+# which is why it is a gate and not a printout.
+#
+# It is a separate workflow rather than another job in ci.yml because it needs
+# the system Python: python3-gi comes from apt and is built for that
+# interpreter, so a setup-python 3.12 cannot import it however the apt package
+# is installed. It also runs minutes longer than everything in ci.yml together.
+
+name: full suite (native binaries and a display)
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  full:
+    name: every test, no skips
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      # The line getmonero's signed hash list carries for
+      # monero-linux-x64-v0.18.5.5.tar.bz2. `native` downloads and checks these
+      # same bytes; this job caches them under this hash.
+      MONERO_TARBALL_SHA256: 143522112e46ff2a878e96986302da732fa51a34411e4a3a75e75c3775f82978
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+
+      - name: GTK 3, a virtual display, and the interpreter python3-gi belongs to
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-gi gir1.2-gtk-3.0 xvfb
+          python3 --version
+          # Checked here rather than assumed: a display with no GTK, or GTK the
+          # interpreter cannot import, would skip the two console tests and this
+          # job would still say it ran everything.
+          python3 -c "import gi; gi.require_version('Gtk', '3.0'); from gi.repository import Gtk; print('GTK 3 imports')"
+
+      - name: The sealed backup extra, hash-pinned, into that interpreter
+        run: |
+          set -euo pipefail
+          # --break-system-packages because this is the distribution's Python and
+          # the runner is disposable; the pins and hashes are the guarantee here,
+          # not a virtualenv.
+          python3 -m pip install --require-hashes --break-system-packages -r requirements/backup.txt
+
+      - name: The pinned Monero tarball, cached by its own hash
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6
+        with:
+          path: ${{ runner.temp }}/monero.tar.bz2
+          key: monero-cli-v0.18.5.5-${{ env.MONERO_TARBALL_SHA256 }}
+
+      - name: Download it on a cache miss, and check the hash on every run
+        run: |
+          set -euo pipefail
+          TARBALL="${RUNNER_TEMP}/monero.tar.bz2"
+          if [ -f "$TARBALL" ]; then
+            echo "cache hit: monero-cli-v0.18.5.5-${MONERO_TARBALL_SHA256}"
+          else
+            echo "cache miss: downloading the pinned tarball"
+            curl -fsSLo "$TARBALL" https://downloads.getmonero.org/cli/monero-linux-x64-v0.18.5.5.tar.bz2
+          fi
+          # A cache entry is not a promise about its own bytes, so this runs on a
+          # hit too.
+          echo "${MONERO_TARBALL_SHA256}  ${TARBALL}" | sha256sum -c -
+          mkdir -p "${RUNNER_TEMP}/monero"
+          tar xjf "$TARBALL" -C "${RUNNER_TEMP}/monero"
+          BIN="${RUNNER_TEMP}/monero/monero-x86_64-linux-gnu-v0.18.5.5"
+          "$BIN/monerod" --version
+          "$BIN/monero-wallet-rpc" --version
+          echo "XZPRV_MONERO_BIN=${BIN}" >> "$GITHUB_ENV"
+
+      - name: The whole suite under Xvfb, with the binaries and the extra in place
+        run: |
+          set -uo pipefail
+          status=0
+          xvfb-run -a python3 -m unittest discover -s tests -t . -v 2>&1 | tee suite-full.log || status=$?
+          ran="$(sed -n 's/^Ran \([0-9]*\) tests\?.*/\1/p' suite-full.log | tail -1)"
+          skipped="$(sed -n 's/.*(skipped=\([0-9]*\)).*/\1/p' suite-full.log | tail -1)"
+          skipped="${skipped:-0}"
+          echo "ran ${ran:-unknown} tests, ${skipped} skipped, suite exit ${status}"
+          if [ "$skipped" != "0" ]; then
+            echo "this job exists to run every test, and ${skipped} skipped anyway:"
+            grep "skipped '" suite-full.log || true
+          fi
+          if [ "$status" != "0" ]; then
+            echo "the suite did not pass; the failures are above"
+            exit 1
+          fi
+          if [ "$skipped" != "0" ]; then
+            exit 1
+          fi
+          if [ "${ran:-0}" = "0" ]; then
+            echo "no tests ran at all, which is not a green suite"
+            exit 1
+          fi
+
+      - name: Keep the suite log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
+        with:
+          name: full-suite-log
+          path: suite-full.log
+          if-no-files-found: warn
