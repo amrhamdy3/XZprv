@@ -3,6 +3,44 @@
 Entries are written from the commits, grouped by release. XZprv is a test-only
 prototype: a release records what the tree does, and carries no support promise.
 
+## Unreleased - the polyseed cell's expectation comes from upstream, 2 January 2027
+
+Not tagged and not released.
+
+### Changed
+
+- The polyseed cell restores monero's own pinned phrase and compares the engine
+  with an address monero's functional test asserts
+  (`tests/functional_tests/wallet.py:108-110`), not with the engine's own reading
+  of the same phrase. The passphrase variant at `:558-567` is the
+  wrong-passphrase control, so both addresses the cell uses come from outside
+  this repository and outside the engine under test.
+- `cell_status` needs the exact set of checks a cell's shape records
+  (`CELL_CHECK_SETS`, `REFUSAL_CHECK_SETS`): a cell that stops recording a check
+  is a failed report, not a smaller proof.
+- The seed-offset cell is labelled `engine self-consistent`, not `proven`:
+  nothing independent derives the offset wallet yet.
+- `_restore` refreshes from the restore height instead of zero, so a restore
+  height can be observed at all.
+- The polyseed checks gained a mined-blocks guard, a restore at a later height
+  that has to exclude the earlier blocks, a legacy restore in the same process
+  before a refusal counts, a 25-word assertion on the legacy row, and the amount
+  the chain shows it paid.
+- `docs/restore-matrix.md` says what a chain can say about the address - one-time
+  outputs its keys can spend - instead of claiming a block names an address.
+
+### Added
+
+- `xzprv/live/polyseed_evidence.py`: the evidence file in the
+  `xzprv.evidence.polyseed-cell/1` shape, with checks counted by side, controls
+  that have to be observed failing, `not_proven` and `cannot_be_trusted` carried
+  in the file, and an assertion that a proven file cannot have an
+  engine-derived expectation.
+- `scripts/polyseed_source_proof.py`: the eight source lines a 16-word phrase
+  passes through, plus the same code as symbols in the built wallet RPC.
+- `tests/test_polyseed_evidence.py` (10 tests): the rules that make `proven`
+  mean something, held offline.
+
 ## Unreleased - the polyseed cell restores, 29 December 2026
 
 Not tagged and not released.

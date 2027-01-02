@@ -28,25 +28,46 @@ behaviour, not a proven restore, and the run reports the two separately.
 
 The polyseed cell runs in one of two shapes, and says which in the report. Given
 an engine that reads a 16-word phrase, it restores the same 16 words into a fresh
-wallet and compares that wallet with the chain on address, balance and coinbase
-history, exactly as the legacy row does. Given an engine that cannot read the
-format - the pinned release is one - it records the refusal and the absence of a
-wallet file, and the cell is labelled `refusal recorded`, never `proven`.
+wallet, pays the chain at the address an expectation outside the engine names,
+and compares that wallet with the chain on address, balance and coinbase history,
+exactly as the legacy row does. Given an engine that cannot read the format, it
+records the refusal and the absence of a wallet file - and only after a 25-word
+seed restores in the same process, so a dead RPC or a missing wallet file cannot
+be recorded as the engine refusing the format. That shape is labelled
+`refusal recorded`, never `proven`.
+
+Where the expected address comes from is the whole question, and the cell does
+not answer it with the engine. It restores monero's own pinned phrase: monero's
+functional test asserts that a 16-word phrase restores to an address
+(`tests/functional_tests/wallet.py:108-110` at the commit the CI job builds), and
+the passphrase variant at `:558-567` pins the same words with `seed_passphrase
+"abc"` to a second address. Both addresses are upstream, not this build's and not
+this repository's, and a wrong derivation cannot produce either. The
+wrong-passphrase control restores with `"abc"` and has to land on the second one.
+`POLYSEED_CELL_REFERENCE` in `xzprv/live/xmr_matrix.py` carries both and what
+they rest on, including the limit: the unit test in
+`tests/unit_tests/mnemonics.cpp:334-342` only proves a 16-word phrase parses, not
+that a key is derived from it, so the derivation rests on the functional test.
 
 The pinned release cannot fill this cell, so a build of monero master fills it:
 `scripts/polyseed_matrix_cell.py` starts a private regtest chain and runs the
-matrix's own cell on it, and `.github/workflows/polyseed-master.yml` does that
-from a shallow clone of master. That workflow has run green on main: run
-51113816599 on 22 Dec 2026, monero master
-`83d90c7cc73856b56d61be755d81c9b3cc14a875`, printed on the run's summary page.
-<https://github.com/amrhamdy3/XZprv/actions/runs/51113816599>
-That run filled the row with the cell script as it stood then, which reported its
-own nine checks. The cell script now runs the matrix's cell and reports the
-matrix's checks, so the next green run of that workflow is the one that fills
-this row in the shape below; until it lands, the row rests on the 22 Dec run and
-on `tests/test_matrix_polyseed.py`, which drives the same cell against a scripted
-engine and chain. One part of the passphrase cell is still unproven on the chain:
-the polyseed encryption passphrase, which is proven offline only.
+matrix's own cell on it, and `.github/workflows/polyseed-master.yml` builds a
+pinned monero commit and does that from it. The workflow proves first, from the
+tree it built and from the built `monero-wallet-rpc`, that a 16-word phrase
+reaches the polyseed decoder (`scripts/polyseed_source_proof.py`), and it gates
+on the report's content rather than on a script's exit code. The report it writes
+is `evidence/polyseed-cell-master-<xzprv sha7>-<monero sha7>.json`, in the shape
+`xzprv/live/polyseed_evidence.py` builds: the monero commit and binary hashes,
+the checks counted by side, the controls that had to fail, and the parts this run
+leaves unproven.
+
+The 22 Dec run (`51113816599`, monero master `83d90c7`) is history, not the
+current shape: it ran the cell script as it stood then and printed that script's
+own nine checks, and its expected address was the engine's. `tests/test_matrix_polyseed.py`
+drives the current cell against a scripted engine and chain, and
+`tests/test_polyseed_evidence.py` holds the evidence rules. One part of the
+passphrase cell is still unproven on the chain: the polyseed encryption
+passphrase, which is proven offline only.
 
 ## The matrix
 
@@ -88,10 +109,10 @@ wallet.
 | cell | status | the checks that carry it |
 | --- | --- | --- |
 | legacy 25-word | proven | `legacy_seed_restores_the_address_the_chain_paid`, `legacy_restore_balance_equals_the_chain_payment`, `legacy_restore_names_the_chain_transaction`, `the_comparison_can_fail` |
-| seed offset | proven | `a_seed_offset_changes_the_wallet_it_derives`, `offset_restore_matches_the_chain`, `a_missing_offset_is_reported_as_a_different_wallet`, `a_wrong_offset_is_reported_as_a_different_wallet` |
+| seed offset | **engine self-consistent**, not proven | `a_seed_offset_changes_the_wallet_it_derives`, `offset_restore_matches_the_chain`, `a_missing_offset_is_reported_as_a_different_wallet`, `a_wrong_offset_is_reported_as_a_different_wallet`. Every one of them compares the engine with an address the same engine derived: nothing independent derives the offset wallet yet, so the row shows the engine agrees with itself about the offset |
 | passphrase (wallet password) | proven | `a_wallet_password_does_not_change_the_restored_wallet`, `a_wrong_wallet_password_is_refused_by_the_engine` |
 | passphrase (polyseed encryption) | **unproven on the chain**; proven offline | `tests/test_seedformats.py`: the right passphrase recovers the published secret, a wrong one produces a phrase that still validates with a different secret |
-| polyseed 16-word | a restore when the engine reads the format, a recorded refusal when it does not | with an engine that reads polyseed: `polyseed_engine_reads_the_format`, `polyseed_restore_returns_the_address_the_chain_paid`, `polyseed_restore_balance_equals_the_chain_coinbase`, `polyseed_restore_names_the_coinbase_transactions`, `the_polyseed_comparison_can_fail`, `polyseed_restore_needs_no_height_from_the_user`; with the pinned release: `the_pinned_engine_refuses_a_polyseed_and_says_why`, `a_refused_polyseed_leaves_no_wallet_behind`. The restore checks have not yet been run against a polyseed-capable engine by this repository's own matrix: run 51113816599 (<https://github.com/amrhamdy3/XZprv/actions/runs/51113816599>) proved the restore with the cell script as it stood on 22 Dec, and `tests/test_matrix_polyseed.py` drives the same cell offline |
+| polyseed 16-word | a restore when the engine reads the format, a recorded refusal when it does not | with an engine that reads polyseed: `polyseed_decoder_derives_the_address_the_engine_restores`, `polyseed_restore_returns_the_address_the_chain_paid`, `polyseed_restore_balance_equals_the_chain_coinbase`, `polyseed_restore_names_the_coinbase_transactions`, `the_polyseed_comparison_can_fail`, `polyseed_restore_needs_no_height_from_the_user`, `polyseed_cell_mined_the_blocks_it_expects`, `polyseed_restore_at_a_later_height_excludes_the_earlier_blocks`; with the current release: `the_pinned_engine_refuses_a_polyseed_and_says_why`, `a_refused_polyseed_leaves_no_wallet_behind`, `a_legacy_restore_succeeds_in_the_same_process`. The full set is `CELL_CHECK_SETS` in `xzprv/live/xmr_matrix.py`, and a cell whose recorded names are not exactly that set is a failed report |
 
 Every check has a sentence saying what it proves, in `MATRIX_CHECKS` in
 `xzprv/live/xmr_matrix.py`. `tests/test_restore_matrix.py` fails if a check runs
@@ -202,6 +223,16 @@ same, and why the refusal is still a proven behaviour of that release.
 The format is in Monero master and in no release. Read from the record rather
 than recalled:
 
+- **The current release refuses a 16-word phrase, master reads it, and the next
+  release branch will.** v0.18.5.5 contains no polyseed code at all: it refuses a
+  16-word phrase in `src/mnemonics/electrum-words.cpp` because that tag accepts
+  only 12, 24 or 25 words. Master reads it since `c8699f24`, merged as
+  `43c31c2a` ("Merge pull request #10765") on 20 Sep 2026, which added
+  `src/mnemonics/polyseed`, the `external/polyseed` submodule at `91b0a954`, and
+  the wallet2, Wallet API, CLI and RPC wiring. The unreleased `release-v0.19`
+  branch (cut 31 Jul 2026) has it backported on 7 Nov 2026 (`d5defd99b`) with
+  four follow-up fixes. "No released engine reads polyseed" is true today and is
+  not a statement about the next release.
 - `monero-project/monero` PR #10765 merged polyseed support into master on
   20 September 2026; PR #11385, merged 2 October 2026, is the follow-up that
   wipes the stack buffers in `src/mnemonics/polyseed/pbkdf2.c`.
