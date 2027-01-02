@@ -1,0 +1,1723 @@
+{
+ "what": "the restore claim's twelve checks, against a node this build mined, where the chain does not show every amount the claim states",
+ "synthetic": true,
+ "funds": "none: a throwaway local chain and throwaway wallets",
+ "network": "regtest",
+ "public_network_contacted": false,
+ "monero_binaries": {
+  "monerod": "Monero 'Fluorine Fermi' (v0.18.5.5-release)",
+  "monero-wallet-rpc": "Monero 'Fluorine Fermi' (v0.18.5.5-release)"
+ },
+ "hidden_amount_payment": {
+  "decoy_blocks": 40,
+  "funding_txid": "9896eaede35a143446e70dae870aa0f9415038bbe58c74576a91a5ad5b9de1e5",
+  "funded_piconero": 386494506423315,
+  "payment_txid": "bb5aa3da7efcde368d290ee7ec5e4a244a68f9dfcdb3afb5ba6c20409769511c",
+  "paid_piconero": 1500000000000,
+  "payment_fee_piconero": 1808400000,
+  "subaddress": "8BevokhCehFTJrmCSSMVF6dfakStygBabhB9UMCAHV1TAU1pYQt7Y4t9ssYp2dM7AcS8YrTCayJa2TPSaMH1TqgFKupp3Sm"
+ },
+ "chain": {
+  "address": "127.0.0.1:40951",
+  "nettype": "fakechain",
+  "network": "regtest",
+  "height": 139,
+  "tip_height": 138,
+  "version": "0.18.5.5-release",
+  "synchronized": true,
+  "blocks_mined": 70,
+  "anchor_height": 138,
+  "anchor_hash": "d175ffff906d397c3188eee80c8753ebd3a3e464fae431bb8a3a914e79f8d166",
+  "receipts": 89,
+  "receipt_heights": [
+   52,
+   53,
+   54,
+   55,
+   56,
+   57,
+   58,
+   59,
+   60,
+   61,
+   62,
+   63,
+   64,
+   65,
+   66,
+   67,
+   68,
+   69,
+   70,
+   71,
+   72,
+   73,
+   74,
+   75,
+   76,
+   77,
+   78,
+   79,
+   80,
+   81,
+   82,
+   83,
+   84,
+   85,
+   86,
+   87,
+   88,
+   89,
+   90,
+   91,
+   92,
+   93,
+   94,
+   95,
+   96,
+   97,
+   98,
+   99,
+   100,
+   101,
+   102,
+   103,
+   104,
+   105,
+   106,
+   107,
+   108,
+   109,
+   110,
+   111,
+   111,
+   112,
+   113,
+   114,
+   115,
+   116,
+   117,
+   118,
+   119,
+   120,
+   121,
+   122,
+   123,
+   124,
+   125,
+   125,
+   126,
+   127,
+   128,
+   129,
+   130,
+   131,
+   132,
+   133,
+   134,
+   135,
+   136,
+   137,
+   138
+  ],
+  "spent_receipts_left_out": 11
+ },
+ "claim": {
+  "schema": "xzprv-restore-claim-v1",
+  "network": "regtest",
+  "software": "xzprv restore_claim_live",
+  "anchor": {
+   "height": 138,
+   "hash": "d175ffff906d397c3188eee80c8753ebd3a3e464fae431bb8a3a914e79f8d166"
+  },
+  "sealed_at": "2027-01-02T02:27:06Z",
+  "total_piconero": 3062490497309844,
+  "addresses": [
+   {
+    "index": 0,
+    "address": "44e1AeL4bNjJTYi3GB4QWxXcodEJCSkWD7csPV6zMbqKDgM64LA3FjUXP6CihqoVp9A3CC4xUnzYGXNX1VDqSUUnLc1PXdy",
+    "outputs": [
+     {
+      "txid": "7d2c0319578c0502bd6cb865e92feeab757bf9fdd1c0094da8d7451b140a14f0",
+      "index": 0,
+      "height": 52,
+      "amount_piconero": 35180916148794,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "073d5aead4e85fa941b7daf98bd39b7c63b8a2898cce28a7619ef6504a5c2085",
+      "index": 0,
+      "height": 53,
+      "amount_piconero": 35180849046522,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "4639c1a1cb210873233649af831d9dc7d64f2bc968921a836f2d79923535cd6f",
+      "index": 0,
+      "height": 54,
+      "amount_piconero": 35180781944378,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "ad131c0a768fe45f3eda7a3e53f77a0db9ed21eac08fbced14da35520ec1568a",
+      "index": 0,
+      "height": 55,
+      "amount_piconero": 35180714842361,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "74d96d9da18297005ccefd74b3af282e7f142cbf6d0d2f1891bbfd25956b831f",
+      "index": 0,
+      "height": 56,
+      "amount_piconero": 35180647740473,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "fe0c49bef464da53f565e25079f82e66bdc2e70ea4e68d412f46cb450ecb4d24",
+      "index": 0,
+      "height": 57,
+      "amount_piconero": 35180580638713,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "4a0fa5af68f5ceae8ebe8228b92da9fb2919cfef1fb9e0673828e8d05653224d",
+      "index": 0,
+      "height": 58,
+      "amount_piconero": 35180513537080,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "27f50ff5df382097e90ec6e2b3007917aa5aff4ca93174da0a13b5f7962b6cea",
+      "index": 0,
+      "height": 59,
+      "amount_piconero": 35180446435576,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "91f5a6dd0c92a973cae91e84b02cad89e7ac5320d5b83481b5b0f6c788af1a49",
+      "index": 0,
+      "height": 60,
+      "amount_piconero": 35180379334199,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "520e3485b977590ee05fb72fc5809cffd71020f404f60f6f341d156c29c9c7ee",
+      "index": 0,
+      "height": 61,
+      "amount_piconero": 35180312232951,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "4263e12f7a57867b8fa082006527a3180addbb68206b881deaef340144e2cac5",
+      "index": 0,
+      "height": 62,
+      "amount_piconero": 35180245131830,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "4962dae3c708d1d75f62ca18cb844543d64cebc491bacd4bab3d1c9a75ec2875",
+      "index": 0,
+      "height": 63,
+      "amount_piconero": 35180178030838,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "46bbad82c7163e3169b4892fa14450917ab8ec7f9c66f5bc1f3f8f9dbb60bdc0",
+      "index": 0,
+      "height": 64,
+      "amount_piconero": 35180110929974,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "2908404db332f9c1c48761a5b32580c8d33d0b9515d9809bb2732f970d2417d5",
+      "index": 0,
+      "height": 65,
+      "amount_piconero": 35180043829237,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "7f08a7a59e21dc57bd4aebcf3ae5d6d106ae72fee0f05011fdf818e869c46999",
+      "index": 0,
+      "height": 66,
+      "amount_piconero": 35179976728629,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "b951c0784ff0435f79bd32d4f127ca80495b1f56bc060faa5dd190282cf217aa",
+      "index": 0,
+      "height": 67,
+      "amount_piconero": 35179909628148,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "d3ee6b1498768d511212ad2e0a6a118fffa10dc8e8a9b9b9a83572a9735ddad1",
+      "index": 0,
+      "height": 68,
+      "amount_piconero": 35179842527796,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "82f266e6c588c1831163d4b622eb824d8ecd8a1533dda7970d0934986ab50f1f",
+      "index": 0,
+      "height": 69,
+      "amount_piconero": 35179775427571,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "b5bf6cb70989943a4a93934a006c195edb1cfa2c14e90445b85492ddc9a96c25",
+      "index": 0,
+      "height": 70,
+      "amount_piconero": 35179708327474,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "f1448b4dce11a488e5919795f419d9663510eec3747029977b10f8f79591d7a4",
+      "index": 0,
+      "height": 71,
+      "amount_piconero": 35179641227506,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "0d180309280119ba5cb930dc8867aa3ec892ff1ff3a5322132c064d408fb264b",
+      "index": 0,
+      "height": 72,
+      "amount_piconero": 35179574127665,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "3833707894bff3b3771ba33a7136db96a7dc07fdd2b32b798f4059a44aa61359",
+      "index": 0,
+      "height": 73,
+      "amount_piconero": 35179507027953,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "104f686f44316d3f3491c2290c77df2df0ef70b5aa424cd0c243c676aba1e3fd",
+      "index": 0,
+      "height": 74,
+      "amount_piconero": 35179439928368,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "306f99753ae49cbae3ad93074f2433d7b8a2099e1e84994b4b413ab7f9a4b5c3",
+      "index": 0,
+      "height": 75,
+      "amount_piconero": 35179372828911,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "8d440dfa8f196314c75dd257d2e0af7b91683afc670afbfa9684134098da4546",
+      "index": 0,
+      "height": 76,
+      "amount_piconero": 35179305729583,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "9bcbd16c98519a3306a29ef904ef46e367d6c634ec017cc6a780eb61d4e04cb2",
+      "index": 0,
+      "height": 77,
+      "amount_piconero": 35179238630382,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "60bfea4c10ccf781ae6e57e5ecbc4935e0802835777c80a8b2cfa26c0d064569",
+      "index": 0,
+      "height": 78,
+      "amount_piconero": 35179171531309,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "f47b876667815923a65269a7af4adc386d7d5fa4bd978c3e0ebb0b6803792fb9",
+      "index": 0,
+      "height": 79,
+      "amount_piconero": 35179104432365,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "1e865c9863d7651d79d848a22d54eab07add76f818eca3352294636d54b72908",
+      "index": 0,
+      "height": 80,
+      "amount_piconero": 35179037333548,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "1d9cf9690fa78860b997effbff514da4793be6f06f5118ed4b9085324e9f6162",
+      "index": 0,
+      "height": 81,
+      "amount_piconero": 35178970234859,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "204a53ef1c995dc790eb6d4ba318d769e56b3d51c88bf1280e06b40bc2d7e673",
+      "index": 0,
+      "height": 82,
+      "amount_piconero": 35178903136298,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "d5a5925edff1c1e9defc0689b1f805534919fb1effffad8ccbdcc81b92c0bfcb",
+      "index": 0,
+      "height": 83,
+      "amount_piconero": 35178836037865,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "80e30954f657a22260714de9e0dd4cbdfef14880cb6089275114c83ecdd7f21e",
+      "index": 0,
+      "height": 84,
+      "amount_piconero": 35178768939561,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "668ed70717d4cef0605ae7d0215550fa0b237087191f128db4b6d442dec7b9c8",
+      "index": 0,
+      "height": 85,
+      "amount_piconero": 35178701841384,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "6e8636dffcce3cf271478ac1ca385d94d61014c0f0b883a033e91261b6ac9926",
+      "index": 0,
+      "height": 86,
+      "amount_piconero": 35178634743335,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "f4cceca8e2f846a3410f9cac70657ebac5ef07950b0efb8941d9d0e8af01cd0d",
+      "index": 0,
+      "height": 87,
+      "amount_piconero": 35178567645414,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "b364dd07335670b4b5ff9674b00ba95da0dea70479d39d1ab56e3a508a62ffa5",
+      "index": 0,
+      "height": 88,
+      "amount_piconero": 35178500547621,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "c18a106433d64e68ee6f9ee8ed41eff4e00050e037ae486d03658564c5a6c55e",
+      "index": 0,
+      "height": 89,
+      "amount_piconero": 35178433449956,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "1c7cc4f3a707e089f4a3b9fd0ef9c8accebccb3e743cc1e0b0c564998f9a6fee",
+      "index": 0,
+      "height": 90,
+      "amount_piconero": 35178366352419,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "c8b98405a794028186ff9c2160347660062fd928b5a6e9072845786ad8c5a2d3",
+      "index": 0,
+      "height": 91,
+      "amount_piconero": 35178299255010,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "8404fb18ae25aba58a0cb48f7d950236f881299bad3d21a709cfc61952588827",
+      "index": 0,
+      "height": 92,
+      "amount_piconero": 35178232157729,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "0a4633575da75020f2b7e21330291e88a7156fbcbebb1bd0ace8edb20a3b7031",
+      "index": 0,
+      "height": 93,
+      "amount_piconero": 35178165060576,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "15ff6ff0d99994c66c29d7ef66ab3dd247e524bd7b029e66200c609c8c2df6c6",
+      "index": 0,
+      "height": 94,
+      "amount_piconero": 35178097963551,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "b192630941ed8d155333bf190c619531817c83f11b22ba40e0572710df348e12",
+      "index": 0,
+      "height": 95,
+      "amount_piconero": 35178030866654,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "c69651aa082d4045afa25f75ae881b00d9beceb053919c7b00fca6e2ba851ca0",
+      "index": 0,
+      "height": 96,
+      "amount_piconero": 35177963769885,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "07fab819418227af71c2343511a689b69493a2420e5ba489c65b91ee3018d1b2",
+      "index": 0,
+      "height": 97,
+      "amount_piconero": 35177896673244,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "8c4a0355fecb47124c8e540d2c8355d575672ba17b775b438fbbf98e21897fff",
+      "index": 0,
+      "height": 98,
+      "amount_piconero": 35177829576731,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "869ca0624629b8f7a4d8e08e4be3621dd699136d18c4da1e959c812a9d39910f",
+      "index": 0,
+      "height": 99,
+      "amount_piconero": 35177762480346,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "12448b384463489897c70d6f2830b75f454e228ccc9dd9532c745fe363c58877",
+      "index": 0,
+      "height": 100,
+      "amount_piconero": 35177695384089,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "12c5f754c3c0013a48478f79729294d31d2db559342b23d0416202de8871fa7c",
+      "index": 0,
+      "height": 101,
+      "amount_piconero": 35177628287959,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "5aafabecbe7d3561d6de091e4bda71c09eea22e3c58ec81bbc36cb145556d86a",
+      "index": 0,
+      "height": 102,
+      "amount_piconero": 35177561191958,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "a943a12cfe4782e3b161b57989ff1913f11dd7cbc515cbd8a373034bfc870340",
+      "index": 0,
+      "height": 103,
+      "amount_piconero": 35177494096085,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "294efdff98ab6d22cb8e3444153c1ce6dcbdd75c5719bf1a8ba53d8e04ab477e",
+      "index": 0,
+      "height": 104,
+      "amount_piconero": 35177427000340,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "5575128bae808ac443edc70a8c1aafbf2c3f13fe04d385e06a8ab16d12f94b29",
+      "index": 0,
+      "height": 105,
+      "amount_piconero": 35177359904722,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "deca1b2a1b7da9ecd298c24130278fd8206293a894847378f3a8c6e5ad9279fd",
+      "index": 0,
+      "height": 106,
+      "amount_piconero": 35177292809233,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "6198d2dbcfd22c683de30f4b8ab7cf23712636273a68534da3c713d3a7cbd959",
+      "index": 0,
+      "height": 107,
+      "amount_piconero": 35177225713872,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "4a536c463d1dd03891b4fef1ea2105dfec62b038e9a317c1d991d8e1ea3a1f8d",
+      "index": 0,
+      "height": 108,
+      "amount_piconero": 35177158618638,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "3c7cb0e27a50a21ecd7ecf718c9ef59a9bf57a8afb3f183b7cd2ee0efe563b07",
+      "index": 0,
+      "height": 109,
+      "amount_piconero": 35177091523533,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "6e3d190a379566f2be6d752a5cabb33e011c69b30bfe82bfe9a80d23fc16c577",
+      "index": 0,
+      "height": 110,
+      "amount_piconero": 35177024428556,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "7e84071eda7cc9aa406a101063ec21f67893b5cc5113fb790569a6c6917d7627",
+      "index": 0,
+      "height": 111,
+      "amount_piconero": 35186673733706,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "9896eaede35a143446e70dae870aa0f9415038bbe58c74576a91a5ad5b9de1e5",
+      "index": 0,
+      "height": 111,
+      "amount_piconero": 490283600000,
+      "amount_source": "wallet-decryption"
+     },
+     {
+      "txid": "6cd353f3777ceb426a3f079fef3733b1d78931f07a6e80c1432ed3c6b5761cb4",
+      "index": 0,
+      "height": 112,
+      "amount_piconero": 35176890238985,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "d9086fed46857172ffb9d099388fe2e0c93d878a2b6997e847efc0ee99d1ff37",
+      "index": 0,
+      "height": 113,
+      "amount_piconero": 35176823144391,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "157fea72a7281587bd7aa586de07a7c3a4e025f6cd5cefce3542215e873a24d1",
+      "index": 0,
+      "height": 114,
+      "amount_piconero": 35176756049926,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "c0d58c7a9ea86cb2fb587ed037a04528734e430eb2019e91b7d8ab499e55e441",
+      "index": 0,
+      "height": 115,
+      "amount_piconero": 35176688955588,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "c7e7a786b8d68088c73c9149fef3ae3bebd784e8cdb005336b0de28fee6a3914",
+      "index": 0,
+      "height": 116,
+      "amount_piconero": 35176621861378,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "ea1374079709bb273432d698e6d8fcbf6c7060d60061e361f63474a251793d5d",
+      "index": 0,
+      "height": 117,
+      "amount_piconero": 35176554767297,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "222225ee0792a3fcf9670b942bafa5794d36c838e51b46bd2a3c70648ea6b29f",
+      "index": 0,
+      "height": 118,
+      "amount_piconero": 35176487673343,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "fafa47c36b999f243b8decb9aa72d085ed1077c8900eed44b539995526c2f007",
+      "index": 0,
+      "height": 119,
+      "amount_piconero": 35176420579517,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "ed3dd8210176bf78e7a34bce522911b5980bbad0c544b6531d12e45ec705539e",
+      "index": 0,
+      "height": 120,
+      "amount_piconero": 35176353485820,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "2fe8b46ac83b1e1dd90fdb47a50141fa591f6b87c09047316775637366b26032",
+      "index": 0,
+      "height": 121,
+      "amount_piconero": 35176286392250,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "e24f5b716a5d77b0d80896cc795311123a3036ac8d619bfe8d585ddfba91c7c1",
+      "index": 0,
+      "height": 122,
+      "amount_piconero": 35176219298808,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "98a06485b774ecebcd5dc4da6192f04afa91d55ee0330fd78dd68db6e77a61ed",
+      "index": 0,
+      "height": 123,
+      "amount_piconero": 35176152205495,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "2eb5b2f6c04404fbb92dad75aa024ada67de5fafa79fb0731cac580e78d475ca",
+      "index": 0,
+      "height": 124,
+      "amount_piconero": 35176085112309,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "8feb7be82c6250f20de078803b7c08edd514404a37f90778482c79c6fae6f68e",
+      "index": 0,
+      "height": 125,
+      "amount_piconero": 35177826419251,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "26798ad52443ee436f4133da603199cf45b99b438509ea09a75e550a8e0405e3",
+      "index": 0,
+      "height": 126,
+      "amount_piconero": 35175950926321,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "572d787976ce8828202e3a2b174791d6c41ec64bb173315ac7864a1d3d0a08f6",
+      "index": 0,
+      "height": 127,
+      "amount_piconero": 35175883833519,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "82503249d1c6df0ecbf9b3b2ec7d5b8c212b346c4b67134075d53fad85f776ff",
+      "index": 0,
+      "height": 128,
+      "amount_piconero": 35175816740845,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "f97b0566099a8bf42624c60c6a2d46f1eb24d863fb562cccd7ba38295d667d18",
+      "index": 0,
+      "height": 129,
+      "amount_piconero": 35175749648299,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "f8d35be29abc330233acfedf28e4a96c89714e1a3c284ca31ea0c71b95e17d60",
+      "index": 0,
+      "height": 130,
+      "amount_piconero": 35175682555881,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "ac6ce3b8608a336c1d58faab4058f5f9e8f4230c94697d52acca92ecf198ffad",
+      "index": 0,
+      "height": 131,
+      "amount_piconero": 35175615463591,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "10ace26f1c5c2af3e9d622d3f563833a01df084253811eb1498a523794e6a68e",
+      "index": 0,
+      "height": 132,
+      "amount_piconero": 35175548371429,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "0e6b37b18bb5fab3fb910a1fca08d810c0491d47f9189370d5f07c4454ce7098",
+      "index": 0,
+      "height": 133,
+      "amount_piconero": 35175481279395,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "bf5d0c8d95c9b2356133ec15b9f318995d03f8e14b9c48787600134e6c7ef0b6",
+      "index": 0,
+      "height": 134,
+      "amount_piconero": 35175414187489,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "73a94d8a6fde0a254cac06708be2e34aa2909e05d8bf8eb746554d91e536027d",
+      "index": 0,
+      "height": 135,
+      "amount_piconero": 35175347095711,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "dacd1b6cb99bf2f9602fe58bcb04cd65800eaafd61ebbe042c2fab8a4321cd01",
+      "index": 0,
+      "height": 136,
+      "amount_piconero": 35175280004061,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "913b7ad977d47fb1f5dc11c83326af7507241787819d77d1df7e6f4924007037",
+      "index": 0,
+      "height": 137,
+      "amount_piconero": 35175212912538,
+      "amount_source": "visible-on-chain"
+     },
+     {
+      "txid": "ac8d8cbd138eaad04cffb2297ff5459ed3748bdbbf15a152fd0b301322ce89d6",
+      "index": 0,
+      "height": 138,
+      "amount_piconero": 35175145821144,
+      "amount_source": "visible-on-chain"
+     }
+    ]
+   },
+   {
+    "index": 1,
+    "address": "8BevokhCehFTJrmCSSMVF6dfakStygBabhB9UMCAHV1TAU1pYQt7Y4t9ssYp2dM7AcS8YrTCayJa2TPSaMH1TqgFKupp3Sm",
+    "outputs": [
+     {
+      "txid": "bb5aa3da7efcde368d290ee7ec5e4a244a68f9dfcdb3afb5ba6c20409769511c",
+      "index": 0,
+      "height": 125,
+      "amount_piconero": 1500000000000,
+      "amount_source": "wallet-decryption"
+     }
+    ]
+   }
+  ],
+  "canonical_bytes": 15352
+ },
+ "container": {
+  "format": "xzprv-sealed-v1",
+  "bytes": 17853,
+  "payload_bytes": 15441,
+  "overhead_bytes": 2412
+ },
+ "restore": {
+  "scanned_height": 139,
+  "addresses": 2,
+  "balance_piconero": 3062490497309844
+ },
+ "pass_case": {
+  "status": "pass",
+  "checks": [
+   {
+    "name": "container_authenticates",
+    "ok": true,
+    "detail": "the container opened under this key and every byte authenticated",
+    "meaning": "the container opens under this key and nothing in it was altered; a claim is only worth checking when the bytes around it are the bytes that were sealed"
+   },
+   {
+    "name": "claim_present",
+    "ok": true,
+    "detail": "the claim names 2 address(es) and 89 receipt(s)",
+    "meaning": "the container carries a restore claim; a container that carries none is reported as such rather than treated as a claim that happens to be empty"
+   },
+   {
+    "name": "claim_well_formed",
+    "ok": true,
+    "detail": "schema xzprv-restore-claim-v1, anchored at height 138, written by xzprv restore_claim_live",
+    "meaning": "the claim parses as a version 1 or version 2 claim: known network, whole-number amounts, no address or output listed twice, no receipt newer than the block it is anchored to, and - in version 2 - a protocol generation per receipt that this build knows"
+   },
+   {
+    "name": "network_agrees",
+    "ok": true,
+    "detail": "claim regtest, chain regtest, restored wallet regtest",
+    "meaning": "the claim, the chain and the restored wallet all name the same network, so nothing is compared across chains"
+   },
+   {
+    "name": "anchor_block_is_on_chain",
+    "ok": true,
+    "detail": "the chain shows a block at height 138",
+    "meaning": "the chain shows a block at the height the claim is anchored to; a claim about a height this chain does not have is not a claim about this chain"
+   },
+   {
+    "name": "anchor_hash_matches",
+    "ok": true,
+    "detail": "chain hash d175ffff906d397c3188eee80c8753ebd3a3e464fae431bb8a3a914e79f8d166, claim hash d175ffff906d397c3188eee80c8753ebd3a3e464fae431bb8a3a914e79f8d166",
+    "meaning": "the hash the chain reports at that height is the hash the claim names, so the claim is about a block that exists here and not about a height someone picked"
+   },
+   {
+    "name": "addresses_recovered",
+    "ok": true,
+    "detail": "every claimed address came back at the index the claim gives it",
+    "meaning": "the restored wallet derives every address the claim lists, at the index the claim gives it"
+   },
+   {
+    "name": "outputs_recovered",
+    "ok": true,
+    "detail": "all 89 claimed receipt(s) came back with the same height and amount",
+    "meaning": "the restored wallet reports every receipt the claim lists, with the same transaction, index, height and amount, inside the same protocol generation: a claim and a restore that name different generations are refused rather than compared"
+   },
+   {
+    "name": "receipts_are_anchored",
+    "ok": true,
+    "detail": "every claimed receipt's transaction is in the block the chain shows at its height",
+    "meaning": "each claimed receipt's transaction is in the block the chain shows at the height the claim gives it, so the receipt is a chain fact and not only a wallet's memory"
+   },
+   {
+    "name": "restored_balances_match_claim",
+    "ok": true,
+    "detail": "the restored balance behind all 2 claimed address(es) is the claimed sum",
+    "meaning": "the restored wallet's balance behind each claimed address is the sum the claim lists for it"
+   },
+   {
+    "name": "no_unclaimed_balance",
+    "ok": true,
+    "detail": "the restored wallet holds nothing outside the claim",
+    "meaning": "the restored wallet reports no balance outside the claim, so a claim that leaves a funded address out is a failed check rather than a smaller claim"
+   },
+   {
+    "name": "scan_reaches_anchor",
+    "ok": true,
+    "detail": "restored wallet scanned to 139, claim anchored at 138",
+    "meaning": "the restored wallet scanned at least to the anchor height, so a balance it reports is a balance at or after the block the claim describes"
+   }
+  ],
+  "failed_checks": [],
+  "claim": {
+   "schema": "xzprv-restore-claim-v1",
+   "network": "regtest",
+   "software": "xzprv restore_claim_live",
+   "anchor": {
+    "height": 138,
+    "hash": "d175ffff906d397c3188eee80c8753ebd3a3e464fae431bb8a3a914e79f8d166"
+   },
+   "sealed_at": "2027-01-02T02:27:06Z",
+   "total_piconero": 3062490497309844,
+   "addresses": [
+    {
+     "index": 0,
+     "address": "44e1AeL4bNjJTYi3GB4QWxXcodEJCSkWD7csPV6zMbqKDgM64LA3FjUXP6CihqoVp9A3CC4xUnzYGXNX1VDqSUUnLc1PXdy",
+     "outputs": [
+      {
+       "txid": "7d2c0319578c0502bd6cb865e92feeab757bf9fdd1c0094da8d7451b140a14f0",
+       "index": 0,
+       "height": 52,
+       "amount_piconero": 35180916148794,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "073d5aead4e85fa941b7daf98bd39b7c63b8a2898cce28a7619ef6504a5c2085",
+       "index": 0,
+       "height": 53,
+       "amount_piconero": 35180849046522,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "4639c1a1cb210873233649af831d9dc7d64f2bc968921a836f2d79923535cd6f",
+       "index": 0,
+       "height": 54,
+       "amount_piconero": 35180781944378,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "ad131c0a768fe45f3eda7a3e53f77a0db9ed21eac08fbced14da35520ec1568a",
+       "index": 0,
+       "height": 55,
+       "amount_piconero": 35180714842361,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "74d96d9da18297005ccefd74b3af282e7f142cbf6d0d2f1891bbfd25956b831f",
+       "index": 0,
+       "height": 56,
+       "amount_piconero": 35180647740473,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "fe0c49bef464da53f565e25079f82e66bdc2e70ea4e68d412f46cb450ecb4d24",
+       "index": 0,
+       "height": 57,
+       "amount_piconero": 35180580638713,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "4a0fa5af68f5ceae8ebe8228b92da9fb2919cfef1fb9e0673828e8d05653224d",
+       "index": 0,
+       "height": 58,
+       "amount_piconero": 35180513537080,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "27f50ff5df382097e90ec6e2b3007917aa5aff4ca93174da0a13b5f7962b6cea",
+       "index": 0,
+       "height": 59,
+       "amount_piconero": 35180446435576,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "91f5a6dd0c92a973cae91e84b02cad89e7ac5320d5b83481b5b0f6c788af1a49",
+       "index": 0,
+       "height": 60,
+       "amount_piconero": 35180379334199,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "520e3485b977590ee05fb72fc5809cffd71020f404f60f6f341d156c29c9c7ee",
+       "index": 0,
+       "height": 61,
+       "amount_piconero": 35180312232951,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "4263e12f7a57867b8fa082006527a3180addbb68206b881deaef340144e2cac5",
+       "index": 0,
+       "height": 62,
+       "amount_piconero": 35180245131830,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "4962dae3c708d1d75f62ca18cb844543d64cebc491bacd4bab3d1c9a75ec2875",
+       "index": 0,
+       "height": 63,
+       "amount_piconero": 35180178030838,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "46bbad82c7163e3169b4892fa14450917ab8ec7f9c66f5bc1f3f8f9dbb60bdc0",
+       "index": 0,
+       "height": 64,
+       "amount_piconero": 35180110929974,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "2908404db332f9c1c48761a5b32580c8d33d0b9515d9809bb2732f970d2417d5",
+       "index": 0,
+       "height": 65,
+       "amount_piconero": 35180043829237,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "7f08a7a59e21dc57bd4aebcf3ae5d6d106ae72fee0f05011fdf818e869c46999",
+       "index": 0,
+       "height": 66,
+       "amount_piconero": 35179976728629,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "b951c0784ff0435f79bd32d4f127ca80495b1f56bc060faa5dd190282cf217aa",
+       "index": 0,
+       "height": 67,
+       "amount_piconero": 35179909628148,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "d3ee6b1498768d511212ad2e0a6a118fffa10dc8e8a9b9b9a83572a9735ddad1",
+       "index": 0,
+       "height": 68,
+       "amount_piconero": 35179842527796,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "82f266e6c588c1831163d4b622eb824d8ecd8a1533dda7970d0934986ab50f1f",
+       "index": 0,
+       "height": 69,
+       "amount_piconero": 35179775427571,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "b5bf6cb70989943a4a93934a006c195edb1cfa2c14e90445b85492ddc9a96c25",
+       "index": 0,
+       "height": 70,
+       "amount_piconero": 35179708327474,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "f1448b4dce11a488e5919795f419d9663510eec3747029977b10f8f79591d7a4",
+       "index": 0,
+       "height": 71,
+       "amount_piconero": 35179641227506,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "0d180309280119ba5cb930dc8867aa3ec892ff1ff3a5322132c064d408fb264b",
+       "index": 0,
+       "height": 72,
+       "amount_piconero": 35179574127665,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "3833707894bff3b3771ba33a7136db96a7dc07fdd2b32b798f4059a44aa61359",
+       "index": 0,
+       "height": 73,
+       "amount_piconero": 35179507027953,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "104f686f44316d3f3491c2290c77df2df0ef70b5aa424cd0c243c676aba1e3fd",
+       "index": 0,
+       "height": 74,
+       "amount_piconero": 35179439928368,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "306f99753ae49cbae3ad93074f2433d7b8a2099e1e84994b4b413ab7f9a4b5c3",
+       "index": 0,
+       "height": 75,
+       "amount_piconero": 35179372828911,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "8d440dfa8f196314c75dd257d2e0af7b91683afc670afbfa9684134098da4546",
+       "index": 0,
+       "height": 76,
+       "amount_piconero": 35179305729583,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "9bcbd16c98519a3306a29ef904ef46e367d6c634ec017cc6a780eb61d4e04cb2",
+       "index": 0,
+       "height": 77,
+       "amount_piconero": 35179238630382,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "60bfea4c10ccf781ae6e57e5ecbc4935e0802835777c80a8b2cfa26c0d064569",
+       "index": 0,
+       "height": 78,
+       "amount_piconero": 35179171531309,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "f47b876667815923a65269a7af4adc386d7d5fa4bd978c3e0ebb0b6803792fb9",
+       "index": 0,
+       "height": 79,
+       "amount_piconero": 35179104432365,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "1e865c9863d7651d79d848a22d54eab07add76f818eca3352294636d54b72908",
+       "index": 0,
+       "height": 80,
+       "amount_piconero": 35179037333548,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "1d9cf9690fa78860b997effbff514da4793be6f06f5118ed4b9085324e9f6162",
+       "index": 0,
+       "height": 81,
+       "amount_piconero": 35178970234859,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "204a53ef1c995dc790eb6d4ba318d769e56b3d51c88bf1280e06b40bc2d7e673",
+       "index": 0,
+       "height": 82,
+       "amount_piconero": 35178903136298,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "d5a5925edff1c1e9defc0689b1f805534919fb1effffad8ccbdcc81b92c0bfcb",
+       "index": 0,
+       "height": 83,
+       "amount_piconero": 35178836037865,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "80e30954f657a22260714de9e0dd4cbdfef14880cb6089275114c83ecdd7f21e",
+       "index": 0,
+       "height": 84,
+       "amount_piconero": 35178768939561,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "668ed70717d4cef0605ae7d0215550fa0b237087191f128db4b6d442dec7b9c8",
+       "index": 0,
+       "height": 85,
+       "amount_piconero": 35178701841384,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "6e8636dffcce3cf271478ac1ca385d94d61014c0f0b883a033e91261b6ac9926",
+       "index": 0,
+       "height": 86,
+       "amount_piconero": 35178634743335,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "f4cceca8e2f846a3410f9cac70657ebac5ef07950b0efb8941d9d0e8af01cd0d",
+       "index": 0,
+       "height": 87,
+       "amount_piconero": 35178567645414,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "b364dd07335670b4b5ff9674b00ba95da0dea70479d39d1ab56e3a508a62ffa5",
+       "index": 0,
+       "height": 88,
+       "amount_piconero": 35178500547621,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "c18a106433d64e68ee6f9ee8ed41eff4e00050e037ae486d03658564c5a6c55e",
+       "index": 0,
+       "height": 89,
+       "amount_piconero": 35178433449956,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "1c7cc4f3a707e089f4a3b9fd0ef9c8accebccb3e743cc1e0b0c564998f9a6fee",
+       "index": 0,
+       "height": 90,
+       "amount_piconero": 35178366352419,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "c8b98405a794028186ff9c2160347660062fd928b5a6e9072845786ad8c5a2d3",
+       "index": 0,
+       "height": 91,
+       "amount_piconero": 35178299255010,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "8404fb18ae25aba58a0cb48f7d950236f881299bad3d21a709cfc61952588827",
+       "index": 0,
+       "height": 92,
+       "amount_piconero": 35178232157729,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "0a4633575da75020f2b7e21330291e88a7156fbcbebb1bd0ace8edb20a3b7031",
+       "index": 0,
+       "height": 93,
+       "amount_piconero": 35178165060576,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "15ff6ff0d99994c66c29d7ef66ab3dd247e524bd7b029e66200c609c8c2df6c6",
+       "index": 0,
+       "height": 94,
+       "amount_piconero": 35178097963551,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "b192630941ed8d155333bf190c619531817c83f11b22ba40e0572710df348e12",
+       "index": 0,
+       "height": 95,
+       "amount_piconero": 35178030866654,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "c69651aa082d4045afa25f75ae881b00d9beceb053919c7b00fca6e2ba851ca0",
+       "index": 0,
+       "height": 96,
+       "amount_piconero": 35177963769885,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "07fab819418227af71c2343511a689b69493a2420e5ba489c65b91ee3018d1b2",
+       "index": 0,
+       "height": 97,
+       "amount_piconero": 35177896673244,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "8c4a0355fecb47124c8e540d2c8355d575672ba17b775b438fbbf98e21897fff",
+       "index": 0,
+       "height": 98,
+       "amount_piconero": 35177829576731,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "869ca0624629b8f7a4d8e08e4be3621dd699136d18c4da1e959c812a9d39910f",
+       "index": 0,
+       "height": 99,
+       "amount_piconero": 35177762480346,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "12448b384463489897c70d6f2830b75f454e228ccc9dd9532c745fe363c58877",
+       "index": 0,
+       "height": 100,
+       "amount_piconero": 35177695384089,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "12c5f754c3c0013a48478f79729294d31d2db559342b23d0416202de8871fa7c",
+       "index": 0,
+       "height": 101,
+       "amount_piconero": 35177628287959,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "5aafabecbe7d3561d6de091e4bda71c09eea22e3c58ec81bbc36cb145556d86a",
+       "index": 0,
+       "height": 102,
+       "amount_piconero": 35177561191958,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "a943a12cfe4782e3b161b57989ff1913f11dd7cbc515cbd8a373034bfc870340",
+       "index": 0,
+       "height": 103,
+       "amount_piconero": 35177494096085,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "294efdff98ab6d22cb8e3444153c1ce6dcbdd75c5719bf1a8ba53d8e04ab477e",
+       "index": 0,
+       "height": 104,
+       "amount_piconero": 35177427000340,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "5575128bae808ac443edc70a8c1aafbf2c3f13fe04d385e06a8ab16d12f94b29",
+       "index": 0,
+       "height": 105,
+       "amount_piconero": 35177359904722,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "deca1b2a1b7da9ecd298c24130278fd8206293a894847378f3a8c6e5ad9279fd",
+       "index": 0,
+       "height": 106,
+       "amount_piconero": 35177292809233,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "6198d2dbcfd22c683de30f4b8ab7cf23712636273a68534da3c713d3a7cbd959",
+       "index": 0,
+       "height": 107,
+       "amount_piconero": 35177225713872,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "4a536c463d1dd03891b4fef1ea2105dfec62b038e9a317c1d991d8e1ea3a1f8d",
+       "index": 0,
+       "height": 108,
+       "amount_piconero": 35177158618638,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "3c7cb0e27a50a21ecd7ecf718c9ef59a9bf57a8afb3f183b7cd2ee0efe563b07",
+       "index": 0,
+       "height": 109,
+       "amount_piconero": 35177091523533,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "6e3d190a379566f2be6d752a5cabb33e011c69b30bfe82bfe9a80d23fc16c577",
+       "index": 0,
+       "height": 110,
+       "amount_piconero": 35177024428556,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "7e84071eda7cc9aa406a101063ec21f67893b5cc5113fb790569a6c6917d7627",
+       "index": 0,
+       "height": 111,
+       "amount_piconero": 35186673733706,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "9896eaede35a143446e70dae870aa0f9415038bbe58c74576a91a5ad5b9de1e5",
+       "index": 0,
+       "height": 111,
+       "amount_piconero": 490283600000,
+       "amount_source": "wallet-decryption"
+      },
+      {
+       "txid": "6cd353f3777ceb426a3f079fef3733b1d78931f07a6e80c1432ed3c6b5761cb4",
+       "index": 0,
+       "height": 112,
+       "amount_piconero": 35176890238985,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "d9086fed46857172ffb9d099388fe2e0c93d878a2b6997e847efc0ee99d1ff37",
+       "index": 0,
+       "height": 113,
+       "amount_piconero": 35176823144391,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "157fea72a7281587bd7aa586de07a7c3a4e025f6cd5cefce3542215e873a24d1",
+       "index": 0,
+       "height": 114,
+       "amount_piconero": 35176756049926,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "c0d58c7a9ea86cb2fb587ed037a04528734e430eb2019e91b7d8ab499e55e441",
+       "index": 0,
+       "height": 115,
+       "amount_piconero": 35176688955588,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "c7e7a786b8d68088c73c9149fef3ae3bebd784e8cdb005336b0de28fee6a3914",
+       "index": 0,
+       "height": 116,
+       "amount_piconero": 35176621861378,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "ea1374079709bb273432d698e6d8fcbf6c7060d60061e361f63474a251793d5d",
+       "index": 0,
+       "height": 117,
+       "amount_piconero": 35176554767297,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "222225ee0792a3fcf9670b942bafa5794d36c838e51b46bd2a3c70648ea6b29f",
+       "index": 0,
+       "height": 118,
+       "amount_piconero": 35176487673343,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "fafa47c36b999f243b8decb9aa72d085ed1077c8900eed44b539995526c2f007",
+       "index": 0,
+       "height": 119,
+       "amount_piconero": 35176420579517,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "ed3dd8210176bf78e7a34bce522911b5980bbad0c544b6531d12e45ec705539e",
+       "index": 0,
+       "height": 120,
+       "amount_piconero": 35176353485820,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "2fe8b46ac83b1e1dd90fdb47a50141fa591f6b87c09047316775637366b26032",
+       "index": 0,
+       "height": 121,
+       "amount_piconero": 35176286392250,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "e24f5b716a5d77b0d80896cc795311123a3036ac8d619bfe8d585ddfba91c7c1",
+       "index": 0,
+       "height": 122,
+       "amount_piconero": 35176219298808,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "98a06485b774ecebcd5dc4da6192f04afa91d55ee0330fd78dd68db6e77a61ed",
+       "index": 0,
+       "height": 123,
+       "amount_piconero": 35176152205495,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "2eb5b2f6c04404fbb92dad75aa024ada67de5fafa79fb0731cac580e78d475ca",
+       "index": 0,
+       "height": 124,
+       "amount_piconero": 35176085112309,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "8feb7be82c6250f20de078803b7c08edd514404a37f90778482c79c6fae6f68e",
+       "index": 0,
+       "height": 125,
+       "amount_piconero": 35177826419251,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "26798ad52443ee436f4133da603199cf45b99b438509ea09a75e550a8e0405e3",
+       "index": 0,
+       "height": 126,
+       "amount_piconero": 35175950926321,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "572d787976ce8828202e3a2b174791d6c41ec64bb173315ac7864a1d3d0a08f6",
+       "index": 0,
+       "height": 127,
+       "amount_piconero": 35175883833519,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "82503249d1c6df0ecbf9b3b2ec7d5b8c212b346c4b67134075d53fad85f776ff",
+       "index": 0,
+       "height": 128,
+       "amount_piconero": 35175816740845,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "f97b0566099a8bf42624c60c6a2d46f1eb24d863fb562cccd7ba38295d667d18",
+       "index": 0,
+       "height": 129,
+       "amount_piconero": 35175749648299,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "f8d35be29abc330233acfedf28e4a96c89714e1a3c284ca31ea0c71b95e17d60",
+       "index": 0,
+       "height": 130,
+       "amount_piconero": 35175682555881,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "ac6ce3b8608a336c1d58faab4058f5f9e8f4230c94697d52acca92ecf198ffad",
+       "index": 0,
+       "height": 131,
+       "amount_piconero": 35175615463591,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "10ace26f1c5c2af3e9d622d3f563833a01df084253811eb1498a523794e6a68e",
+       "index": 0,
+       "height": 132,
+       "amount_piconero": 35175548371429,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "0e6b37b18bb5fab3fb910a1fca08d810c0491d47f9189370d5f07c4454ce7098",
+       "index": 0,
+       "height": 133,
+       "amount_piconero": 35175481279395,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "bf5d0c8d95c9b2356133ec15b9f318995d03f8e14b9c48787600134e6c7ef0b6",
+       "index": 0,
+       "height": 134,
+       "amount_piconero": 35175414187489,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "73a94d8a6fde0a254cac06708be2e34aa2909e05d8bf8eb746554d91e536027d",
+       "index": 0,
+       "height": 135,
+       "amount_piconero": 35175347095711,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "dacd1b6cb99bf2f9602fe58bcb04cd65800eaafd61ebbe042c2fab8a4321cd01",
+       "index": 0,
+       "height": 136,
+       "amount_piconero": 35175280004061,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "913b7ad977d47fb1f5dc11c83326af7507241787819d77d1df7e6f4924007037",
+       "index": 0,
+       "height": 137,
+       "amount_piconero": 35175212912538,
+       "amount_source": "visible-on-chain"
+      },
+      {
+       "txid": "ac8d8cbd138eaad04cffb2297ff5459ed3748bdbbf15a152fd0b301322ce89d6",
+       "index": 0,
+       "height": 138,
+       "amount_piconero": 35175145821144,
+       "amount_source": "visible-on-chain"
+      }
+     ]
+    },
+    {
+     "index": 1,
+     "address": "8BevokhCehFTJrmCSSMVF6dfakStygBabhB9UMCAHV1TAU1pYQt7Y4t9ssYp2dM7AcS8YrTCayJa2TPSaMH1TqgFKupp3Sm",
+     "outputs": [
+      {
+       "txid": "bb5aa3da7efcde368d290ee7ec5e4a244a68f9dfcdb3afb5ba6c20409769511c",
+       "index": 0,
+       "height": 125,
+       "amount_piconero": 1500000000000,
+       "amount_source": "wallet-decryption"
+      }
+     ]
+    }
+   ]
+  },
+  "notes": [
+   "89 receipt(s) claimed: 87 carry an amount the chain shows, 2 carry an amount the wallet decrypted. The chain check anchors the transaction and the block; it does not confirm a decrypted amount, and this report does not call one a chain fact. A receipt's index is the wallet's attribution rather than a position the chain confirms, and the restore comparison is what checks it."
+  ]
+ },
+ "amount_sources": {
+  "visible-on-chain": 87,
+  "wallet-decryption": 2
+ },
+ "amounts_the_chain_does_not_show": [
+  {
+   "txid": "9896eaede35a143446e70dae870aa0f9415038bbe58c74576a91a5ad5b9de1e5",
+   "claimed_index": 0,
+   "vout_outputs": 2,
+   "height": 111,
+   "amount_piconero": 490283600000
+  },
+  {
+   "txid": "bb5aa3da7efcde368d290ee7ec5e4a244a68f9dfcdb3afb5ba6c20409769511c",
+   "claimed_index": 0,
+   "vout_outputs": 2,
+   "height": 125,
+   "amount_piconero": 1500000000000
+  }
+ ],
+ "attestation": {
+  "status": "pass",
+  "checks_run": [
+   "attestation_well_formed",
+   "scheme_is_implemented_here",
+   "signature_verifies",
+   "public_key_is_the_expected_one",
+   "claim_digest_matches",
+   "claim_summary_matches",
+   "anchor_block_is_on_chain",
+   "anchor_hash_matches",
+   "receipts_are_anchored"
+  ],
+  "checks_ok": [
+   "attestation_well_formed",
+   "scheme_is_implemented_here",
+   "signature_verifies",
+   "public_key_is_the_expected_one",
+   "claim_digest_matches",
+   "claim_summary_matches",
+   "anchor_block_is_on_chain",
+   "anchor_hash_matches",
+   "receipts_are_anchored"
+  ],
+  "failed_checks": [],
+  "notes": [
+   "the signature is Ed25519: an attestation is exactly as strong as that scheme, and this build implements no post-quantum one"
+  ],
+  "canonical_bytes": 15594,
+  "receipts": 89,
+  "anchor_height": 138
+ },
+ "attestation_via_cli": {
+  "command": "/usr/bin/python3 -m xzprv backup verify-attestation --attestation <workdir>/attestation-cli/attestation.json --public-key <workdir>/attestation-cli/public.key --chain-daemon 127.0.0.1:40951 --json",
+  "exit_code": 0,
+  "status": "pass",
+  "checks": [
+   "attestation_well_formed",
+   "scheme_is_implemented_here",
+   "signature_verifies",
+   "public_key_is_the_expected_one",
+   "anchor_block_is_on_chain",
+   "anchor_hash_matches",
+   "receipts_are_anchored"
+  ],
+  "stderr": "",
+  "as_expected": true
+ },
+ "attestation_via_cli_with_the_container": {
+  "command": "/usr/bin/python3 -m xzprv backup verify-attestation --attestation <workdir>/attestation-cli/attestation.json --public-key <workdir>/attestation-cli/public.key --chain-daemon 127.0.0.1:40951 --json --container <workdir>/attestation-cli/container.xzb --key <workdir>/attestation-cli/container.key",
+  "exit_code": 0,
+  "status": "pass",
+  "checks": [
+   "attestation_well_formed",
+   "scheme_is_implemented_here",
+   "signature_verifies",
+   "public_key_is_the_expected_one",
+   "claim_digest_matches",
+   "claim_summary_matches",
+   "anchor_block_is_on_chain",
+   "anchor_hash_matches",
+   "receipts_are_anchored"
+  ],
+  "stderr": "",
+  "as_expected": true
+ },
+ "attestation_controls": [
+  {
+   "control": "attestation_of_another_block",
+   "expected_failures": [
+    "signature_verifies",
+    "claim_summary_matches",
+    "anchor_hash_matches"
+   ],
+   "status": "fail",
+   "failed_checks": [
+    "signature_verifies",
+    "claim_summary_matches",
+    "anchor_hash_matches"
+   ],
+   "as_expected": true
+  },
+  {
+   "control": "attestation_signed_by_another_key",
+   "expected_failures": [
+    "public_key_is_the_expected_one"
+   ],
+   "status": "fail",
+   "failed_checks": [
+    "public_key_is_the_expected_one"
+   ],
+   "as_expected": true
+  }
+ ],
+ "attestation_controls_as_expected": true,
+ "controls": [
+  {
+   "control": "anchor_hash_of_another_block",
+   "expected_failures": [
+    "anchor_hash_matches"
+   ],
+   "status": "fail",
+   "failed_checks": [
+    "anchor_hash_matches"
+   ],
+   "as_expected": true
+  },
+  {
+   "control": "receipt_at_the_wrong_height",
+   "expected_failures": [
+    "receipts_are_anchored"
+   ],
+   "status": "fail",
+   "failed_checks": [
+    "outputs_recovered",
+    "receipts_are_anchored"
+   ],
+   "as_expected": true
+  },
+  {
+   "control": "claim_omits_a_receipt",
+   "expected_failures": [
+    "restored_balances_match_claim"
+   ],
+   "status": "fail",
+   "failed_checks": [
+    "restored_balances_match_claim"
+   ],
+   "as_expected": true
+  },
+  {
+   "control": "claim_on_another_network",
+   "expected_failures": [
+    "network_agrees"
+   ],
+   "status": "fail",
+   "failed_checks": [
+    "network_agrees"
+   ],
+   "as_expected": true
+  },
+  {
+   "control": "tampered_container",
+   "expected_failures": [
+    "container_authenticates"
+   ],
+   "status": "fail",
+   "failed_checks": [
+    "container_authenticates"
+   ],
+   "as_expected": true
+  },
+  {
+   "control": "a_decrypted_amount_one_piconero_high",
+   "expected_failures": [
+    "outputs_recovered",
+    "restored_balances_match_claim"
+   ],
+   "status": "fail",
+   "failed_checks": [
+    "outputs_recovered",
+    "restored_balances_match_claim"
+   ],
+   "as_expected": true,
+   "the_chain_did_not_catch_it": true
+  }
+ ],
+ "controls_as_expected": true,
+ "seconds": 50.0,
+ "verdict": "pass",
+ "claims": {
+  "what_it_proves": [
+   "the twelve checks run against a node, not only against a written-down record",
+   "a detached attestation of the same claim verifies against the node that mined the chain, with no recorded file in the way",
+   "an attestation whose anchor is another block's fails against the node, and one signed by a key the verifier was not told to expect fails on the pin",
+   "the claim's receipts are anchored in blocks the node shows, at the heights claimed",
+   "each negative control still fails at the check named for it on a live chain",
+   "on a chain where RingCT is active, a receipt whose amount is encrypted to the wallet's keys is anchored by its transaction and its block, and the claim records that amount as wallet-decryption rather than as a chain fact",
+   "a decrypted amount raised by one piconero is not caught by the chain, which has nothing to compare, and is caught by the restore comparison"
+  ],
+  "what_it_does_not_prove": [
+   "anything about mainnet or a public network: this chain is a local regtest chain",
+   "an amount the chain cannot show: every amount says whether the chain shows it",
+   "when the container was sealed",
+   "that the wallet held nothing else, beyond the check that the restore reports no balance outside the claim",
+   "that the chain confirms an amount on this chain: on it, the amount in a RingCT output is the wallet's decryption, and the check that a wrong one fails is the restore, not the node"
+  ]
+ }
+}
+

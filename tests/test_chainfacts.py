@@ -40,6 +40,26 @@ HAVE_LIBRARIES = _KEY_AGREEMENT_AVAILABLE
 NEEDS_EXTRA = "needs the backup extra: python3 -m pip install 'xzprv[backup]'"
 
 TX1 = "1" * 64
+COINBASE_TX = "4" * 64
+RINGCT_TX = "5" * 64
+
+# Two transactions as monerod decodes them. A coinbase output carries its amount
+# in the clear at every fork, because a miner has to be able to add up what it was
+# paid; a RingCT output carries zero there and the amount in rct_signatures.
+COINBASE_BODY = {
+    "version": 1,
+    "vin": [{"gen": {"height": 60}}],
+    "vout": [{"amount": 60_000_000_000_000, "target": {"key": "0" * 64}}],
+}
+RINGCT_BODY = {
+    "version": 2,
+    "vin": [{"key": {"amount": 0, "key_offsets": [1, 2], "k_image": "1" * 64}}],
+    "vout": [
+        {"amount": 0, "target": {"tagged_key": {"key": "2" * 64, "view_tag": "00"}}},
+        {"amount": 0, "target": {"tagged_key": {"key": "3" * 64, "view_tag": "01"}}},
+    ],
+    "rct_signatures": {"type": 6, "txnFee": 30_000_000, "ecdhInfo": [], "outPk": []},
+}
 TX2 = "2" * 64
 TX3 = "3" * 64
 ANCHOR_HASH = "a" * 64
@@ -59,8 +79,22 @@ def free_port() -> int:
 class Node:
     """A fake monerod: recorded answers, and a count of what was asked."""
 
-    def __init__(self, *, nettype="testnet", blocks=None, header_height_offset=0, break_json=False):
+    def __init__(
+        self,
+        *,
+        nettype="testnet",
+        blocks=None,
+        header_height_offset=0,
+        break_json=False,
+        transactions=None,
+        break_transaction_json=False,
+    ):
         self.nettype = nettype
+        self.transactions = transactions if transactions is not None else {
+            COINBASE_TX: COINBASE_BODY,
+            RINGCT_TX: RINGCT_BODY,
+        }
+        self.break_transaction_json = break_transaction_json
         self.blocks = blocks if blocks is not None else {
             60: {"hash": BLOCK60, "txids": [TX1]},
             70: {"hash": BLOCK70, "txids": [TX2]},
@@ -99,6 +133,17 @@ class Node:
             if block.get("coinbase"):
                 result["miner_tx_hash"] = block["coinbase"]
             return {"result": result}
+        if method == "get_transactions":
+            # Served at /get_transactions rather than under /json_rpc, and it says
+            # "no such transaction" with an empty list rather than an error.
+            txs = []
+            for txid in [str(item) for item in (params.get("txs_hashes") or [])]:
+                body = self.transactions.get(txid)
+                if body is None:
+                    continue
+                text = "not json at all" if self.break_transaction_json else json.dumps(body)
+                txs.append({"as_json": text, "txid": txid})
+            return {"txs": txs}
         return {"error": {"code": -32601, "message": f"Method not found: {method}"}}
 
 
@@ -109,8 +154,16 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", 0) or 0)
         body = json.loads(self.rfile.read(length).decode("utf-8"))
         node = type(self).node
-        node.seen.append(str(body.get("method")))
-        payload = json.dumps({"jsonrpc": "2.0", "id": "0", **node.answer(str(body.get("method")), body.get("params") or {})})
+        # Most methods arrive under /json_rpc with the method in the body; a few,
+        # such as get_transactions, arrive at their own path with the parameters as
+        # the whole body. This fake answers both the way monerod does.
+        method = body.get("method") or self.path.strip("/").split("?")[0]
+        if body.get("method"):
+            params = body.get("params") or {}
+        else:
+            params = {key: value for key, value in body.items() if key not in ("jsonrpc", "id")}
+        node.seen.append(str(method))
+        payload = json.dumps({"jsonrpc": "2.0", "id": "0", **node.answer(str(method), params)})
         encoded = payload.encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
@@ -150,6 +203,13 @@ class DaemonChainTests(unittest.TestCase):
             with self.assertRaises(restorecheck.ChainUnavailable) as raised:
                 DaemonChain(address).network
             self.assertIn("moonnet", str(raised.exception))
+
+    def test_a_regtest_node_is_a_regtest_chain_and_not_an_unknown_network(self):
+        # monerod reports "fakechain" for --regtest. A claim sealed on a regtest
+        # chain names regtest, so refusing this string would leave that claim
+        # uncheckable against the node that made it.
+        with FakeNode(Node(nettype="fakechain")) as address:
+            self.assertEqual(DaemonChain(address).network, "regtest")
 
     def test_a_block_hash_comes_back_for_a_height_the_node_has(self):
         with FakeNode(Node()) as address:
@@ -343,6 +403,64 @@ class ChecksOverANodeTests(unittest.TestCase):
             )
         self.assertEqual(report.status, restorecheck.FAIL)
         self.assertIn("anchor_block_is_on_chain", report.failed)
+
+
+class AmountVisibilityTests(unittest.TestCase):
+    """Whether the chain shows an output's amount, and what it means when it does not.
+
+    The claim records an ``amount_source`` per receipt, and the report repeats it.
+    That decision used to be made by whichever script happened to read the
+    transaction; it is made here, by the adapter, so the answer is tested rather
+    than trusted.
+    """
+
+    def test_a_coinbase_outputs_amount_is_shown_by_the_chain(self):
+        with FakeNode(Node()) as address:
+            self.assertTrue(DaemonChain(address).output_amount_visible(COINBASE_TX, 0))
+
+    def test_a_ringct_outputs_amount_is_not_shown_by_the_chain(self):
+        # Zero in vout and the amount in rct_signatures: the chain shows that the
+        # output exists, not what it holds.
+        with FakeNode(Node()) as address:
+            chain = DaemonChain(address)
+            self.assertFalse(chain.output_amount_visible(RINGCT_TX, 0))
+            self.assertFalse(chain.output_amount_visible(RINGCT_TX, 1))
+
+    def test_a_zero_amount_output_is_not_a_chain_fact(self):
+        # The rule is "the chain shows a non-zero amount here", not "the field is
+        # an integer": an output worth nothing and an output whose amount is
+        # hidden both read zero in vout, and only one of them can be a chain fact.
+        body = {"version": 1, "vout": [{"amount": 0, "target": {"key": "0" * 64}}]}
+        with FakeNode(Node(transactions={COINBASE_TX: body})) as address:
+            self.assertFalse(DaemonChain(address).output_amount_visible(COINBASE_TX, 0))
+
+    def test_an_index_the_transaction_does_not_have_is_a_refusal(self):
+        with FakeNode(Node()) as address:
+            with self.assertRaises(restorecheck.ChainUnavailable) as raised:
+                DaemonChain(address).output_amount_visible(COINBASE_TX, 4)
+            self.assertIn("output", str(raised.exception))
+
+    def test_a_transaction_the_node_does_not_have_is_a_refusal_not_an_amount(self):
+        with FakeNode(Node()) as address:
+            with self.assertRaises(restorecheck.ChainUnavailable) as raised:
+                DaemonChain(address).output_amount_visible("9" * 64, 0)
+            self.assertIn("does not have transaction", str(raised.exception))
+
+    def test_a_transaction_body_that_is_not_json_is_a_refusal(self):
+        with FakeNode(Node(break_transaction_json=True)) as address:
+            with self.assertRaises(restorecheck.ChainUnavailable):
+                DaemonChain(address).output_amount_visible(COINBASE_TX, 0)
+
+    def test_a_transaction_is_read_from_the_node_once(self):
+        # A buried transaction cannot change, so a claim with a hundred receipts in
+        # the same transaction asks the node once, not a hundred times.
+        node = Node()
+        with FakeNode(node) as address:
+            chain = DaemonChain(address)
+            chain.output_amount_visible(RINGCT_TX, 0)
+            chain.output_amount_visible(RINGCT_TX, 1)
+            chain.transaction_json(RINGCT_TX)
+        self.assertEqual(node.seen.count("get_transactions"), 1)
 
 
 if __name__ == "__main__":

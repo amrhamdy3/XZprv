@@ -199,9 +199,21 @@ refused before anything is asked.
 binaries; blocks mined to a throwaway wallet; a claim sealed over what that wallet
 held, with the anchor height and its block hash read from the node; a restore of
 the same wallet from its seed; the twelve checks against the node; then five
-controls that must each fail at the check named for them. `evidence/restore-claim-live.json`
-is one run of it: 75 coinbase receipts, anchor height 75 with its hash, twelve of
-twelve checks passing, five of five controls failing where they should, in 17.3
+controls that must each fail at the check named for them.
+
+The wallet the claim is made over only receives: the run mines to a wallet of its
+own, then pays a second wallet a fixed number of times, and the claim is made over
+that second wallet. The first version mined to the wallet it claimed, which made the
+claim's size a property of the machine rather than of the script: the run asks the
+daemon to stop mining, a fast machine lands hundreds of blocks before the stop takes
+effect, and every one of them is a receipt. On one CI run that produced 421 outputs
+and a claim of 66,886 bytes, past the format's 64 KiB bound; on another run the same
+commit passed. The claimed wallet now holds exactly the five payments, so the claim
+is 1,232 bytes whatever the miner did, and the evidence records how many outputs the
+mining wallet held and were not claimed.
+
+`evidence/restore-claim-live.json` is one run of it: five payment receipts, twelve of
+twelve checks passing, five of five controls failing where they should, in 27.9
 seconds. The CI job `native XMR proofs` runs the same script on the runner and
 keeps the evidence as an artifact.
 
@@ -209,3 +221,51 @@ What that run adds to the record-based one: the chain facts come from a node, no
 from a file, and the twelve checks did not change to get there. What it does not
 add: mainnet, a public network, a third party's node, the sealing time, or an
 amount the chain cannot show.
+
+### A chain that hides the amount
+
+The run above mines a chain on which every amount is in the clear, so every receipt
+in its claim carries an amount the chain shows. `scripts/restore_claim_live.py
+--chain ringct` asks the same twelve checks of a chain that hides amounts: a regtest
+chain at hard-fork version 16, where a second wallet pays the first, so the claim
+holds a payment whose amount is encrypted to the wallet's keys.
+
+`evidence/restore-claim-hidden.json` is one run: 89 receipts, 87 carrying an amount
+the chain shows and 2 carrying one the wallet decrypted (the payment, and the change
+from funding the paying wallet), twelve of twelve checks passing, six of six controls
+failing where they should, 50.0 seconds, and a claim of 15,352 bytes.
+
+The control that matters is the sixth. A claim that raises a decrypted amount by one
+piconero fails `outputs_recovered` and `restored_balances_match_claim`, and does
+**not** fail `receipts_are_anchored`: the transaction is in the block at the height
+the claim gives and the block is right, so the chain has nothing to compare. On a
+chain that hides amounts the anchoring check proves where a receipt is, not what it
+holds, and the comparison that catches a wrong amount is the restore, which decrypts
+the output with the wallet's own keys. That is the limit of the idea, measured
+rather than asserted.
+
+Four things the run found, each invisible until a claim was made on a chain that
+hides amounts, over a wallet that had spent:
+
+- `monerod --regtest` reports its network as `fakechain`, and `xzprv.chainfacts`
+  called that network `regtest`, so it refused every regtest chain: a claim sealed
+  on one could never be checked against the node that made it. The adapter maps the
+  two names now, and a test holds it.
+- `get_address` takes the address indices as a list. A bare integer is accepted and
+  ignored, which returns the primary address for every index; the claim's own
+  self-consistency check is what refused the result, and the script asks correctly
+  now.
+- A claim built from the wallet's incoming transfer history is not a claim about what
+  the wallet holds. It counts receipts the wallet has already spent, and it misses
+  the change from a spend, which never appears as an incoming transfer. The receipts
+  come from the wallet's own output list, filtered to unspent, and the run records
+  how many spent receipts it left out: 11 here.
+- `get_balance` answers an account total and a per-address row. Reading the total for
+  a subaddress returns the same number for every address, which passes with one
+  address and cannot pass with two.
+
+What this run does not prove: anything about mainnet, a chain mature enough to carry
+real history, or an amount on a chain where the receipt's transaction cannot be
+found. The wallet RPC does not expose which `vout` position an output occupies, so a
+receipt's `index` is the position among the wallet's own outputs in that transaction,
+and the report says so in its own sentence rather than leaving it to be assumed.

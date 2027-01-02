@@ -175,6 +175,17 @@ jobs:
           python scripts/restore_claim_live.py --monero-bin "$BIN" \
             --json-out evidence/restore-claim-live.json 2>&1 | tee -a transcript/transcript.txt
 
+      - name: The same claim on a chain where amounts are hidden
+        run: |
+          set -euo pipefail
+          BIN="$PWD/monero-x86_64-linux-gnu-v0.18.5.5"
+          # A regtest chain at hard-fork version 16, where a second wallet pays the
+          # first: the claim holds a receipt whose amount only the wallet can
+          # decrypt, and the run says which check catches a wrong one.
+          echo "===== scripts/restore_claim_live.py --chain ringct =====" | tee -a transcript/transcript.txt
+          python scripts/restore_claim_live.py --monero-bin "$BIN" --chain ringct \
+            --json-out evidence/restore-claim-hidden.json 2>&1 | tee -a transcript/transcript.txt
+
       - name: Put the verdict on the run summary
         if: always()
         run: |
@@ -201,4 +212,5 @@ jobs:
           path: |
             transcript/
             evidence/restore-claim-live.json
+            evidence/restore-claim-hidden.json
           if-no-files-found: warn
