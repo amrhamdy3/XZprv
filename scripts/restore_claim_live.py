@@ -26,11 +26,25 @@ What it proves: the claim and the check work against a node, not only against a
 record, and each control still fails at its own check on a live chain.
 
 What it does not prove: anything about mainnet, a public network, a third party's
-node, an amount the chain cannot show, or the sealing time. The chain is a
-throwaway local testnet chain, the wallet is throwaway, and no coin exists.
+node, or the sealing time. The chain is a throwaway local chain, the wallet is
+throwaway, and no coin exists.
+
+Two chains, because a claim says something different on each:
+
+* ``--chain testnet`` (the default) mines a chain on which amounts are visible, so
+  every receipt in the claim carries an amount the chain itself shows.
+* ``--chain ringct`` mines a regtest chain at hard-fork version 16, where RingCT is
+  active, and has a second wallet pay the first one. That payment's amount is
+  encrypted to the wallet's keys, so the claim records ``wallet-decryption`` for
+  it: the chain shows the transaction and the block, not the amount. One more
+  control runs there, and it is the point of the mode - a decrypted amount raised
+  by one piconero is *not* caught by the chain, which has nothing to compare, and
+  is caught by the restore comparison instead.
 
     python3 scripts/restore_claim_live.py --monero-bin /path/to/monero-binaries \
         --json-out evidence/restore-claim-live.json
+    python3 scripts/restore_claim_live.py --monero-bin /path/to/monero-binaries \
+        --chain ringct --json-out evidence/restore-claim-hidden.json
 """
 
 from __future__ import annotations
@@ -56,11 +70,23 @@ from xzprv.backup import container as container_module  # noqa: E402
 from xzprv.backup import hybrid  # noqa: E402
 from xzprv.backup import keys as key_file  # noqa: E402
 from xzprv.chainfacts import DaemonChain  # noqa: E402
+from xzprv.live.xmr_ringct import RingCtChain  # noqa: E402
 from xzprv.live.xmr_testnet import LiveHarnessError, LocalMoneroChain  # noqa: E402
 
 # Every address and every receipt in this run is made on a throwaway chain, and
 # the payload is a fingerprint of the seed, never the seed.
-PAYLOAD = b'{"format":"xzprv-restore-claim-live","note":"throwaway testnet wallet"}'
+PAYLOAD = b'{"format":"xzprv-restore-claim-live","note":"throwaway local-chain wallet"}'
+
+# What the RingCT run moves, in piconero. A wallet will not use its own outputs as
+# decoys, so a decoy wallet mines first; the change kept is what the paying wallet
+# leaves behind; and the payment is the receipt whose amount the chain will not
+# show.
+DECOY_BLOCKS = 40
+CHANGE_PICONERO = 500_000_000_000
+PAID_PICONERO = 1_500_000_000_000
+# How many blocks a spend waits before the wallet calls it spendable, and before
+# the receiving wallet sees it as confirmed.
+CONFIRMATIONS = 14
 
 
 def rpc(port: int, method: str, params: dict | None = None, timeout: float = 120.0) -> dict:
@@ -110,31 +136,31 @@ def versions(binary: Path) -> dict:
     return out
 
 
-def address_of(chain: LocalMoneroChain, minor: int) -> str:
-    return str(rpc(chain.wallet_port, "get_address", {"account_index": 0, "address_index": minor})["address"])
+def address_of(chain, minor: int) -> str:
+    """The wallet's address at an index.
 
-
-def amount_is_visible(chain: LocalMoneroChain, txid: str, index: int) -> bool:
-    """Whether the chain itself shows this output's amount.
-
-    On a young chain a coinbase output carries its amount in the clear, so the
-    chain can show it. Where it cannot, the claim says the amount is the wallet's
-    decryption and the report says so too.
+    ``get_address`` takes the indices as a list and answers them under
+    ``addresses``. Passing a bare integer is accepted and ignored, which returns
+    the primary address for every index: a claim made that way names one address
+    twice, and its own self-consistency check is what refused it.
     """
 
-    detail = rpc_plain(
-        chain.daemon_port,
-        "get_transactions",
-        {"txs_hashes": [txid], "decode_as_json": True, "split_transactions": False},
+    result = rpc(
+        chain.wallet_port, "get_address", {"account_index": 0, "address_index": [int(minor)]}
     )
-    txs = detail.get("txs") or []
-    if not txs:
-        return False
-    decoded = json.loads(txs[0]["as_json"])
-    vout = decoded.get("vout") or []
-    if index >= len(vout):
-        return False
-    return bool(int(vout[index].get("amount", 0) or 0))
+    rows = result.get("addresses") or []
+    if rows:
+        return str(rows[0]["address"])
+    if int(minor) == 0:
+        return str(result["address"])
+    raise LiveHarnessError(f"the wallet has no address at index {minor}")
+
+
+def refresh_wallet(chain) -> int:
+    """Rescan the open wallet from the start of the chain."""
+
+    rpc(chain.wallet_port, "refresh", {"start_height": 0}, timeout=600)
+    return int(rpc(chain.wallet_port, "get_height")["height"])
 
 
 def quiesce(chain: LocalMoneroChain, seconds: float = 4.0, timeout: float = 60.0) -> int:
@@ -163,29 +189,92 @@ def quiesce(chain: LocalMoneroChain, seconds: float = 4.0, timeout: float = 60.0
     raise LiveHarnessError("the chain kept growing; no tip to anchor a claim to")
 
 
-def receipts_of(chain: LocalMoneroChain) -> list[dict]:
-    """What the wallet says it received, with the output index the claim needs."""
+def heights_by_txid(chain) -> dict[str, int]:
+    """Every transaction the wallet lists, with the block it landed in.
 
-    incoming = chain.wallet_transfers().get("in") or []
+    The wallet's own output list does not carry a height, and a claim needs one:
+    the height is what the anchoring check asks the chain about. The transfer
+    lists carry it, and change is in there too, under the transaction that spent
+    the coins.
+    """
+
+    found: dict[str, int] = {}
+    for key in ("in", "out", "pending", "pool"):
+        payload = rpc(chain.wallet_port, "get_transfers", {key: True})
+        for entry in payload.get(key) or []:
+            if not isinstance(entry, dict):
+                continue
+            txid = str(entry.get("txid", ""))
+            height = entry.get("height")
+            if txid and isinstance(height, int) and height > 0:
+                found.setdefault(txid, height)
+    return found
+
+
+def receipts_of(chain) -> tuple[list[dict], int]:
+    """The outputs the wallet holds, as receipts a claim can carry.
+
+    The source is the wallet's own output list rather than its transfer history,
+    and the difference is not academic. A transfer list says what arrived; a claim
+    says what the wallet holds. On a wallet that has spent, the two disagree twice
+    over: a spent receipt is still in the transfer history and is no longer held,
+    and the change from a spend is held and never appears as an incoming transfer.
+    A claim built from the transfer list therefore overstates the spent outputs and
+    misses the change, and the balance check fails on both. That is how this run
+    found it, on the first claim ever made over a wallet that had spent.
+
+    ``index`` is the position among the wallet's own outputs in that transaction,
+    which is what the wallet knows and what a restore can be compared on. The
+    wallet RPC does not expose an output's position in the transaction's ``vout``,
+    and the report says so rather than implying otherwise.
+    """
+
+    result = rpc(chain.wallet_port, "incoming_transfers", {"transfer_type": "all"})
+    transfers = [entry for entry in (result.get("transfers") or []) if isinstance(entry, dict)]
+    if not transfers:
+        return [], 0
+    if not any("spent" in entry for entry in transfers):
+        raise LiveHarnessError(
+            "the wallet answered incoming_transfers without saying which outputs are spent, so "
+            "this run cannot tell a receipt it still holds from one it has already spent"
+        )
+    held = [entry for entry in transfers if entry.get("spent") is False]
+    left_out = len(transfers) - len(held)
+    heights = heights_by_txid(chain)
     receipts = []
-    for entry in incoming:
+    per_transaction: dict[str, int] = {}
+    for entry in held:
+        txid = str(entry.get("tx_hash", ""))
+        height = heights.get(txid)
+        if height is None:
+            raise LiveHarnessError(
+                f"the wallet holds an output from transaction {txid}, and none of its transfer "
+                "lists puts that transaction in a block: a receipt with no height cannot be anchored"
+            )
+        index = per_transaction.get(txid, 0)
+        per_transaction[txid] = index + 1
         subaddr = entry.get("subaddr_index") or {}
         receipts.append(
             {
-                "txid": str(entry["txid"]),
-                "index": 0,  # a coinbase transaction on this chain has one output
-                "height": int(entry["height"]),
-                "amount_piconero": int(entry["amount"]),
+                "txid": txid,
+                "index": index,
+                "height": height,
+                "amount_piconero": int(entry.get("amount", 0)),
                 "minor": int(subaddr.get("minor", 0)),
-                "txid_short": str(entry["txid"])[:16],
+                "txid_short": txid[:16],
             }
         )
-    receipts.sort(key=lambda item: (item["height"], item["txid"]))
-    return receipts
+    receipts.sort(key=lambda item: (item["height"], item["txid"], item["index"]))
+    return receipts, left_out
 
 
-def claim_from_chain(chain: LocalMoneroChain, receipts: list[dict], network: str, anchor: int, anchor_hash: str):
-    """The claim: addresses, receipts, and the block the statement is anchored to."""
+def claim_from_chain(chain, receipts: list[dict], network: str, anchor: int, anchor_hash: str, facts: DaemonChain):
+    """The claim: addresses, receipts, and the block the statement is anchored to.
+
+    Each receipt's ``amount_source`` is answered by the chain adapter, not by this
+    script: on a chain where the amount is in the clear it is ``visible-on-chain``,
+    and where it is encrypted to the wallet's keys it is ``wallet-decryption``.
+    """
 
     by_minor: dict[int, list[dict]] = {}
     for receipt in receipts:
@@ -194,7 +283,7 @@ def claim_from_chain(chain: LocalMoneroChain, receipts: list[dict], network: str
     for minor in sorted(by_minor):
         outputs = []
         for receipt in by_minor[minor]:
-            visible = amount_is_visible(chain, receipt["txid"], receipt["index"])
+            visible = facts.output_amount_visible(receipt["txid"], receipt["index"])
             outputs.append(
                 {
                     "txid": receipt["txid"],
@@ -241,9 +330,28 @@ def restore_report(chain: LocalMoneroChain, network: str, receipts: list[dict]) 
         by_minor.setdefault(receipt["minor"], []).append(receipt)
     addresses = []
     for minor in sorted(by_minor):
+        # The balance behind one address, not the account's total. get_balance
+        # answers both, and reading "balance" when a subaddress was asked about
+        # returns the same total for every address: with one address the two
+        # numbers are equal, and with two the claim's per-address sums can never
+        # match. That is how this run found it.
         balance = rpc(
             chain.wallet_port, "get_balance", {"account_index": 0, "address_indices": [minor]}
         )
+        per_address = [
+            row
+            for row in (balance.get("per_subaddress") or [])
+            if int(row.get("address_index", -1)) == int(minor)
+        ]
+        if per_address:
+            behind_this_address = int(per_address[0].get("balance", 0))
+        elif int(minor) == 0:
+            behind_this_address = int(balance.get("balance", 0))
+        else:
+            raise LiveHarnessError(
+                f"the restored wallet answered get_balance without a per-address row for index "
+                f"{minor}, so there is no balance behind that address to compare"
+            )
         outputs = [
             {
                 "txid": receipt["txid"],
@@ -258,7 +366,7 @@ def restore_report(chain: LocalMoneroChain, network: str, receipts: list[dict]) 
             {
                 "index": minor,
                 "address": address_of(chain, minor),
-                "balance_piconero": int(balance["balance"]),
+                "balance_piconero": behind_this_address,
                 "outputs": outputs,
             }
         )
@@ -288,36 +396,125 @@ def run_check(container: bytes, key, report: dict, chain: DaemonChain) -> dict:
     return result
 
 
+def prepare_ringct(chain: RingCtChain, blocks: int) -> dict:
+    """Put one wallet on this chain holding a receipt whose amount the chain hides.
+
+    Three things have to be true before that receipt exists, and each of them is
+    something this chain will refuse rather than do quietly:
+
+    * Mining alone would not do it. A coinbase output carries its amount in the
+      clear at every fork, because a miner has to be able to add up what it was
+      paid, so a claim made only of mined receipts would never record
+      ``wallet-decryption`` even on a chain that hides amounts. The hidden receipt
+      has to be a payment.
+    * A RingCT ring needs decoys, and a wallet will not use its own outputs as
+      decoys, so a first wallet mines before the wallet under test exists. Without
+      it the engine refuses the spend with "not enough outputs to use".
+    * A mined output is locked for 60 blocks, so what the first wallet can send is
+      its unlocked balance minus the change it keeps, not a number picked in
+      advance.
+    """
+
+    decoy = chain.create_wallet("decoy")
+    chain.mine(decoy, DECOY_BLOCKS)
+
+    miner = chain.create_wallet("miner")
+    chain.seed = chain.seed_phrase()
+    chain.mine(miner, blocks)
+    chain.refresh()
+
+    payer = chain.create_wallet("payer")
+    chain.open_wallet("miner")
+    spendable = int(rpc(chain.wallet_port, "get_balance")["unlocked_balance"])
+    sent = spendable - CHANGE_PICONERO
+    if sent <= 0:
+        raise LiveHarnessError(
+            f"the mining wallet holds {spendable} unlocked piconero, which is not enough to fund a "
+            f"second wallet and keep {CHANGE_PICONERO} of change: mine more blocks"
+        )
+    funding = chain.transfer(payer, sent)
+    chain.mine(miner, CONFIRMATIONS)
+    chain.refresh()
+
+    chain.open_wallet("payer")
+    chain.refresh()
+    funded = int(rpc(chain.wallet_port, "get_balance")["unlocked_balance"])
+    if funded < PAID_PICONERO:
+        raise LiveHarnessError(
+            f"the paying wallet holds {funded} unlocked piconero, which is not enough to send "
+            f"{PAID_PICONERO}: the funding transaction {funding.get('tx_hash')} never became spendable"
+        )
+
+    chain.open_wallet("miner")
+    subaddress = str(
+        rpc(chain.wallet_port, "create_address", {"account_index": 0, "label": "hidden"})["address"]
+    )
+    chain.open_wallet("payer")
+    payment = chain.transfer(subaddress, PAID_PICONERO)
+    chain.mine(miner, CONFIRMATIONS)
+    chain.open_wallet("miner")
+    chain.refresh()
+    return {
+        "decoy_blocks": DECOY_BLOCKS,
+        "funding_txid": str(funding.get("tx_hash", "")),
+        "funded_piconero": sent,
+        "payment_txid": str(payment.get("tx_hash", "")),
+        "paid_piconero": PAID_PICONERO,
+        "payment_fee_piconero": int(payment.get("fee", 0) or 0),
+        "subaddress": subaddress,
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="run the restore claim's checks against a local node")
     parser.add_argument("--monero-bin", required=True, help="directory holding monerod and monero-wallet-rpc")
     parser.add_argument("--blocks", type=int, default=70, help="blocks to mine before the claim is sealed")
     parser.add_argument("--json-out", default=None, help="write the evidence here")
     parser.add_argument("--workdir", default=None, help="where the throwaway chain lives")
+    parser.add_argument(
+        "--chain",
+        choices=("testnet", "ringct"),
+        default="testnet",
+        help=(
+            "testnet mines a chain whose amounts are visible; ringct mines a regtest chain at "
+            "hard-fork version 16 and has a second wallet pay the first, so the claim holds a "
+            "receipt whose amount only the wallet can decrypt"
+        ),
+    )
     args = parser.parse_args(argv)
 
     binary = Path(args.monero_bin).expanduser().resolve()
+    ringct = args.chain == "ringct"
     started = time.time()
     evidence: dict[str, Any] = {
-        "what": "the restore claim's twelve checks, against a node this build mined",
+        "what": (
+            "the restore claim's twelve checks, against a node this build mined, where the chain "
+            "does not show every amount the claim states"
+            if ringct
+            else "the restore claim's twelve checks, against a node this build mined"
+        ),
         "synthetic": True,
-        "funds": "none: a throwaway local testnet chain and a throwaway wallet",
-        "network": "testnet",
+        "funds": "none: a throwaway local chain and throwaway wallets",
+        "network": "regtest" if ringct else "testnet",
         "public_network_contacted": False,
         "monero_binaries": versions(binary),
     }
 
     with tempfile.TemporaryDirectory(prefix="xzprv-claim-") as scratch:
         workdir = args.workdir or scratch
-        with LocalMoneroChain(binary, workdir) as chain:
-            address = chain.create_wallet("miner")
-            tip_count = chain.mine(address, args.blocks)
+        chain_class = RingCtChain if ringct else LocalMoneroChain
+        with chain_class(binary, workdir) as chain:
+            if ringct:
+                evidence["hidden_amount_payment"] = prepare_ringct(chain, args.blocks)
+            else:
+                address = chain.create_wallet("miner")
+                chain.mine(address, args.blocks)
             # Let the miner finish before anything is read: a block that lands
             # after the claim is sealed would make the restore hold more than the
             # claim says, and the run would fail on its own race.
             quiesce(chain)
-            chain.refresh_wallet()
-            receipts = receipts_of(chain)
+            refresh_wallet(chain)
+            receipts, spent_left_out = receipts_of(chain)
             if not receipts:
                 raise LiveHarnessError("the wallet received nothing, so there is no claim to make")
 
@@ -328,7 +525,7 @@ def main(argv: list[str] | None = None) -> int:
             if anchor_hash is None:
                 raise LiveHarnessError(f"the node has no block at its own tip {anchor}")
 
-            claim = claim_from_chain(chain, receipts, info.network, anchor, anchor_hash)
+            claim = claim_from_chain(chain, receipts, info.network, anchor, anchor_hash, facts)
             # Look at the tip again after reading the wallet: if it moved, the claim
             # was written against a chain that has already changed, so the anchor
             # and the receipts are read again together - and the chain is waited
@@ -343,9 +540,9 @@ def main(argv: list[str] | None = None) -> int:
                 anchor_hash = facts.block_hash(anchor)
                 if anchor_hash is None:
                     raise LiveHarnessError(f"the node has no block at its own tip {anchor}")
-                chain.refresh_wallet()
-                receipts = receipts_of(chain)
-                claim = claim_from_chain(chain, receipts, info.network, anchor, anchor_hash)
+                refresh_wallet(chain)
+                receipts, spent_left_out = receipts_of(chain)
+                claim = claim_from_chain(chain, receipts, info.network, anchor, anchor_hash, facts)
             else:
                 raise LiveHarnessError(
                     "the chain kept moving while the claim was being sealed; there is no settled "
@@ -364,6 +561,10 @@ def main(argv: list[str] | None = None) -> int:
                 "receipts": len(receipts),
                 "receipt_heights": [receipt["height"] for receipt in receipts],
             }
+            if spent_left_out:
+                # A claim lists what the wallet holds, not its whole history: these
+                # are the receipts it has already spent, left out on purpose.
+                evidence["chain"]["spent_receipts_left_out"] = spent_left_out
             evidence["claim"] = claim.as_dict()
             evidence["container"] = {
                 "format": "xzprv-sealed-v1",
@@ -379,6 +580,34 @@ def main(argv: list[str] | None = None) -> int:
 
             passing = run_check(container, secret_key, report, facts)
             evidence["pass_case"] = passing.as_dict()
+
+            # What the chain can and cannot confirm about the amounts in the claim.
+            # On the testnet chain every receipt is in the clear; on the regtest
+            # chain the payment is not, and this block is where a reader can see
+            # which receipts the chain had nothing to compare for.
+            sources: dict[str, int] = {}
+            hidden = []
+            for entry in claim.addresses:
+                for output in entry.outputs:
+                    sources[output.amount_source] = sources.get(output.amount_source, 0) + 1
+                    if output.amount_source == claim_module.AMOUNT_WALLET:
+                        hidden.append(
+                            {
+                                "txid": output.txid,
+                                "claimed_index": output.index,
+                                "vout_outputs": len(facts.transaction_json(output.txid).get("vout") or []),
+                                "height": output.height,
+                                "amount_piconero": output.amount_piconero,
+                            }
+                        )
+            evidence["amount_sources"] = sources
+            evidence["amounts_the_chain_does_not_show"] = hidden
+            if ringct and not hidden:
+                raise LiveHarnessError(
+                    "this run was meant to hold a receipt whose amount the chain cannot show, and "
+                    "every receipt in the claim carries an amount the chain shows: the payment did "
+                    "not land, so there is nothing here about hidden amounts"
+                )
 
             # The attestation, against the same live node. Stage three checked it
             # against a recorded chain only, which left the one claim nobody had
@@ -577,6 +806,49 @@ def main(argv: list[str] | None = None) -> int:
             tampered[-1] ^= 0x01
             control("tampered_container", bytes(tampered), None, report, ["container_authenticates"])
 
+            # 6. On a chain that hides the amount: one piconero added to a receipt
+            # the chain cannot read. The transaction is still in the block at the
+            # right height and the block is still right, so the anchor check has
+            # nothing to fail on; the restore is what catches it, by decrypting the
+            # output with the wallet's own keys. This is the limit of the whole
+            # idea, measured rather than asserted.
+            if hidden:
+                high = json.loads(json.dumps(base))
+                target_output = None
+                for entry in high["addresses"]:
+                    for output in entry["outputs"]:
+                        if output["amount_source"] == claim_module.AMOUNT_WALLET:
+                            target_output = output
+                            break
+                    if target_output is not None:
+                        break
+                target_output["amount_piconero"] = int(target_output["amount_piconero"]) + 1
+                retotal(high)
+                raised = run_check(
+                    container_module.seal(
+                        claim_module.wrap(PAYLOAD, claim_module.Claim.from_dict(high)),
+                        public_key,
+                        container_module.KIND_BACKUP,
+                    ),
+                    secret_key,
+                    report,
+                    facts,
+                )
+                controls.append(
+                    {
+                        "control": "a_decrypted_amount_one_piconero_high",
+                        "expected_failures": ["outputs_recovered", "restored_balances_match_claim"],
+                        "status": raised.status,
+                        "failed_checks": raised.failed,
+                        "as_expected": {
+                            "outputs_recovered",
+                            "restored_balances_match_claim",
+                        }.issubset(set(raised.failed)),
+                        # The finding, in one field: the chain did not catch it.
+                        "the_chain_did_not_catch_it": "receipts_are_anchored" not in raised.failed,
+                    }
+                )
+
             evidence["controls"] = controls
             evidence["controls_as_expected"] = all(item["as_expected"] for item in controls)
             evidence["seconds"] = round(time.time() - started, 1)
@@ -588,23 +860,39 @@ def main(argv: list[str] | None = None) -> int:
                 and evidence["attestation_controls_as_expected"]
                 and evidence["attestation_via_cli"]["as_expected"]
                 and evidence["attestation_via_cli_with_the_container"]["as_expected"]
+                and all(item.get("the_chain_did_not_catch_it", True) for item in evidence["controls"])
                 else "fail"
             )
-            evidence["claims"] = {
-                "what_it_proves": [
-                    "the twelve checks run against a node, not only against a written-down record",
-                    "a detached attestation of the same claim verifies against the node that mined the chain, with no recorded file in the way",
-                    "an attestation whose anchor is another block's fails against the node, and one signed by a key the verifier was not told to expect fails on the pin",
-                    "the claim's receipts are anchored in blocks the node shows, at the heights claimed",
-                    "each negative control still fails at the check named for it on a live chain",
-                ],
-                "what_it_does_not_prove": [
-                    "anything about mainnet or a public network: this chain is a local testnet chain",
-                    "an amount the chain cannot show: every amount says whether the chain shows it",
-                    "when the container was sealed",
-                    "that the wallet held nothing else, beyond the check that the restore reports no balance outside the claim",
-                ],
-            }
+            proves = [
+                "the twelve checks run against a node, not only against a written-down record",
+                "a detached attestation of the same claim verifies against the node that mined the chain, with no recorded file in the way",
+                "an attestation whose anchor is another block's fails against the node, and one signed by a key the verifier was not told to expect fails on the pin",
+                "the claim's receipts are anchored in blocks the node shows, at the heights claimed",
+                "each negative control still fails at the check named for it on a live chain",
+            ]
+            does_not = [
+                "anything about mainnet or a public network: this chain is a local "
+                + ("regtest chain" if ringct else "testnet chain"),
+                "an amount the chain cannot show: every amount says whether the chain shows it",
+                "when the container was sealed",
+                "that the wallet held nothing else, beyond the check that the restore reports no balance outside the claim",
+            ]
+            if ringct:
+                proves.append(
+                    "on a chain where RingCT is active, a receipt whose amount is encrypted to the "
+                    "wallet's keys is anchored by its transaction and its block, and the claim records "
+                    "that amount as wallet-decryption rather than as a chain fact"
+                )
+                proves.append(
+                    "a decrypted amount raised by one piconero is not caught by the chain, which has "
+                    "nothing to compare, and is caught by the restore comparison"
+                )
+                does_not.append(
+                    "that the chain confirms an amount on this chain: on it, the amount in a RingCT "
+                    "output is the wallet's decryption, and the check that a wrong one fails is the "
+                    "restore, not the node"
+                )
+            evidence["claims"] = {"what_it_proves": proves, "what_it_does_not_prove": does_not}
 
     # One space of indentation, not two: the evidence file is written through an
     # editor that collapses runs of spaces, and a file whose bytes survive the
