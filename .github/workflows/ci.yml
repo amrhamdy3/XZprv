@@ -52,7 +52,12 @@ jobs:
       # line it owns in docs/status.md drifted from the tree it describes. The
       # tree here is a clean checkout of the commit under test, which is what
       # the check needs to name.
+      # On a pull_request run the checkout is GitHub's synthetic merge commit,
+      # which is on no remote, and the script refuses to write a line anchored to
+      # a commit nobody can fetch. That refusal is right; the check belongs on the
+      # branch's own commits, so it runs on push and the PR run leaves it out.
       - name: The test count in docs/status.md is the one this tree produces
+        if: github.event_name == 'push'
         run: python scripts/update_test_count.py --check
 
       - name: Security gate
