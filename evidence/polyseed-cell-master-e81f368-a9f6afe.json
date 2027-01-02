@@ -2,11 +2,14 @@
   "schema": "xzprv.evidence.polyseed-cell/1",
   "identity": {
     "run": "polyseed-16 cell on a monero master build",
-    "when": "2027-01-02T12:50:10Z",
+    "when": "2027-01-02T13:29:07Z",
     "cell_script": "scripts/polyseed_matrix_cell.py",
     "chain": {
       "nettype": "fakechain",
       "height": 1
+    },
+    "engine_runtime": {
+      "wallet_rpc_version": "65575"
     }
   },
   "status": {
@@ -44,14 +47,15 @@
       "binaries": {
         "monerod": {
           "path": "monero-master/build/bin/monerod",
-          "sha256": "d1fe88aedd88788f77727d543546fe9e7720b3cff4d00e0e1e1b140ffbe2b536"
+          "sha256": "b7d57fb49b5b5072580bf3daa572efc8363789e47c531750e64bb8557be8602b"
         },
         "monero-wallet-rpc": {
           "path": "monero-master/build/bin/monero-wallet-rpc",
-          "sha256": "66525dcf90f86a43d02b432064c50fe6add875192f84d97117563be3119747eb"
+          "sha256": "954e8aa6a0166ef9cde36548a848284c6d457ca3e145dff9327e36489267f0a8"
         }
       },
-      "monerod_version": "Monero 'Fluorine Fermi' (v0.18.1.0-a9f6afe1d)"
+      "monerod_version": "Monero 'Fluorine Fermi' (v0.18.1.0-a9f6afe1d)",
+      "wallet_rpc_version": "65575"
     },
     "source_proof": {
       "engine": "monero",
@@ -124,19 +128,31 @@
         },
         "symbols": [
           {
-            "symbol": "polyseed::data::decode(char const*)",
+            "symbol": {
+              "symbol": "polyseed::data::decode(char const*)",
+              "proves": "the built binary carries polyseed::data::decode"
+            },
             "proves": "the built binary carries polyseed::data::decode"
           },
           {
-            "symbol": "polyseed::data::decode(char const*) [clone .cold]",
+            "symbol": {
+              "symbol": "polyseed::data::decode(char const*) [clone .cold]",
+              "proves": "the built binary carries polyseed::data::decode"
+            },
             "proves": "the built binary carries polyseed::data::decode"
           },
           {
-            "symbol": "polyseed::data::keygen(void*, unsigned long) const",
+            "symbol": {
+              "symbol": "polyseed::data::keygen(void*, unsigned long) const",
+              "proves": "the built binary carries polyseed::data::keygen"
+            },
             "proves": "the built binary carries polyseed::data::keygen"
           },
           {
-            "symbol": "polyseed::data::keygen(void*, unsigned long) const [clone .cold]",
+            "symbol": {
+              "symbol": "polyseed::data::keygen(void*, unsigned long) const [clone .cold]",
+              "proves": "the built binary carries polyseed::data::keygen"
+            },
             "proves": "the built binary carries polyseed::data::keygen"
           }
         ]
@@ -197,26 +213,26 @@
     "address": "455jFA8HBVzH6nMt2AnNXGR77VR3BypYJXYiYCRkHmTY6XtqebWpu9RhA8gv6q68fC9cuSg2NUX49Wtgtr9Az5ynGgogCzt",
     "balance": 703674020161902,
     "txids": [
-      "111098b099c237dee5062f52435bdfaf60012ae00dc6e280d2fac89f1b7308fd",
-      "e257d50038172eba641dabfcd68f3d61598f73e1c23bac90e9779bfd3fb8f22d",
-      "a1ecebe1afc010b9c95396c658a768e03f63868d476d73aa747b78fb65262094",
-      "f0ca21716058d9d147ffce889c85deed6735bbc239b2082c714274f8650d089d",
-      "bfae8e54849fc08295d8b9ab2c3f00494061d5aa7fb2533625bf323b5da78ad6",
-      "50bfc1256e8885b961761be21e05b7be730856e8fe9b998746762587c7f49adf",
-      "6b8cfde2b783f242e3885473558fff7d1855b33b08e623370ef1d3a03c3d07f9",
-      "bad4fb624453527ee054d45714ebf0334b9bbe585b7bfbf74427f38d96831777",
-      "443636a541f6a06621c57ef0fd8f0e8de7dcb3e4cbbad6ad09c99103571db309",
-      "051a81bbb6dc0f39342548d6d962eaebfa322305dad639830ddbbbabe35b102d",
-      "c49c88f06caeb6bfc45355454a534fc53685596115169c7bf3bd307dd9d1f978",
-      "44508affc7a44b603faa8cffe7c0ff7b6d390a03f341cc05eaeffb0a443468ff",
-      "d256b7a9a8d81a119e9ac842d08ad3331008213e814e87da7e70dc63fc1717e1",
-      "570473f0de22766398a9dfaead873c04eca34358cc18e39b1dcc76645f1271a4",
-      "13af6af27ea5bb4371b2aeb94e1b1998d679276da2134b0592ccebbda88de9b1",
-      "857c5278962b1db2ae1f639f7a36e9c6bcc7a706022eca3a2a109b29440bf0ea",
-      "98c5323ebf5eb1a59598da8396caac33e8d9430686b1a0a6e647c323411eb518",
-      "eaaea820c8fdc91925474e429875e2771a630a2198ad49397c8216f2e205535e",
-      "f3332f5819f6d989762acfa35e15e6077e4882dee464aa83f1395ba03df568dd",
-      "0a575b6da6b111f5e57e911ffe39be696d610fbe903b39cc0becf4be29b03ec3"
+      "202c17266e42936ee3ba3a6ab9f534a13756d2f1d1e95f178a0bd29217049688",
+      "93e14cb96555ecdab729d725b1e362a5f134414f5a3914514f5bc2bf23f2e5cb",
+      "0071b5e1c8fe2ac678ad26c81d95d29c2dec0bc60b4fe421c781d0cda615b398",
+      "0d5fd2ef8243fbe120ce35ae709d2b68d084426dcb6ccb96338ce41e61707220",
+      "b7ecec3322b603903a5a0c01b4520ea8a3a4ad88dbd7a41e3e358e10e66330c0",
+      "a70f609eee6d3c7358a83444af8fee6369c47a2ce6297cb7140d108dcf75142b",
+      "7bc06ab4e10b63475e11883b233b90503bc5cc428e9e0ca464b35cad350907fb",
+      "4b2000575142e46cdacf764e7225dd1b1f0d52605bbde8f06f76a4ceeea80193",
+      "fc4c1ec4293304e33d1eb87c99797737fafb129931bb294915195bc111ad5af5",
+      "747f6d48d9e9826b0aef365a00bea90804cdfb04097e5c7bc6af5d1fa5a23457",
+      "132cc0ac3df56310a34bf1c13a974ce9d8f93a4924d1fe656ab37742354488ad",
+      "2b1ac12f5289e4fe9dedb4c0d44e2a0ebb1e2db880b0e1fb506c61203bdad480",
+      "ff68f54a46b2fccaad302f0a4330f61bc9489261df0db5ff8f0b9d3f0d1e72e9",
+      "a5099552b9cac65ed253496365a7667907c9b7cbdc997aed763395eca4ed6567",
+      "812992b3f2817e09e71aca8e2905b9b4783da8e6da4af427c55fd05b83522eb5",
+      "a66c25ed30f58088d950d758f055d4915b69a1312a24a953e1e18ddfe554beae",
+      "c873f50a63824a578f76cb5046a146cd781a55e9365b92962f271a6184c2676e",
+      "c4503fb56fc0045cb81b14c7fb3ca1ecd3f7cead77f5aa0c31562f0de43db763",
+      "25d53ac1f4dcffb8dac77d732c4d916365223fa567498215a4e33e5f9783f393",
+      "19681466d749fb8cf9d3d4fc2b2a6a2de4b0cad323cbf774726df20b47c2b95d"
     ],
     "error": null,
     "history_length": 20
@@ -313,7 +329,7 @@
       "control": "a_decoy_wallet_on_the_same_chain_reports_no_coinbase",
       "must_fail": true,
       "observed_failed": true,
-      "observed": "a wallet created on this chain at 46Huz9SXY3baDMR5V34YC5Dyo5rM6ZrKHNz2yjmYVBXVaVyAsfKzC1t3EC6kfhaQw4dvG2LJtFPLPUWKMji6Ph8FQrzDFSq reports 0 piconero; the chain paid 703674020161902 to 455jFA8HBVzH6nMt2AnNXGR77VR3BypYJXYiYCRkHmTY6XtqebWpu9RhA8gv6q68fC9cuSg2NUX49Wtgtr9Az5ynGgogCzt",
+      "observed": "a wallet created on this chain at 4AkT1hYFrfah3QDcC5ynf93JwLAWkQ6hxcvQDKBULpCBPTe9UmQmVh9FjZVN7tbDoE6GV1mqvHxbHek2HFUcceKEDTY8CN8 reports 0 piconero; the chain paid 703674020161902 to 455jFA8HBVzH6nMt2AnNXGR77VR3BypYJXYiYCRkHmTY6XtqebWpu9RhA8gv6q68fC9cuSg2NUX49Wtgtr9Az5ynGgogCzt",
       "detail": "a wallet created on the same chain that is not the one the words derive reports zero, so the coinbase this cell mined is not visible to every wallet on the node"
     },
     {
