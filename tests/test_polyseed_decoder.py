@@ -117,6 +117,14 @@ MONERO_FUNCTIONAL_PHRASE = (
 MONERO_FUNCTIONAL_ADDRESS = (
     "455jFA8HBVzH6nMt2AnNXGR77VR3BypYJXYiYCRkHmTY6XtqebWpu9RhA8gv6q68fC9cuSg2NUX49Wtgtr9Az5ynGgogCzt"
 )
+# The same phrase with passphrase "abc", which Monero's functional tests also
+# assert: tests/functional_tests/wallet.py restores this phrase with that
+# passphrase. It is the one published value that pins the plain-seed offset,
+# which the decoder applies through this tree's cn_slow_hash.
+MONERO_FUNCTIONAL_PASSPHRASE = "abc"
+MONERO_FUNCTIONAL_ADDRESS_ABC = (
+    "49PemLZHxP1hCUsbcRZVrAJWBjn7dYi9UQGEqTVAo3hWY1a8PD14Mdcf2fNC5QN3iM6XahTc9qdMi2W3i75C2KU5B7ZDiqn"
+)
 MONERO_FUNCTIONAL_SPEND_UNREDUCED = (
     "65074f82f608601d9cd8f470b4cb5bc7609ac3bcd4bd6385a0ff3c6f8718539e"
 )
@@ -300,9 +308,20 @@ class PublishedVectorTests(unittest.TestCase):
         with self.assertRaises(self.pd.PassphraseRequired):
             self.derive(ENCRYPTED_PHRASE, coin=ENCRYPTED_COIN)
 
-    def test_a_plain_phrase_with_a_passphrase_is_refused(self) -> None:
-        with self.assertRaises(self.pd.PassphraseNotNeeded):
-            self.derive(TEVADOR_EN1, passphrase="password")
+    def test_a_plain_phrase_with_a_passphrase_takes_moneros_offset(self) -> None:
+        # Monero's functional test restores this phrase with passphrase "abc" and
+        # expects this address. The offset is decrypt_key: the reduced polyseed
+        # spend key minus cn_slow_hash(passphrase), as a scalar. It reproduces
+        # only if both this tree's cn_slow_hash and the decoder are right.
+        derived = self.derive(MONERO_FUNCTIONAL_PHRASE, passphrase=MONERO_FUNCTIONAL_PASSPHRASE)
+        self.assertEqual(derived["address"], MONERO_FUNCTIONAL_ADDRESS_ABC)
+        self.assertFalse(derived["encrypted"], "a plain seed stays plain when a passphrase offsets it")
+
+    def test_the_offset_is_a_different_wallet_from_the_phrase_alone(self) -> None:
+        plain = self.derive(MONERO_FUNCTIONAL_PHRASE)
+        offset = self.derive(MONERO_FUNCTIONAL_PHRASE, passphrase=MONERO_FUNCTIONAL_PASSPHRASE)
+        self.assertNotEqual(plain["spend_secret_key"], offset["spend_secret_key"])
+        self.assertNotEqual(plain["address"], offset["address"])
 
     def test_word_counts_are_enforced(self) -> None:
         for phrase in ("raven tail", " ".join(["xxx"] * 120)):
@@ -432,8 +451,18 @@ class DecoderContractTests(unittest.TestCase):
                 imported.update(alias.name.split(".")[0] for alias in node.names)
             elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
                 imported.add(node.module.split(".")[0])
-        outside = sorted(name for name in imported if name not in sys.stdlib_module_names)
-        self.assertEqual(outside, [], f"the decoder imports {outside}, which is not the standard library")
+        # A script beside this one is part of this tree, not a package to install:
+        # the passphrase offset needs cn_slow_hash, which lives in scripts/ and is
+        # held to Monero's vectors by tests/test_cn_slow_hash.py. Anything else
+        # would be a third-party import, and the decoder has none.
+        outside = sorted(
+            name for name in imported
+            if name not in sys.stdlib_module_names and not (SCRIPT.parent / f"{name}.py").is_file()
+        )
+        self.assertEqual(
+            outside, [],
+            f"the decoder imports {outside}, which is neither the standard library nor a script in this tree",
+        )
 
     def test_the_requirements_file_is_installed_by_nothing(self) -> None:
         self.assertTrue(REQUIREMENTS.is_file(), "the decoder's dependency surface is stated in its own file")

@@ -10,6 +10,13 @@
 # engine, and a dependency the package also carried would be one more thing
 # shared with it.
 #
+# The one other import is a script in this same directory:
+# scripts/cn_slow_hash.py, which the plain-seed passphrase offset needs (Monero's
+# decrypt_key subtracts cn_slow_hash(passphrase) from the spend key as a scalar).
+# It is this tree's own implementation, standard library only as well, and it is
+# held to Monero's published CryptoNight vectors by tests/test_cn_slow_hash.py.
+# A sibling script is not a package: nothing installs it either.
+#
 # This file exists so the dependency surface is a statement in the tree and not a
 # claim in a document, and so a future need has an obvious home. It is not
 # referenced by pyproject.toml, the Makefile or any workflow: the package never

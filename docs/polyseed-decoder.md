@@ -20,15 +20,23 @@ below is somebody else's number.
   build a transaction or sign.
 - **Not a general Monero seed tool.** It decodes polyseed only. It does not
   decode the 25-word legacy seed.
-- **It does not implement Monero's seed offsetting.** Monero applies a passphrase
-  given for a *plain* polyseed as an offset (`decrypt_key`: subtract
-  `cn_slow_hash(passphrase)` from the polyseed key as a scalar), not as a
-  decryption key. That path needs CryptoNight - a 2 MB scratchpad and four
-  candidate finalizers, Blake-256, Groestl-256, JH-256 and Skein-256 - and it is
-  the same primitive the matrix's seed-offset cell needs. It is not here yet, and
-  the decoder refuses that case by name (`PassphraseNotNeeded`) rather than
-  guessing at it. A phrase that is *encrypted* with a passphrase is the format's
-  own mechanism and is fully supported, above.
+- **Monero's seed offsetting is applied, and only through this tree's own hash.**
+  Monero treats a passphrase given for a *plain* polyseed as an offset, not as a
+  decryption key: `polyseed.cpp`'s `generate_secret_key` sends that case through
+  `cryptonote::decrypt_key`, which is `sc_sub(key, cn_slow_hash(passphrase))` on
+  the reduced spend key. The decoder applies exactly that, and the
+  `cn_slow_hash` it uses is `scripts/cn_slow_hash.py`, this tree's own
+  implementation, held to Monero's published vectors by
+  `tests/test_cn_slow_hash.py`. So the offset is no longer a case the decoder
+  refuses (`PassphraseNotNeeded` is kept for callers that catch it, and is no
+  longer raised), and it is not the engine agreeing with itself either: Monero's
+  functional test restores the phrase
+  `pulse tone truth head invite orphan sock wet crumble oven price corn pilot antenna luxury strategy`
+  with passphrase `abc` and expects
+  `49PemLZHxP1hCUsbcRZVrAJWBjn7dYi9UQGEqTVAo3hWY1a8PD14Mdcf2fNC5QN3iM6XahTc9qdMi2W3i75C2KU5B7ZDiqn`,
+  and `tests/test_polyseed_decoder.py` asserts that address. A phrase that is
+  *encrypted* with a passphrase is the format's own mechanism and is handled
+  above, separately.
 - **Not the exception in `docs/architecture.md` that says this repository derives
   no key on the wallet path.** That line is about the wallet path: the package
   still derives no key and signs nothing. This script is a separate, test-only
