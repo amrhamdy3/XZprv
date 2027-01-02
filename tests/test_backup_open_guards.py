@@ -179,6 +179,24 @@ class OpenGuardTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertFalse(target.exists())
 
+    def test_a_container_path_that_is_a_directory_is_refused_not_raised(self):
+        """The key path is read under an OSError guard; the container path was not.
+
+        A directory, or a file this user cannot read, came out of `backup open` as
+        a traceback from a command whose job is to say no.
+        """
+
+        target = self.dir / "recovered.bin"
+        errors = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(errors):
+            code = backup_cli.main(
+                ["open", "--key", str(self.key), "--in", str(self.dir), "--out", str(target)]
+            )
+        self.assertEqual(code, 1)
+        self.assertIn("cannot read the container", errors.getvalue())
+        self.assertNotIn("Traceback", errors.getvalue())
+        self.assertFalse(target.exists())
+
     def test_seal_refuses_an_oversized_source_before_reading_it(self):
         # The payload check inside seal() runs after the file is in memory, so a
         # 10 GB file was read and then refused. The size comes from the directory
@@ -259,6 +277,35 @@ class UnreadableKeyFileTests(unittest.TestCase):
                 backup_cli._open(args)
         self.assertIn(args.key, str(caught.exception))
         self.assertIn("cannot read the key file", str(caught.exception))
+
+
+class SizeBoundTests(unittest.TestCase):
+    """The open-side bound covers every container this build can seal.
+
+    The bound added the version 1 header to the payload for every version, and a
+    suite 2 header is 4,403 bytes larger, so a suite 2 container this build had
+    just sealed at the top of the range was refused on opening, and the refusal
+    blamed the payload, which was under the limit.
+    """
+
+    def test_the_bound_is_the_largest_header_any_suite_carries(self):
+        self.assertEqual(backup.format.maximum_header_length(), 6799)
+        self.assertEqual(
+            backup.container.MAX_CONTAINER_SIZE,
+            backup.MAX_PAYLOAD + backup.format.maximum_header_length() + backup.TAG_SIZE,
+        )
+
+    @unittest.skipUnless(HAVE_LIBRARIES, NEEDS_EXTRA)
+    def test_a_suite_2_container_at_the_top_of_the_range_opens(self):
+        public, secret = backup.kems.keygen(backup.kems.SUITE_X25519_HQC_128)
+        payload = bytes(backup.MAX_PAYLOAD)
+        sealed = backup.seal(payload, public, backup.KIND_BACKUP)
+        self.assertEqual(
+            len(sealed),
+            backup.container.MAX_CONTAINER_SIZE,
+            "seal produced a container the open-side bound does not cover",
+        )
+        self.assertEqual(backup.open_container(sealed, secret, backup.KIND_BACKUP), payload)
 
 
 if __name__ == "__main__":  # pragma: no cover
