@@ -28,11 +28,22 @@ jobs:
       - name: What each acceptance check means
         run: python -m xzprv checks
 
-      - name: Offline test suite
-        run: python -m unittest discover -s tests -t . -v
-
       - name: Install the sealed backup extra, hash-pinned
         run: python -m pip install --require-hashes -r requirements/backup.txt
+
+      - name: Offline test suite
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s tests -t . -v 2>&1 | tee suite.log
+          # Every test that can run here does run here: the extra is installed
+          # above, so only the 46 that need the Monero binaries and the 2 that
+          # need GTK skip. A different number means a module stopped being
+          # collected, which a bare "OK" would not show.
+          skipped="$(sed -n 's/.*(skipped=\([0-9]*\)).*/\1/p' suite.log | tail -1)"
+          if [ "${skipped:-none}" != "48" ]; then
+            echo "the suite ran with ${skipped:-no} skips, not 48: a module is not being collected"
+            exit 1
+          fi
 
       - name: Sealed backup tests (the optional extra)
         run: python -m unittest tests.test_backup tests.test_backup_kems -v
@@ -43,14 +54,14 @@ jobs:
       - name: The command a stranger runs first
         run: python -m xzprv acceptance
 
-      - name: Live checks
-        run: |
-          if [ -n "${XZPRV_MONERO_BIN:-}" ]; then
-            python -m xzprv live-xmr --monero-bin "$XZPRV_MONERO_BIN" --blocks 70
-          else
-            echo "skipped: XZPRV_MONERO_BIN is not set, so the live XMR checks did not run."
-            echo "They are the only checks that need a network or a binary; everything above is offline."
-          fi
+      # No live step here: this job has no Monero binaries and no workflow sets
+      # XZPRV_MONERO_BIN, so the step that used to sit here could only ever print
+      # "skipped". The live paths run in the `native` job, which downloads the
+      # pinned binaries and runs live-xmr, live-ringct, live-subaddress,
+      # demo-wrong-offset and the restore claim against them. What this job does
+      # not cover, it says here rather than in a step that pretends to try: the
+      # live paths, the console's GTK path, and the sealed backup are covered by
+      # the jobs and the extra below.
 
   console:
     name: console live path (GTK + Xvfb)
@@ -125,8 +136,10 @@ jobs:
           set -euo pipefail
           expected="$(grep "  monero-linux-x64-v0.18.5.5.tar.bz2$" hashes.txt | awk '{print $1}')"
           if [ -z "$expected" ]; then
-            echo "the signed list has no v0.18.5.5 Linux x64 line; skipping this cross-check"
-            exit 0
+            echo "the signed list has no v0.18.5.5 Linux x64 line, so this cross-check did not happen." >&2
+            echo "The pin in the next step still gates the download, but a cross-check that" >&2
+            echo "did not run must not report success: re-check the signed list before the next tag." >&2
+            exit 1
           fi
           curl -fsSLo current.tar.bz2 https://downloads.getmonero.org/cli/monero-linux-x64-v0.18.5.5.tar.bz2
           echo "$expected  current.tar.bz2" | sha256sum -c -
