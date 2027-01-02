@@ -63,3 +63,17 @@ CI checks.
 
 If you are looking for software to hold coins, this is the wrong artifact and
 `README.md` says why.
+
+## What the desktop archives do not all carry
+
+Three of the four desktop archives carry the sealed backup; `xzprv-macos-x86_64`
+does not. `release.yml` sets `backup: false` for that matrix entry because
+`cryptography` publishes no x86_64 macOS wheel for any version the extra allows,
+so the pinned install cannot run on an Intel macOS runner. The archive says so in
+its own README.txt and the binary refuses `backup` with a message that names the
+wheel rather than a pip command its user cannot follow.
+
+The desktop binaries are stamped `0.4.3+<sha>` while the wheel and the sdist say
+`0.4.3`. That is deliberate: `release.yml` rewrites `__version__` from the commit
+it was built from, so a binary can be traced to the tree it came from, and the
+tag is what the wheel is published under.

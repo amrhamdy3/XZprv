@@ -103,8 +103,9 @@ code as PNG**.
 python3 -m pip install 'xzprv[backup]'
 xzprv backup keygen --out key.bin --public-out pub.txt
 xzprv backup seal --to pub.txt --in a-file-of-yours --out sealed.bin
-xzprv backup describe --in sealed.bin
-xzprv backup open --key key.bin --in sealed.bin --out recovered
+xzprv backup describe --in sealed.bin   # prints the fingerprint to pin
+xzprv backup open --key key.bin --in sealed.bin --out recovered \
+  --expect-fingerprint <the fingerprint `describe` printed>
 ```
 
 The container is sealed to X25519 and ML-KEM-768 at once, so it opens only if

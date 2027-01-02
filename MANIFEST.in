@@ -4,6 +4,12 @@
 # and on tests/data/backup-v1-legacy.json for the legacy container test.
 recursive-include tests/fixtures *
 recursive-include tests/data *
+# tests/doubles holds the fake engines and the recorded derivation the suite
+# imports, and evidence/ holds the captures several tests read. Without them the
+# unpacked sdist failed at import (ModuleNotFoundError: tests.doubles) and then on
+# the missing evidence files: 3 failed, 9 errors, against 475 passing in the repo.
+recursive-include tests/doubles *
+recursive-include evidence *
 # The polyseed wordlist is data the package reads at import: without it the
 # sdist and the wheel import and then fail on a missing file.
 recursive-include xzprv/data *
