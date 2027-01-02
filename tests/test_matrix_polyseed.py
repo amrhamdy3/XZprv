@@ -323,6 +323,43 @@ class ADecoderThatIsNotTheEngineTests(CellHarness):
         self.assertIn(address_for(xmr_matrix.POLYSEED_CELL_PHRASE), row["detail"])
         self.assertEqual(report["status"], "failed")
 
+    def test_the_same_wallet_on_another_network_is_not_a_derivation_defect(self):
+        """A prefix difference is a network fact, not a wrong wallet.
+
+        The engine's own reading picks which published form this chain uses, and
+        the check is that it is one of them; both strings are recorded with the
+        network each decodes to, so a reader can see which one ran.
+        """
+
+        wallet = address_for(xmr_matrix.POLYSEED_CELL_PHRASE)
+        decoder = {
+            "address": "4mainnet-form",
+            "addresses": {"mainnet": "4mainnet-form", "stagenet": wallet, "testnet": "9testnet-form"},
+            "name": "a scripted decoder",
+        }
+        checks, detail, report = self.run_cell(decoder=decoder)
+        self.assertEqual(checks.failed, [], report["checks"])
+        self.assertEqual(report["status"], "proven")
+        self.assertEqual(detail["network_form"], "stagenet")
+        self.assertEqual(detail["published_forms"]["stagenet"], wallet)
+        self.assertEqual(detail["expected_address"], wallet)
+
+    def test_a_decoder_whose_wallet_is_on_no_published_form_fails(self):
+        decoder = {
+            "address": "4mainnet-form",
+            "addresses": {"mainnet": "4mainnet-form", "stagenet": "5another-wallet"},
+            "name": "a scripted decoder",
+        }
+        checks, detail, report = self.run_cell(decoder=decoder)
+        row = next(
+            item
+            for item in checks.rows
+            if item["check"] == "polyseed_decoder_derives_the_address_the_engine_restores"
+        )
+        self.assertFalse(row["ok"])
+        self.assertEqual(detail["network_form"], "not one of the published forms")
+        self.assertEqual(report["status"], "failed")
+
     def test_without_a_decoder_the_report_says_the_expectation_came_from_the_engine(self):
         checks, detail, report = self.run_cell(decoder=None)
         self.assertIsNone(detail["decoder"])

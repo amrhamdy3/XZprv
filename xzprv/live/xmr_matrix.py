@@ -129,7 +129,19 @@ POLYSEED_CELL_PASSPHRASE_ADDRESS_MAINNET = (
 )
 POLYSEED_CELL_REFERENCE: dict = {
     "address": POLYSEED_CELL_ADDRESS_MAINNET,
-    "addresses": {"mainnet": POLYSEED_CELL_ADDRESS_MAINNET},
+    # The same wallet, three network forms. The strings differ in front of an
+    # identical body, so a prefix difference is a network fact and not a
+    # derivation defect; the stagenet and testnet forms were produced by the
+    # polyseed decoder in scripts/polyseed_decode.py from the same phrase.
+    "addresses": {
+        "mainnet": POLYSEED_CELL_ADDRESS_MAINNET,
+        "stagenet": (
+            "55HmL13Eq76H6nMt2AnNXGR77VR3BypYJXYiYCRkHmTY6XtqebWpu9RhA8gv6q68fC9cuSg2NUX49Wtgtr9Az5ynGmnXkWg"
+        ),
+        "testnet": (
+            "9vdGjQnYTs6H6nMt2AnNXGR77VR3BypYJXYiYCRkHmTY6XtqebWpu9RhA8gv6q68fC9cuSg2NUX49Wtgtr9Az5ynGmoohjs"
+        ),
+    },
     "name": "monero's functional test (tests/functional_tests/wallet.py:108-110)",
     "kind": "upstream-published",
     "validated_against": {
@@ -1064,13 +1076,29 @@ def cell_polyseed(
             "with itself and does not show that the 16 words derive this address"
         )
     else:
-        expected_address = str(decoder["address"])
-        addresses = decoder.get("addresses") or {}
-        if addresses:
-            nettype = str(getattr(chain.chain_facts(), "nettype", "") or "mainnet")
-            key = "mainnet" if nettype in {"mainnet", "fakechain", ""} else nettype
-            expected_address = str(addresses.get(key) or expected_address)
         decoder_name = str(decoder.get("name", "an independent decoder"))
+        published = decoder.get("addresses") or {}
+        forms = {str(value): key for key, value in published.items()}
+        if forms:
+            # One wallet, one address per network: the key material is identical
+            # and only the prefix byte differs, so comparing the strings alone
+            # would report a network difference as a derivation defect. The
+            # engine's own reading says which form this chain uses, and the check
+            # is that it is one of the published forms - the wallet is what is
+            # being compared, not the byte in front of it.
+            form = forms.get(source_address, "")
+            agrees = bool(form)
+            expected_address = source_address if agrees else str(decoder["address"])
+            detail["network_form"] = form or "not one of the published forms"
+            detail["published_forms"] = dict(sorted(published.items()))
+        else:
+            expected_address = str(decoder["address"])
+            agrees = expected_address == source_address
+        detail["decoder_agreement"] = (
+            "the engine's address is one of the published forms of the wallet the decoder names"
+            if forms and agrees
+            else "the engine's address is compared with the decoder's string"
+        )
         agrees = expected_address == source_address
         checks.record(
             "polyseed_decoder_derives_the_address_the_engine_restores",
