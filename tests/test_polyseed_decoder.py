@@ -102,6 +102,24 @@ ENCRYPTED_KDF_SALT = "504f4c5953454544206b657900ffffff01000000f70300000100000000
 JAMTIS_PHRASE = "light fringe purity catch select coffee phone space relax tackle arm rocket busy fat spoil wire"
 JAMTIS_KEY = "40be31feca534be6106d3bcdd3887337342c922a856d79909ce9ab92c923fc88"
 
+# --- Monero's functional tests --------------------------------------------
+#
+# tests/functional_tests/wallet.py asserts this address for this phrase on every
+# Monero CI run, so it is Monero's own number and not this repository's. The
+# second value is the spend secret for the same phrase as the reference build
+# reported it: it is NOT reduced (it is larger than the group order), while the
+# decoder returns the reduced scalar a wallet stores, so the test compares the
+# two modulo the group order and the address, not the two strings.
+MONERO_FUNCTIONAL_PHRASE = (
+    "pulse tone truth head invite orphan sock wet crumble oven price corn pilot antenna luxury strategy"
+)
+MONERO_FUNCTIONAL_ADDRESS = (
+    "455jFA8HBVzH6nMt2AnNXGR77VR3BypYJXYiYCRkHmTY6XtqebWpu9RhA8gv6q68fC9cuSg2NUX49Wtgtr9Az5ynGgogCzt"
+)
+MONERO_FUNCTIONAL_SPEND_UNREDUCED = (
+    "65074f82f608601d9cd8f470b4cb5bc7609ac3bcd4bd6385a0ff3c6f8718539e"
+)
+
 # --- addresses --------------------------------------------------------------
 #
 # The reference build's addresses for these two phrases, which it checked against
@@ -274,6 +292,19 @@ class PublishedVectorTests(unittest.TestCase):
         for phrase in ("raven tail", " ".join(["xxx"] * 120)):
             with self.assertRaises(self.pd.WordCountError):
                 self.derive(phrase)
+
+    def test_moneros_functional_test_phrase_reproduces_its_address(self) -> None:
+        derived = self.derive(MONERO_FUNCTIONAL_PHRASE)
+        self.assertEqual(derived["address"], MONERO_FUNCTIONAL_ADDRESS)
+        self.assertEqual(derived["birthday_utc"], "2026-07-02T23:09:36Z", "the phrase's own birthday")
+        unreduced = int.from_bytes(bytes.fromhex(MONERO_FUNCTIONAL_SPEND_UNREDUCED), "little")
+        reduced = int.from_bytes(bytes.fromhex(derived["spend_secret_key"]), "little")
+        self.assertLess(reduced, self.pd._L, "the decoder returns the reduced scalar, as a wallet stores it")
+        self.assertEqual(
+            reduced,
+            unreduced % self.pd._L,
+            "the reported spend secret and the decoder's are the same scalar; one is not reduced",
+        )
 
     def test_the_jamtis_phrase_gives_tevardors_published_key(self) -> None:
         derived = self.derive(JAMTIS_PHRASE)
