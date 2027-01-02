@@ -12,7 +12,7 @@ layer and are recorded here with the reason. Nothing is deleted.
 | 6 | A send reports the numbers the engine reported | Not a defect here, recorded below |
 | 7 | `--trusted-daemon` is decided by the host string | Not a defect, recorded below |
 | 9 | Nothing pins the key a container is sealed to | Fixed, `ea2a546` and `995c31b` |
-| 10 | The payload bound was checked on seal only, and `open` overwrote its output | Fixed, `6d23959`, `9e7dc52` and the tests commit |
+| 10 | The payload bound was checked on seal only, and `open` overwrote its output | Fixed, `f01d3a7` and `9e7dc52`, with later work in `7b3a4d1` |
 | 11 | The wallet directory and the engine console log were world-readable | Fixed, `5380978` |
 
 ## 6. A send reports the numbers the engine reported
@@ -70,6 +70,23 @@ produced, from a `stat` before the file is read, and `open_container` refuses
 the same bound for callers that do not go through the command line. `--force` is
 required to write over an existing output. Neither guard says anything about
 what is inside a container that is small enough to open.
+
+That bound had a hole of its own, found by the adversarial pass of 2 Jan over 120
+cases. It added the version 1 header to the payload for every version, and a
+version 2 header is 4,403 bytes larger with the HQC-128 suite, so a suite 2
+container this build had just sealed at the top of the range was refused when it
+was opened, and the refusal blamed the payload, which was under the limit. The
+bound is now taken from the largest header any suite carries, and the parsed
+payload is checked against `MAX_PAYLOAD` as well, so the refusal names the thing
+that is too large. The same pass found that `open` wrote its output in place: a
+write that could not finish left a prefix of the recovery at the path the user
+asked for, and with `--force` it destroyed the previous good copy first. The
+bytes now go to a temporary file in the same directory and are renamed over the
+target only once they are all written and synced, the temporary is removed on
+failure, and an `OSError` is printed as a refusal rather than a traceback. A
+container path that is a directory is refused in the same one line as a key path
+that is one. The tests are in `tests/test_backup_open_guards.py`,
+`tests/test_backup_file_modes.py` and `tests/test_backup_messages.py`.
 
 ## 11. The wallet directory and the engine console log were world-readable
 
