@@ -1,0 +1,249 @@
+# Copyright (c) 2026 Amr Hamdy
+# SPDX-License-Identifier: MIT
+#
+# The macOS and Windows builds were only ever exercised at tag time. release.yml
+# builds the one-file binary on four machines and runs it on each of them, which
+# is why the v0.4.4 release is green; nothing that runs on every push built or ran
+# anything off Linux. A green release therefore says the binaries worked on the
+# afternoon of a tag, not that the tree in front of a reader builds and runs
+# anywhere but Linux.
+#
+# This workflow closes that gap on every push and every pull request: the same
+# one-file build, and the same smoke test release.yml runs before it publishes,
+# on macOS arm64, macOS x86_64 and Windows, on the same three images release.yml
+# builds on. Those images are the point: the release proves them once, on the
+# afternoon of a tag, and this proves them on the tree in front of you. The
+# console commands the paper quotes are run from the built binary rather than
+# from the checkout, and each one is counted, so "it ran here" is a number in the
+# run summary and not a claim.
+#
+# What this does not do is run the offline unittest suite on those platforms.
+# Parts of that suite read POSIX file modes, which Windows does not have; running
+# it there would go red for a reason that is not a defect in the wallet, and
+# skipping those modules to make the job green is the thing this repository does
+# not do. The gap is named in docs/status.md and stays open until those tests
+# have a Windows reading of their own.
+name: platform
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  platform:
+    name: platform ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      # macos-15 is the arm64 image and macos-15-intel the x86_64 one: the two
+      # images release.yml builds on. macos-14 and macos-13 are not available
+      # here - a job asking for macos-14 is cancelled with "The configuration
+      # 'macos-14-arm64-us-default' is not supported", and the macos-13 job never
+      # left the queue - so asking for them would be a job that cannot run.
+      #
+      # `backup` says whether this build bundles the sealed backup. It is false
+      # for macos-x86_64 alone, and not by preference: cryptography publishes no
+      # x86_64 macOS wheel for any version the extra allows (50.0.0 through
+      # 51.0.1 ship arm64 only), so the pinned install cannot run on an Intel
+      # macOS runner and building it from source there would need a Rust
+      # toolchain. That build keeps the refusal instead, and a step below checks
+      # that the refusal says the true thing. release.yml makes the same choice.
+      matrix:
+        include:
+          - name: macos-arm64
+            os: macos-15
+            platform: macos
+            backup: true
+          - name: macos-x86_64
+            os: macos-15-intel
+            platform: macos
+            backup: false
+          - name: windows-x64
+            os: windows-latest
+            platform: windows
+            backup: true
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7
+        with:
+          python-version: "3.12"
+
+      - name: Install the sealed backup extra, so this binary can seal a backup
+        if: ${{ matrix.backup }}
+        run: python -m pip install --require-hashes -r requirements/backup.txt
+
+      - name: This build carries no sealed backup, and says why
+        if: ${{ !matrix.backup }}
+        run: |
+          set -euo pipefail
+          echo "cryptography 51.0.1, the pin in requirements/backup.txt, publishes no"
+          echo "x86_64 macOS wheel, so that pinned install cannot run on this image."
+          echo "The build keeps the refusal, and the smoke test below requires the"
+          echo "refusal to name the route that works."
+
+      - name: Stamp the version with the commit it was built from
+        run: |
+          set -euo pipefail
+          python - "${{ github.sha }}" <<'PY'
+          import pathlib, re, sys
+          sha = sys.argv[1][:7]
+          path = pathlib.Path("xzprv/__init__.py")
+          text = path.read_text()
+          text = re.sub(r'__version__ = "([^"+]+)"', '__version__ = "\\1+' + sha + '"', text, count=1)
+          path.write_text(text)
+          print([line for line in text.splitlines() if line.startswith("__version__")][0])
+          PY
+
+      - name: Build the one-file binary
+        run: |
+          set -euo pipefail
+          python -m pip install --require-hashes -r requirements/desktop.txt
+          printf 'import sys\nfrom xzprv.cli import main\n\nif __name__ == "__main__":\n    sys.exit(main())\n' > entry.py
+          # xzprv/data is read at run time, not imported, so a one-file build that
+          # does not carry it looks fine until a command reads the polyseed
+          # wordlist. PyInstaller separates source and destination with
+          # os.pathsep, which is a semicolon on Windows.
+          if [ "${{ matrix.platform }}" = "windows" ]; then SEP=";"; else SEP=":"; fi
+          python -m PyInstaller --onefile --name xzprv --clean --paths . --distpath dist \
+            --add-data "xzprv/data${SEP}xzprv/data" entry.py
+          ls -l dist
+
+      # Every command is counted, and a failure is reported with the output that
+      # produced it. The step runs all of them before it fails, so one red
+      # platform reports everything that is red on it instead of the first thing.
+      - name: The smoke test release.yml runs before it publishes, on this machine
+        run: |
+          # GitHub runs a bash step with -e, and a command that exits non-zero is
+          # exactly what most of these checks are looking for: `restore-matrix`
+          # has to exit 2. errexit is off here and every exit code is read
+          # explicitly, so one red command cannot end the step before the rest run.
+          set +e
+          set -uo pipefail
+          BIN="dist/xzprv"
+          if [ -f "$BIN.exe" ]; then BIN="$BIN.exe"; fi
+          report="console-commands.txt"
+          : > "$report"
+          run=0
+          failed=0
+
+          check() {
+            # check <name> <expected exit> <output must carry> <command...>
+            name="$1"; want="$2"; pattern="$3"; shift 3
+            out="$("$@" 2>&1)"; code=$?
+            run=$((run + 1))
+            if [ "$code" != "$want" ]; then
+              printf 'FAIL  %s: exit %s, wanted %s\n' "$name" "$code" "$want" >> "$report"
+              printf '%s\n' "$out" | tail -25 >> "$report"
+              echo "FAIL  $name: exit $code, wanted $want"
+              printf '%s\n' "$out" | tail -25
+              failed=$((failed + 1))
+              return 0
+            fi
+            if [ -n "$pattern" ] && ! printf '%s\n' "$out" | grep -q -- "$pattern"; then
+              printf 'FAIL  %s: exit %s, but the output does not carry %s\n' "$name" "$code" "$pattern" >> "$report"
+              printf '%s\n' "$out" | tail -25 >> "$report"
+              echo "FAIL  $name: the output does not carry: $pattern"
+              printf '%s\n' "$out" | tail -25
+              failed=$((failed + 1))
+              return 0
+            fi
+            printf 'PASS  %s (exit %s)\n' "$name" "$code" >> "$report"
+            echo "PASS  $name (exit $code)"
+            return 0
+          }
+
+          check "the no-argument page prints the build commit" 0 "build commit ${GITHUB_SHA:0:7}" "$BIN"
+          check "the no-argument page carries the acceptance summary" 0 "summary: mock 1 pass / 0 fail" "$BIN"
+          check "the no-argument page names the unavailable engine" 0 "unavailable" "$BIN"
+          check "checks prints the 19 named checks" 0 "19 named checks" "$BIN" checks
+          check "the acceptance harness passes on this machine" 0 "mock 1 pass / 0 fail" "$BIN" acceptance
+          check "restore-matrix refuses without the Monero binaries" 2 "XZPRV_MONERO_BIN" "$BIN" restore-matrix
+
+          # The help text is one console command of its own: it is what a stranger
+          # runs first, and it is where a command that stopped being registered
+          # shows up. All 21 documented subcommands must be in the binary's parser.
+          "$BIN" --help > help.txt 2>&1
+          help_code=$?
+          run=$((run + 1))
+          missing=""
+          for cmd in checks acceptance live-xmr restore-matrix demo-wrong-offset \
+                     live-ringct live-subaddress address receive send new export-seed \
+                     restore set-password live-stagenet live-seed exposure support \
+                     scheme backup ui; do
+            grep -q -- " $cmd " help.txt || missing="$missing $cmd"
+          done
+          if [ "$help_code" -ne 0 ] || [ -n "$missing" ]; then
+            printf 'FAIL  the help page: exit %s, subcommands missing:%s\n' "$help_code" "${missing:- none}" >> "$report"
+            echo "FAIL  the help page: exit $help_code, subcommands missing:${missing:- none}"
+            failed=$((failed + 1))
+          else
+            printf 'PASS  the help page lists all 21 subcommands (exit %s)\n' "$help_code" >> "$report"
+            echo "PASS  the help page lists all 21 subcommands (exit $help_code)"
+          fi
+
+          {
+            echo "## Console commands on ${{ matrix.name }}"
+            echo
+            echo "Built on this machine from \`${GITHUB_SHA}\` and run from \`$BIN\`."
+            echo
+            echo '```'
+            cat "$report"
+            echo '```'
+            echo
+            echo "$run console commands run, $((run - failed)) passed, $failed failed."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$failed" -ne 0 ]; then
+            echo "$failed of $run console commands failed on ${{ matrix.name }}" >&2
+            exit 1
+          fi
+          echo "$run console commands run, $run passed, 0 failed on ${{ matrix.name }}"
+
+      - name: Seal a backup and open it again, on this machine
+        if: ${{ matrix.backup }}
+        run: |
+          set -euo pipefail
+          BIN="dist/xzprv"
+          if [ -f "$BIN.exe" ]; then BIN="$BIN.exe"; fi
+          work="$(mktemp -d)"
+          printf 'the sealed backup, round trip\n' > "$work/plain.txt"
+          "$BIN" backup keygen --out "$work/private.key" --public-out "$work/public.key"
+          "$BIN" backup seal --to "$work/public.key" --in "$work/plain.txt" --out "$work/backup.xzprv"
+          "$BIN" backup open --key "$work/private.key" --in "$work/backup.xzprv" --out "$work/opened.txt"
+          cmp "$work/plain.txt" "$work/opened.txt"
+          "$BIN" backup describe --in "$work/backup.xzprv" | grep -q "X25519 + ML-KEM-768"
+          echo "the binary sealed a backup and opened it again on ${{ matrix.name }}"
+          echo "the binary sealed a backup and opened it again on ${{ matrix.name }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: This build carries no sealed backup, and says so
+        if: ${{ !matrix.backup }}
+        run: |
+          set -euo pipefail
+          BIN="dist/xzprv"
+          if [ -f "$BIN.exe" ]; then BIN="$BIN.exe"; fi
+          work="$(mktemp -d)"
+          if "$BIN" backup keygen --out "$work/private.key" > "$work/out.txt" 2>&1; then
+            echo "this build sealed a backup, so it should have been marked as carrying the extra" >&2
+            exit 1
+          fi
+          grep -q "desktop build does not carry the sealed backup" "$work/out.txt"
+          echo "the refusal names the route that works, on ${{ matrix.name }}"
+          echo "the refusal names the route that works, on ${{ matrix.name }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the per-command report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
+        with:
+          name: platform-console-${{ matrix.name }}
+          path: |
+            console-commands.txt
+            help.txt
+          if-no-files-found: warn
