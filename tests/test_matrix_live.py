@@ -30,14 +30,33 @@ class LiveRestoreMatrixTests(unittest.TestCase):
         cls.report = xmr_matrix.run(MONERO_BIN)
 
     def test_every_check_passes(self):
-        self.assertEqual(self.report["status"], "pass", self.report.get("summary"))
+        # This used to assert `report["status"] == "pass"`, full stop. That can
+        # only hold on an engine that reads a 16-word phrase: the pinned release
+        # v0.18.5.5 refuses one, so the polyseed cell is a recorded refusal and
+        # xmr_matrix.cell_status() calls the whole report "incomplete" by design.
+        # The assertion never ran anywhere - every run of this module was skipped
+        # for want of XZPRV_MONERO_BIN - so it was dead, not merely wrong. It now
+        # asks for the status the engine in this run can actually produce, and
+        # still requires every check that ran to have passed.
+        polyseed = next(cell for cell in self.report["cells"] if cell["id"] == "polyseed-16")
+        if polyseed["detail"]["engine_reads_polyseed"]:
+            self.assertEqual(self.report["status"], "pass", self.report.get("summary"))
+        else:
+            self.assertEqual(self.report["status"], "incomplete", self.report.get("summary"))
+            self.assertEqual(polyseed["status"], "refusal recorded")
         failed = [row for cell in self.report["cells"] for row in cell["checks"] if not row["ok"]]
         self.assertEqual(failed, [])
 
     def test_every_cell_that_can_be_proven_is_proven(self):
         statuses = {cell["id"]: cell["status"] for cell in self.report["cells"]}
         self.assertEqual(statuses["legacy-25"], "proven")
-        self.assertEqual(statuses["seed-offset"], "proven")
+        # Was "proven", which the matrix cannot say about this cell: nothing
+        # independent derives the offset wallet, so its checks show the engine
+        # agreeing with itself and cell_status() labels it "engine
+        # self-consistent" (Cell.self_consistent_only). The label is the
+        # module's own documented answer, and like the assertion above this one
+        # had never run, so nothing ever contradicted it.
+        self.assertEqual(statuses["seed-offset"], "engine self-consistent")
         self.assertEqual(statuses["wallet-password"], "proven")
 
     def test_the_polyseed_cell_is_proven_only_when_the_engine_reads_the_format(self):
