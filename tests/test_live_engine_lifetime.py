@@ -52,7 +52,16 @@ def connectable(port: int) -> bool:
 
 
 def _alive(pid: int) -> bool:
-    """Whether a process still exists, without signalling it."""
+    """Whether a process still exists and can still do anything, without signalling it.
+
+    ``os.kill(pid, 0)`` succeeds on a zombie, and a zombie is dead: the kernel
+    keeps the entry only until whoever inherited the process reaps it. Under an
+    init that never reaps - a container whose PID 1 is not an init, which is
+    what this test met the first time it ever ran - the entry stays for as long
+    as the container does, so the engine was reported alive minutes after the
+    SIGKILL had taken it. The state is read rather than guessed; on a system
+    with no /proc the old conservative answer stands.
+    """
 
     try:
         os.kill(pid, 0)
@@ -60,7 +69,11 @@ def _alive(pid: int) -> bool:
         return False
     except PermissionError:
         return True
-    return True
+    try:
+        fields = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
+    except (OSError, IndexError):
+        return True
+    return not fields or fields[0] != "Z"
 
 
 def unauthenticated_status(port: int) -> int:
@@ -150,7 +163,13 @@ class EngineLifetimeTests(unittest.TestCase):
         """
 
         workdir = Path(self._tmp.name) / "sigkill"
-        workdir.mkdir(exist_ok=True)
+        # 0700, not the default. WalletDaemon.start() refuses a wallet directory
+        # other local users can enter when it is outside ~/.xzprv, and a plain
+        # mkdir under the usual 022 umask is 0755 - so the child died on that
+        # guard and this test never reached the SIGKILL it exists to check. The
+        # guard is deliberate and tested elsewhere; the directory here has to be
+        # owner-only for the engine to start at all.
+        workdir.mkdir(mode=0o700, exist_ok=True)
         marker = workdir / "started.json"
         script = (
             "import json, os, sys, time\n"
