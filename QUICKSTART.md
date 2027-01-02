@@ -130,6 +130,33 @@ Without the binaries the command prints
 `set --monero-bin or XZPRV_MONERO_BIN to the directory with the Monero binaries`
 and exits 2. Nothing else in this guide needs them.
 
+## Optional: the wallet commands
+
+`address`, `receive`, `send`, `new`, `export-seed`, `restore` and `set-password`
+touch a wallet, so they need the Monero binaries as well (the wallet lives in
+`monero-wallet-rpc`) and a node to talk to. With `XZPRV_MONERO_BIN` set as above:
+
+```sh
+xzprv new --wallet demo                      # a wallet file, and the seed to write down
+xzprv address --wallet demo                  # its address, with a QR code
+xzprv receive --wallet demo --watch --expect 0.5      # wait for a payment to arrive
+xzprv send --wallet demo --to ADDR --amount 0.25 --dry-run   # what it would do, and the fee
+xzprv send --wallet demo --to ADDR --amount 0.25 --yes       # build, sign and relay
+xzprv set-password --wallet demo             # set or change the password
+xzprv export-seed --wallet demo --out seed.txt        # the seed, at mode 0600
+xzprv restore --wallet back --seed-file seed.txt --height H  # rebuild from the seed
+```
+
+`--height H` is the block height the wallet was created at; `restore` rescans
+from there. Stagenet is the default network for every one of these, and mainnet
+needs `--accept-mainnet-risk` and prints the warning it asks you to read first.
+`send` signs and relays inside the engine and refuses without `--yes`;
+`--dry-run` shows the transaction and the fee without sending it. `export-seed`
+refuses on a wallet with no password until `set-password` has set one, and it
+writes the seed only to a path that does not exist yet. Both `export-seed` and
+`set-password` ask on the terminal, so they need one: input that is not a
+terminal is refused with a line saying so, not a traceback.
+
 ## Optional: the console
 
 ```sh
@@ -147,4 +174,6 @@ says, and the native engines tell the truth about themselves on a machine that
 cannot run them.
 
 Not proved: recovery on your machine, unless you ran the optional Monero step. No
-part of this guide shows funds moving, and none of it is an audit.
+part of this guide shows funds moving, and none of it is an audit. The wallet
+commands above are documented, not exercised by this guide: nothing here creates
+or spends funds, and on mainnet they are untested.
