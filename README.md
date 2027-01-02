@@ -26,6 +26,10 @@ Read [docs/security-model.md](docs/security-model.md) before anything else: it
 states what is proven, what is not, and the boundaries the code keeps.
 [docs/scope-and-roadmap.md](docs/scope-and-roadmap.md) records what this project
 is and is not trying to become, and what was considered and dropped.
+The white paper is [docs/whitepaper.md](docs/whitepaper.md), with its Arabic
+translation at [docs/whitepaper.ar.md](docs/whitepaper.ar.md): what the project
+is, what it proves and what it does not, an evidence index, and the measurement
+behind its numbers.
 
 ## The two tracks
 
