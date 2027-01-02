@@ -22,9 +22,25 @@ jobs:
         with:
           python-version: "3.12"
 
+      # The sealed backup's tests skip without its extra, so a release gate that
+      # installs the extra only for the binaries ran with ~206 skips and never
+      # touched test_backup_open_guards.py or test_backup_file_modes.py: a tag
+      # whose backup cannot be opened could ship from a green run.
+      - name: Install the sealed backup extra, so the gate runs the backup tests
+        run: python -m pip install --require-hashes -r requirements/backup.txt
+
       - name: Refuse to build a tree that does not pass its own gate
         run: |
-          python -m unittest discover -s tests -t . -v
+          set -euo pipefail
+          python -m unittest discover -s tests -t . -v 2>&1 | tee gate.log
+          # 48 is what skips on this runner with the extra installed: 46 need the
+          # Monero binaries and XZPRV_MONERO_BIN, which no workflow sets, and 2
+          # need GTK. A different number means a module stopped being collected.
+          skipped="$(sed -n 's/.*(skipped=\([0-9]*\)).*/\1/p' gate.log | tail -1)"
+          if [ "${skipped:-none}" != "48" ]; then
+            echo "the gate ran with ${skipped:-no} skips, not 48: something is not being collected"
+            exit 1
+          fi
           make security
           python -m xzprv acceptance
 
@@ -112,7 +128,13 @@ jobs:
           set -euo pipefail
           python -m pip install --require-hashes -r requirements/desktop.txt
           printf 'import sys\nfrom xzprv.cli import main\n\nif __name__ == "__main__":\n    sys.exit(main())\n' > entry.py
-          python -m PyInstaller --onefile --name xzprv --clean --paths . --distpath dist entry.py
+          # xzprv/data is read at run time, not imported, so a one-file build
+          # that does not carry it looks fine until a command reads the polyseed
+          # wordlist and dies on a missing file. PyInstaller separates source and
+          # destination with os.pathsep, which is a semicolon on Windows.
+          if [ "${{ matrix.platform }}" = "windows" ]; then SEP=";"; else SEP=":"; fi
+          python -m PyInstaller --onefile --name xzprv --clean --paths . --distpath dist \
+            --add-data "xzprv/data${SEP}xzprv/data" entry.py
           ls -l dist
 
       - name: Run the binary on this machine, because a compile is not a pass
@@ -127,6 +149,21 @@ jobs:
           echo "$out" | grep -q "summary: mock 1 pass / 0 fail"
           echo "$out" | grep -q "unavailable"
           "$BIN" checks | grep -q "19 named checks"
+          # The no-argument page and `checks` import neither seedformats nor the
+          # wordlist, so both passed on a binary that could not run the command the
+          # release notes present as this release's evidence. restore-matrix reads
+          # xzprv/data/polyseed-english.txt first, and without the Monero binaries
+          # it must refuse with exit 2 rather than a traceback.
+          set +e
+          "$BIN" restore-matrix > restore-matrix.out 2>&1
+          matrix_code=$?
+          set -e
+          cat restore-matrix.out
+          if [ "$matrix_code" -ne 2 ]; then
+            echo "restore-matrix exited $matrix_code, not 2: the binary cannot run it"
+            exit 1
+          fi
+          grep -q "XZPRV_MONERO_BIN" restore-matrix.out
           echo "smoke test passed on ${{ matrix.name }}"
 
       - name: Seal a backup and open it again, on this machine
