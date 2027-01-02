@@ -45,6 +45,7 @@ import sys
 from typing import Sequence
 
 from . import __version__, acceptance, exposure, walletcli
+from .errors import FixtureError
 from .engines.registry import all_engines
 from .live import xmr_ringct, xmr_subaddress, xmr_testnet
 
@@ -360,7 +361,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             forwarded.append("--json")
         if args.only_mock:
             forwarded.append("--only-mock")
-        return acceptance.main(forwarded)
+        try:
+            return acceptance.main(forwarded)
+        except FixtureError as exc:
+            # A typo in --fixtures, an empty directory, a malformed file: a usage
+            # error about the argument, which exits 2 with one line.
+            print(f"refused: {exc}", file=sys.stderr)
+            return 2
 
     if args.command == "live-xmr":
         return xmr_testnet.main(_forward_live_args(args))
@@ -378,7 +385,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.export_address:
             items += exposure.assess_address_export(args.export_address, args.receipts)
         if args.view_key_scope:
-            items += exposure.assess_view_key(args.view_key_scope)
+            try:
+                items += exposure.assess_view_key(args.view_key_scope)
+            except ValueError as exc:
+                # The help says 'full' or 'scoped'; anything else is a usage error
+                # and exits 2 like every other one, not a ValueError out of a
+                # command that only prints warnings.
+                parser.error(str(exc))
         if not items:
             parser.error("exposure needs --receipt, --export or --view-key")
         summary = exposure.summarise(items)
