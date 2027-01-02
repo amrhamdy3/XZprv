@@ -53,7 +53,7 @@
             "name": "claim_well_formed",
             "ok": true,
             "detail": "schema xzprv-restore-claim-v1, anchored at height 75, written by xzprv 0.4.3 (synthetic demo)",
-            "meaning": "the claim parses as a version 1 claim: known network, whole-number amounts, no address or output listed twice, and no receipt newer than the block it is anchored to"
+            "meaning": "the claim parses as a version 1 or version 2 claim: known network, whole-number amounts, no address or output listed twice, no receipt newer than the block it is anchored to, and - in version 2 - a protocol generation per receipt that this build knows"
           },
           {
             "name": "network_agrees",
@@ -83,7 +83,7 @@
             "name": "outputs_recovered",
             "ok": true,
             "detail": "all 2 claimed receipt(s) came back with the same height and amount",
-            "meaning": "the restored wallet reports every receipt the claim lists, with the same transaction, index, height and amount"
+            "meaning": "the restored wallet reports every receipt the claim lists, with the same transaction, index, height and amount, inside the same protocol generation: a claim and a restore that name different generations are refused rather than compared"
           },
           {
             "name": "receipts_are_anchored",
@@ -151,7 +151,7 @@
           ]
         },
         "notes": [
-          "2 receipt(s) claimed: 1 carry an amount the chain shows, 1 carry an amount the wallet decrypted. The chain check anchors the transaction and the block; it does not confirm a decrypted amount, and this report does not call one a chain fact."
+          "2 receipt(s) claimed: 1 carry an amount the chain shows, 1 carry an amount the wallet decrypted. The chain check anchors the transaction and the block; it does not confirm a decrypted amount, and this report does not call one a chain fact. A receipt's index is the wallet's attribution rather than a position the chain confirms, and the restore comparison is what checks it."
         ]
       }
     },
@@ -197,7 +197,7 @@
             "name": "claim_well_formed",
             "ok": true,
             "detail": "schema xzprv-restore-claim-v1, anchored at height 75, written by xzprv 0.4.3 (synthetic demo)",
-            "meaning": "the claim parses as a version 1 claim: known network, whole-number amounts, no address or output listed twice, and no receipt newer than the block it is anchored to"
+            "meaning": "the claim parses as a version 1 or version 2 claim: known network, whole-number amounts, no address or output listed twice, no receipt newer than the block it is anchored to, and - in version 2 - a protocol generation per receipt that this build knows"
           },
           {
             "name": "network_agrees",
@@ -227,7 +227,7 @@
             "name": "outputs_recovered",
             "ok": false,
             "detail": "absent ['1111111111111111111111111111111111111111111111111111111111111111:0', '2222222222222222222222222222222222222222222222222222222222222222:0']; differing none",
-            "meaning": "the restored wallet reports every receipt the claim lists, with the same transaction, index, height and amount"
+            "meaning": "the restored wallet reports every receipt the claim lists, with the same transaction, index, height and amount, inside the same protocol generation: a claim and a restore that name different generations are refused rather than compared"
           },
           {
             "name": "receipts_are_anchored",
@@ -299,7 +299,7 @@
           ]
         },
         "notes": [
-          "2 receipt(s) claimed: 1 carry an amount the chain shows, 1 carry an amount the wallet decrypted. The chain check anchors the transaction and the block; it does not confirm a decrypted amount, and this report does not call one a chain fact."
+          "2 receipt(s) claimed: 1 carry an amount the chain shows, 1 carry an amount the wallet decrypted. The chain check anchors the transaction and the block; it does not confirm a decrypted amount, and this report does not call one a chain fact. A receipt's index is the wallet's attribution rather than a position the chain confirms, and the restore comparison is what checks it."
         ]
       }
     },
@@ -324,7 +324,7 @@
             "name": "claim_well_formed",
             "ok": true,
             "detail": "schema xzprv-restore-claim-v1, anchored at height 75, written by xzprv 0.4.3 (synthetic demo)",
-            "meaning": "the claim parses as a version 1 claim: known network, whole-number amounts, no address or output listed twice, and no receipt newer than the block it is anchored to"
+            "meaning": "the claim parses as a version 1 or version 2 claim: known network, whole-number amounts, no address or output listed twice, no receipt newer than the block it is anchored to, and - in version 2 - a protocol generation per receipt that this build knows"
           },
           {
             "name": "network_agrees",
@@ -354,7 +354,7 @@
             "name": "outputs_recovered",
             "ok": true,
             "detail": "all 2 claimed receipt(s) came back with the same height and amount",
-            "meaning": "the restored wallet reports every receipt the claim lists, with the same transaction, index, height and amount"
+            "meaning": "the restored wallet reports every receipt the claim lists, with the same transaction, index, height and amount, inside the same protocol generation: a claim and a restore that name different generations are refused rather than compared"
           },
           {
             "name": "receipts_are_anchored",
@@ -424,7 +424,7 @@
           ]
         },
         "notes": [
-          "2 receipt(s) claimed: 1 carry an amount the chain shows, 1 carry an amount the wallet decrypted. The chain check anchors the transaction and the block; it does not confirm a decrypted amount, and this report does not call one a chain fact."
+          "2 receipt(s) claimed: 1 carry an amount the chain shows, 1 carry an amount the wallet decrypted. The chain check anchors the transaction and the block; it does not confirm a decrypted amount, and this report does not call one a chain fact. A receipt's index is the wallet's attribution rather than a position the chain confirms, and the restore comparison is what checks it."
         ]
       }
     },

@@ -677,7 +677,14 @@ def run(
             {
                 "status": wrong_report.status,
                 "failed_checks": wrong_report.failed_checks,
-                "differs_by_piconero": wrong.expected.balance.total - facts.total,
+                # The control's fixture is built from the same chain facts with the
+                # offset shifted by one, so the difference it is meant to report is
+                # between the two expectations. Subtracting facts.total compared a
+                # post-spend expectation against the pre-spend chain total, which
+                # printed the whole spend as the delta.
+                "differs_by_piconero": (
+                    wrong.expected.balance.total - fixture.expected.balance.total
+                ),
                 "expected_behaviour": "fail on balance_total_matches",
                 "behaved": wrong_report.status == FAIL
                 and "balance_total_matches" in wrong_report.failed_checks,

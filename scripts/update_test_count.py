@@ -29,7 +29,8 @@ It fails loudly rather than writing a stale number. Each of these is a refusal:
 * the working tree is dirty, because then the count belongs to no commit;
 * the measured commit is not on any remote, so a reader could not check it;
 * the line is missing, or appears more than once;
-* the line does not change and `--check` was asked for a change.
+* the numbers in the line are not the ones a run produces (`--check`); the
+  measured commit is allowed to be older, because every commit moves it.
 
     python3 scripts/update_test_count.py            # rewrite the line
     python3 scripts/update_test_count.py --check    # exit 1 if it is stale
@@ -211,6 +212,12 @@ def rewrite(status_text: str, numbers: dict, commit: str) -> str:
     return LINE.sub(lambda _match: line, status_text, count=1)
 
 
+def _without_anchor(text: str) -> str:
+    """The status file with the measured commit blanked, so a check can compare numbers."""
+
+    return re.sub(r"Measured at `[0-9a-f]{7,40}`", "Measured at `<commit>`", text)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="rewrite the test-count line in docs/status.md")
     parser.add_argument(
@@ -237,12 +244,20 @@ def main(argv: list[str] | None = None) -> int:
         f"({numbers['needs_binary']} need a Monero binary, {numbers['needs_display']} need a "
         f"display), measured at {commit}"
     )
+    if args.check:
+        # The anchor moves with every commit, so a check that compared the whole
+        # line could only ever pass on the one commit that carried it, which is
+        # no gate at all. What must not drift is the numbers. The anchor is held
+        # by the tests that read the line, and by the refusal above, which will
+        # not write one that no remote holds.
+        if _without_anchor(before) == _without_anchor(after):
+            print("docs/status.md carries the numbers this tree produces")
+            return 0
+        print("docs/status.md is stale: run this without --check to rewrite it", file=sys.stderr)
+        return 1
     if before == after:
         print("docs/status.md already carries that line")
         return 0
-    if args.check:
-        print("docs/status.md is stale: run this without --check to rewrite it", file=sys.stderr)
-        return 1
     STATUS.write_text(after, encoding="utf-8")
     print("docs/status.md rewritten")
     return 0

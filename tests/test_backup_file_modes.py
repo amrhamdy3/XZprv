@@ -131,8 +131,13 @@ class SecretFileModeTests(unittest.TestCase):
                 f"a platform without fchmod left the file at mode {oct(_mode(target))}",
             )
 
-    def test_a_write_that_fails_when_fchmod_fails_leaves_the_file_owner_only(self):
-        """The fallback tightens the empty file, not the file holding the secret."""
+    def test_a_write_that_fails_when_fchmod_fails_leaves_the_old_file_untouched(self):
+        """A refused fchmod stops the write before a byte of it reaches the target.
+
+        The target keeps what it held before, at the mode it had, and the
+        temporary the bytes would have gone to is gone: there is no path at which
+        a partial secret sits readable.
+        """
 
         with TemporaryDirectory() as raw:
             target = Path(raw) / "vault.key"
@@ -141,32 +146,42 @@ class SecretFileModeTests(unittest.TestCase):
             with mock.patch.object(backup_cli.os, "fchmod", side_effect=OSError("refused")):
                 with self.assertRaises(TypeError):
                     backup_cli._write_owner_only(target, "not bytes")
+            self.assertEqual(target.read_bytes(), b"an older key file somebody left here")
             self.assertEqual(
-                _mode(target),
-                OWNER_ONLY,
-                f"a failed write left the file at mode {oct(_mode(target))}",
+                sorted(path.name for path in Path(raw).iterdir()),
+                ["vault.key"],
+                "a failed write left a temporary file behind",
             )
 
-    def test_a_write_that_stops_part_way_leaves_the_file_owner_only(self):
-        """The mode is set before the secret is written, not after it.
+    def test_a_write_that_stops_part_way_leaves_no_file_behind(self):
+        """The secret goes to a temporary and is renamed only once it is all there.
 
-        A chmod after the write runs only when the write finished, so a file that
-        was here at 0o644 stays readable to everyone if the write raises, and was
-        readable while it ran. The mode is set on the open descriptor instead,
-        which is before a single byte of the secret lands.
+        Written in place, a write that raised left a prefix of the secret at the
+        path the user asked for, and over an older recovery it had already
+        destroyed the good copy.
         """
 
         with TemporaryDirectory() as raw:
             target = Path(raw) / "vault.key"
-            target.write_bytes(b"an older key file somebody left here")
-            os.chmod(target, 0o644)
             with self.assertRaises(TypeError):
                 backup_cli._write_owner_only(target, "not bytes")
+            self.assertFalse(target.exists(), "a failed write left a file at the target")
             self.assertEqual(
-                _mode(target),
-                OWNER_ONLY,
-                f"a failed write left the file at mode {oct(_mode(target))}",
+                list(Path(raw).iterdir()),
+                [],
+                "a failed write left a temporary file behind",
             )
+
+    def test_a_failed_write_over_an_older_recovery_keeps_the_old_copy(self):
+        """--force over a good recovery is a replace, not a truncate."""
+
+        with TemporaryDirectory() as raw:
+            target = Path(raw) / "recovered.bin"
+            target.write_bytes(b"PREVIOUS-GOOD-COPY")
+            with mock.patch.object(backup_cli.os, "fsync", side_effect=OSError("no space")):
+                with self.assertRaises(OSError):
+                    backup_cli._write_owner_only(target, b"the new recovery")
+            self.assertEqual(target.read_bytes(), b"PREVIOUS-GOOD-COPY")
 
 
 

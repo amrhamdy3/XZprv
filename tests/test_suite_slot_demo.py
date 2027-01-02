@@ -21,6 +21,17 @@ from io import StringIO
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# A source archive carries the package and its tests, not the repository's docs,
+# scripts, requirements or workflows. The tests below read those, so they skip in
+# an unpacked sdist rather than failing on a file the archive never had.
+REPO_ONLY = (
+    (ROOT / "docs").is_dir()
+    and (ROOT / "scripts").is_dir()
+    and (ROOT / "requirements").is_dir()
+    and (ROOT / ".github" / "workflows").is_dir()
+)
+REPO_ONLY_REASON = "reads files a source archive does not carry"
+
 sys.path.insert(0, str(ROOT))
 
 from xzprv import restorecheck  # noqa: E402
@@ -52,6 +63,7 @@ def run_demo(demo) -> dict:
     return evidence
 
 
+@unittest.skipUnless(REPO_ONLY, REPO_ONLY_REASON)
 class VerdictTests(unittest.TestCase):
     """What the verdict has to require, held one part at a time."""
 

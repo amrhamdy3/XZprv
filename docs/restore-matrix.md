@@ -14,9 +14,15 @@ Run it with the official Monero binaries:
 XZPRV_MONERO_BIN=/path/to/monero python3 -m xzprv restore-matrix --json-out evidence/restore-matrix.json
 ```
 
-The run in `evidence/restore-matrix.json` took 54.1 seconds, mined 61 blocks on a
+The report carries one elapsed time for the whole run and no per-cell timing, so
+it cannot show where the 54.1 seconds went; the cells' own block counts are in it.
+
+The run in `evidence/restore-matrix.json` was made with `--blocks 61` (the code's
+default is 75) and took 54.1 seconds; it mined 61 blocks on a
 peerless local stagenet node, made throwaway wallets, paid two of them and
-restored six times. 14 checks, all passing, three cells proven by that run, and
+restored six times. 14 checks over 12 distinct names - the wallet-password cell
+re-uses two of the legacy cell's rows, so it adds a second password, not a second
+piece of evidence - all passing, three cells proven by that run, and
 the polyseed cell recording the pinned engine's refusal: a refusal is a proven
 behaviour, not a proven restore, and the run reports the two separately.
 
@@ -260,21 +266,29 @@ keccak checksum, with **pycryptonight** for the one hash the offset needs. The
 offset is applied the way Monero's own `decrypt_key` does it, as
 `sc_sub(spend_key, cn_slow_hash(passphrase))`, and the result is handed to
 monero-python as a spend key so that everything after that point is its code.
+Because Monero derives the view key from the spend key, the offset moves both:
+the address changes, and so does every view key the wallet could share. A
+sentence that says only the spend key moves is describing half of it.
 
-| derivation | monero-python (independent) | monero-wallet-rpc v0.18.5.5 | agree |
+The two columns below are a second decoder of ours against the engine, not an
+independent audit: the harness is ours, it runs our offset derivation, and the
+word "independent" does not attach to it anywhere in this repository.
+
+| derivation | our second decoder (monero-python 1.1.1) | monero-wallet-rpc v0.18.5.5 | agree |
 | --- | --- | --- | --- |
 | the 25 words, no offset | `499Gc8k4…uGn` | `499Gc8k4…uGn` | yes |
 | the same words, offset `two-wallet-offset` | `44knwEpC…Nj` | `44knwEpC…Nj` | yes |
 
-`evidence/two-wallet-legacy.json` is the run: both addresses in full, the two
-implementations named, the seed and the offset as SHA-256 fingerprints only, and
-three checks that pass. `scripts/two_wallet_check.py` reproduces it, and the
-monero-python version it used is 1.1.1, the current release on PyPI; the evidence
-file names the implementation without a version.
+`evidence/two-wallet-legacy.json` is a historical capture of that run, kept as a
+record of what was run on 21 Dec and not as evidence a reader can reproduce: the
+25-word seed is recorded only as a fingerprint, so the two addresses cannot be
+re-derived, and `scripts/two_wallet_check.py` imports `pycryptonight` at module
+level, which is in no requirements file. Both are stated in `evidence/README.md`.
 
-What it proves: two independent implementations derive the same wallet from the
-same legacy seed, with and without an offset, so the legacy row of the matrix is
-not a property of one codebase. What it does not prove: anything about a
+What it showed: a second decoder of ours derived the same wallet as the engine
+from the same legacy seed, with and without an offset, so the legacy row of the
+matrix is not a property of one codebase. Because the harness cannot be run from
+a clean checkout, no claim in this repository rests on it. What it does not prove: anything about a
 polyseed (no implementation here reads one), and nothing about a wallet app a
 user actually holds, which is the next independent side worth adding.
 

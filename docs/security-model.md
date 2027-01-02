@@ -17,7 +17,9 @@ another coin's chain.
 
 It is a wallet: it receives, and it sends through the engine on stagenet, and
 on mainnet only with an explicit opt-in. The engine does the signing inside its
-own process; the Python layer never signs. The chains this build talks to are a
+own process; the Python layer never signs a transaction. (It does hold the
+cryptography of the sealed backup and of the attestation, which are not
+spending paths.) The chains this build talks to are a
 throwaway local one and the public stagenet.
 
 ## Boundaries this build keeps
@@ -73,7 +75,7 @@ peers and the wallet RPC only knows that daemon.
   subaddress does not survive a seed restore.
 - **Production readiness.** Not claimed, and nothing here should be read as it.
   What exists is a tagged test release: v0.4.3, published 23 Dec 2026, which
-  fixes the polyseed mask salt and closes the three findings the December review
+  fixes the polyseed mask salt and closes three of the five findings the December review
   left open, with four desktop archives (Linux x86_64, Windows x64, macOS arm64,
   macOS x86_64), a
   Python wheel, a source archive and `SHA256SUMS.txt` over all of them, built by
@@ -86,7 +88,7 @@ peers and the wallet RPC only knows that daemon.
   check one against a chain. The one such check is a build of monero master on a
   private chain, recorded in `docs/restore-matrix.md`.
 - **The hybrid backup format.** Sealed containers ship in this build: `python3 -m
-  xzprv backup` has keygen, pubkey, seal, describe and open. The key agreement
+  xzprv backup --help` lists keygen, pubkey, seal, describe and open. The key agreement
   is a suite slot rather than a fixed scheme: suite 1, X25519 with ML-KEM-768, is
   what the shipped container uses, at container version 1, and suite 2, X25519
   with HQC-128, is carried at version 2 to show that a second suite is a new

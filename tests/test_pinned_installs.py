@@ -23,6 +23,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW_DIR = ROOT / ".github" / "workflows"
 REQUIREMENTS_DIR = ROOT / "requirements"
+# A source archive carries the package and its tests, not the repository's docs,
+# scripts, requirements or workflows. The tests below read those, so they skip in
+# an unpacked sdist rather than failing on a file the archive never had.
+REPO_ONLY = (
+    (ROOT / "docs").is_dir()
+    and (ROOT / "scripts").is_dir()
+    and (ROOT / "requirements").is_dir()
+    and (ROOT / ".github" / "workflows").is_dir()
+)
+REPO_ONLY_REASON = "reads files a source archive does not carry"
+
 
 RANGE_OPERATORS = (">=", "<=", "~=", "!=", ">", "<")
 HASH_LINE = re.compile(r"--hash=sha256:[0-9a-f]{64}\b")
@@ -86,6 +97,7 @@ def pins(text: str) -> list[str]:
     return specs
 
 
+@unittest.skipUnless(REPO_ONLY, REPO_ONLY_REASON)
 class TheWorkflowsTest(unittest.TestCase):
     """Layer: CI installs what the pin files say, and nothing else."""
 
@@ -132,6 +144,7 @@ class TheWorkflowsTest(unittest.TestCase):
         )
 
 
+@unittest.skipUnless(REPO_ONLY, REPO_ONLY_REASON)
 class ThePinFilesTest(unittest.TestCase):
     """Layer: each pin is an exact version with a hash for every file."""
 

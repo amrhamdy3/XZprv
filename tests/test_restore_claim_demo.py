@@ -20,6 +20,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "restore_claim_demo.py"
 EVIDENCE = ROOT / "evidence" / "restore-claim-demo.json"
+# A source archive carries the package and its tests, not the repository's docs,
+# scripts, requirements or workflows. The tests below read those, so they skip in
+# an unpacked sdist rather than failing on a file the archive never had.
+REPO_ONLY = (ROOT / "docs").is_dir() and (ROOT / "scripts").is_dir()
+REPO_ONLY_REASON = "reads files a source archive does not carry"
+
 
 try:  # the demonstration seals a container, so it needs the backup extra
     from xzprv import backup
@@ -43,6 +49,7 @@ def run_demo(destination: Path) -> subprocess.CompletedProcess:
 
 
 @unittest.skipUnless(HAVE_LIBRARIES, NEEDS_EXTRA)
+@unittest.skipUnless(REPO_ONLY, REPO_ONLY_REASON)
 class DemoRunTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -91,6 +98,7 @@ class DemoRunTests(unittest.TestCase):
 
 
 @unittest.skipUnless(HAVE_LIBRARIES, NEEDS_EXTRA)
+@unittest.skipUnless(REPO_ONLY, REPO_ONLY_REASON)
 class CommittedEvidenceTests(unittest.TestCase):
     """The committed file is a real run, not a claim about one."""
 
@@ -119,6 +127,21 @@ class CommittedEvidenceTests(unittest.TestCase):
 
         self.assertEqual(self.completed.returncode, 0, self.completed.stderr)
         self.assertEqual(shape(self.committed), shape(self.fresh))
+
+    def test_every_meaning_in_the_committed_evidence_is_the_catalogue_s(self):
+        # The committed file is presented as a verbatim capture, so its prose has
+        # to be the prose the code prints today. It drifted once - the catalogue
+        # changed on 26 Dec and the file kept the older wording - and nothing
+        # compared these strings, only exit codes and failed check names.
+        from xzprv.restorecheck import CHECK_MEANINGS
+
+        stale = []
+        for case_name, case in self.committed["cases"].items():
+            for check in case["report"]["checks"]:
+                expected = CHECK_MEANINGS.get(check["name"])
+                if expected is not None and check["meaning"] != expected:
+                    stale.append((case_name, check["name"]))
+        self.assertEqual(stale, [], "the committed evidence carries prose the code no longer prints")
 
     def test_the_committed_evidence_still_says_no_node_was_contacted(self):
         self.assertTrue(self.committed["synthetic"])

@@ -212,5 +212,28 @@ class UncertainSendTests(unittest.TestCase):
         self.assertIn("nothing was sent", out)
 
 
+class SignedIsNotDroppedTests(unittest.TestCase):
+    """A signed transaction this build does not relay is not a dropped one.
+
+    The engine keeps a signed transaction in the wallet and never relays it
+    afterwards, so it can still reach the network. Calling it "dropped" says the
+    opposite, on the one path where the difference decides whether money moves.
+    """
+
+    def test_the_yes_help_says_the_signed_transaction_is_kept(self):
+        out = io.StringIO()
+        with redirect_stdout(out), self.assertRaises(SystemExit) as raised:
+            cli.build_parser().parse_args(["send", "--help"])
+        self.assertEqual(raised.exception.code, 0)
+        text = out.getvalue()
+        self.assertIn("kept in the wallet", text)
+        self.assertNotIn("dropped", text)
+
+    def test_no_wallet_command_calls_a_signed_transaction_dropped(self):
+        source = Path(walletcli_module.__file__).read_text(encoding="utf-8")
+        self.assertNotIn("and then dropped", source)
+        self.assertIn("kept in the wallet", source)
+
+
 if __name__ == "__main__":
     unittest.main()

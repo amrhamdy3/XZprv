@@ -155,11 +155,24 @@ def read_seed_file(path: str | Path) -> str:
 
 
 def password_from(prompt: str = "wallet passphrase: ") -> str:
-    """Ask for the wallet password without echoing it."""
+    """Ask for the wallet password without echoing it.
+
+    A process with no terminal - a pipe, a CI job, a wrapper - makes getpass
+    raise instead of prompting: EOFError when there is no input, OSError from
+    termios when there is no terminal to put in raw mode. Both are the same
+    situation and both get the same one-line refusal, because a traceback out of
+    a command that handles seeds is not something a user should have to read.
+    """
 
     import getpass
 
-    return getpass.getpass(prompt)
+    try:
+        return getpass.getpass(prompt)
+    except (EOFError, OSError) as exc:
+        raise SeedError(
+            "no terminal to ask for the wallet passphrase on; run this in a terminal, or "
+            "run it with a wallet that has no passphrase"
+        ) from exc
 
 
 def new_wallet(

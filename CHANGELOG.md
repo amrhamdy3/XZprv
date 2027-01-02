@@ -345,7 +345,7 @@ Not tagged and not released. This section describes what is on main after v0.4.3
 - Nothing post-quantum: the claim and the check contain no primitive, which is why
   a change of cryptographic direction does not reach them.
 
-## v0.4.3 - 22 December 2026
+## v0.4.3 - 23 December 2026
 
 v0.4.3 fixes the polyseed mask salt and the three security findings the December
 review left open, and adds the polyseed evidence path, the workflows that run it,
@@ -356,7 +356,7 @@ and the documentation that says what it does and does not prove.
 - `xzprv/seedformats.py` derived the polyseed passphrase mask with a 15-byte
   salt where upstream uses 16. A wrong salt still yields a stable mask, so
   nothing failed: every polyseed this build encrypted or decrypted produced a
-  different secret from the reference implementation. An independent audit of
+  different secret from the reference implementation. An internal review of
   the evidence chain found it on 22 Dec 2026, and the fix carries a test that
   holds the mask to the reference. Commit `ecb7d37`.
 - `backup open` now pins the container it opens: `--expect-fingerprint` refuses a
@@ -416,8 +416,11 @@ and the documentation that says what it does and does not prove.
 
 ### Evidence
 
-- Run 51113816599 of `polyseed engine (monero master)` on commit `7150abc`: nine
+- Run 51113816599 of `polyseed engine (monero master)` on XZprv commit
+  `7150abc`: nine
   checks true, status `pass`, on a private regtest chain of 100 blocks. The wallet
   created from a polyseed and the wallet restored from the same 16 words returned
   the same address, the same balance and the same 100 incoming outputs, and all
-  three matched what the chain paid.
+  three matched what the chain paid. `7150abc` is the XZprv head the workflow ran
+  on, not the Monero commit it built: the workflow's own header names monero
+  master `83d90c7`.

@@ -143,8 +143,8 @@ that works.
 This is what the tool printed at step 4, with the addresses of that run:
 
 ```text
-the restored wallet derives 53SfimrXbhNXSN3VdR1D4cWouQEkmxWJAhCYhtHvtwrK591sxVErd1cWDvwQGevT8JbSGvsvPVHaGgK3oU3w36Us6JRD6ha
-the address you expected is 59SqCRSjaF8Y5maCCd71uri3PTBN5hnEYNvSdmnpLED587Q3FCFvHoS1ituHmbCKDnPhRpgY2QCBzRsEDEV6zXXCE8mwfZX
+the restored wallet derives 53ASJkSrZk36MAoSERTJH9gozVDi3VMCnK9tFXSGWToKHgy6fYZxs41485qZjcvZCucvYSxtCYzTdMrYQdSdWEUhJ4izo9Y
+the address you expected is 596tujzoZzdJ5RycHs2YFqeHVGo38LWZrVm2JGXJkE8B9vcGvK3oo5UfLpZymD6xDPRxdM4oBAQc65bcRQ2JiXBNBfnK3xh
 those are two different wallets: this one holds 0 piconero and will never receive the payment
 restore again with --seed-offset and the passphrase this wallet was made with
 ```

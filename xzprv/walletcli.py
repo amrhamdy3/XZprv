@@ -114,7 +114,10 @@ def add_send_parser(subparsers):
     parser.add_argument(
         "--yes",
         action="store_true",
-        help="relay the signed transaction; without it the transaction is signed and then dropped",
+        help=(
+            "relay the signed transaction; without it the transaction is signed and kept in the "
+            "wallet, and this build never relays it afterwards"
+        ),
     )
     parser.add_argument(
         "--confirm-address",
@@ -460,7 +463,10 @@ def _send_command(args) -> int:
                     "until a block contains it"
                 )
             else:
-                print("nothing was broadcast: this transaction was signed and then dropped")
+                print(
+                    "nothing was broadcast: this transaction is signed and kept in the wallet, "
+                    "which can still relay it"
+                )
         confirmations = None
         if result.relayed and args.wait:
             status = send.confirm(engine, result.txid, want=args.wait, timeout=600.0)

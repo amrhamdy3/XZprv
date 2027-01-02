@@ -465,19 +465,16 @@ class MoneroWalletRpcEngine(WalletEngine):
         address_balances = []
         for index, addr in indexed:
             if index not in balances_by_index:
-                # A quiet subaddress is omitted from the account-wide list; ask
-                # for it directly rather than reporting a guessed zero.
-                try:
-                    one = self._call(
-                        "get_balance", {"account_index": 0, "address_index": [index]}
-                    )
-                    row = (one.get("per_subaddress") or [{}])[0]
-                    balances_by_index[index] = (
-                        int(row.get("balance", 0)),
-                        int(row.get("unlocked_balance", 0)),
-                    )
-                except Exception:  # the read below still has the primary balance
-                    balances_by_index[index] = (0, 0)
+                # A quiet subaddress is omitted from the account-wide list; ask for
+                # it directly. A read that fails is a failure: this used to become a
+                # (0, 0) row, so the snapshot carried a fabricated zero balance and
+                # the acceptance comparison was made against it.
+                one = self._call("get_balance", {"account_index": 0, "address_index": [index]})
+                row = (one.get("per_subaddress") or [{}])[0]
+                balances_by_index[index] = (
+                    int(row.get("balance", 0)),
+                    int(row.get("unlocked_balance", 0)),
+                )
             total_here, unlocked_here = balances_by_index[index]
             address_balances.append(
                 AddressBalance(

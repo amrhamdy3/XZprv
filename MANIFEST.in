@@ -2,8 +2,19 @@
 # ship with them: without this the unpacked sdist runs 227 tests and errors on
 # 30 of them with FileNotFoundError on tests/fixtures/xmr-synthetic-0001.json,
 # and on tests/data/backup-v1-legacy.json for the legacy container test.
+# tests/__init__.py is what makes `unittest discover -s tests -t .` work in the
+# unpacked archive. It was the one file the archive left out, and discover failed
+# with "Start directory is not importable" on a tree whose tests all pass here.
+include tests/__init__.py
+recursive-include tests *.py
 recursive-include tests/fixtures *
 recursive-include tests/data *
+# tests/doubles holds the fake engines and the recorded derivation the suite
+# imports, and evidence/ holds the captures several tests read. Without them the
+# unpacked sdist failed at import (ModuleNotFoundError: tests.doubles) and then on
+# the missing evidence files: 3 failed, 9 errors, against 475 passing in the repo.
+recursive-include tests/doubles *
+recursive-include evidence *
 # The polyseed wordlist is data the package reads at import: without it the
 # sdist and the wheel import and then fail on a missing file.
 recursive-include xzprv/data *

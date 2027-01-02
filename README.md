@@ -47,7 +47,7 @@ What the track has produced, each checkable in this tree:
 
 | produced | where it is |
 | --- | --- |
-| **The restore matrix.** Four kinds of Monero seed - legacy 25-word, seed offset, passphrase, polyseed 16-word - each restored and checked against a chain. 14 named checks; the polyseed cell is recorded as the pinned engine's refusal, and proven on a private chain by a build of monero master. | [docs/restore-matrix.md](docs/restore-matrix.md), `evidence/restore-matrix.json`, `xzprv/live/xmr_matrix.py` |
+| **The restore matrix.** Four kinds of Monero seed - legacy 25-word, seed offset, passphrase, polyseed 16-word. 18 named checks are defined; 14 ran in the recorded capture, where three cells were restored and checked against the chain and the polyseed cell is recorded as the pinned engine's refusal, proven on a private chain by a build of monero master. | [docs/restore-matrix.md](docs/restore-matrix.md), `evidence/restore-matrix.json`, `xzprv/live/xmr_matrix.py` |
 | **The conformance checks.** Twelve named checks comparing a sealed claim, a restored wallet and a chain, each failing at the check named for the thing that disagrees. Run against a node as well as a recorded chain: twelve of twelve, with five negative controls failing where they should. | [docs/restore-claim.md](docs/restore-claim.md), `xzprv/restorecheck.py`, `evidence/restore-claim-live.json` |
 | **The signed restore attestation.** The claim, signed, published without the container, checkable by someone who holds the public key and a node. Nine named checks; Ed25519 is the only scheme it implements. | [docs/restore-attestation.md](docs/restore-attestation.md), `xzprv/attestation.py`, `evidence/restore-attestation-demo.json` |
 | **The native XMR recovery proof.** A wallet mined, spent from and restored from its seed against the official Monero engine, with the balance and every history row reproduced from chain arithmetic. | `python3 -m xzprv live-xmr`, run by CI on every push |
@@ -192,13 +192,12 @@ fresh clone and an empty virtualenv before it is published.
 <https://github.com/amrhamdy3/XZprv/releases/tag/v0.4.3>. v0.4.0 is the release
 that makes the wallet receive and send, and it carries the seed path (`new`,
 `export-seed`, `restore`, `set-password`). Everything this page describes on the
-two tracks - the restore matrix, the claim and its twelve checks, the
-attestation, the suite slot, the protocol-generation field - is on `main` since
-that tag, not in it. The release includes four desktop archives, a Python wheel,
+two tracks - the claim and its twelve checks, the attestation, the suite slot,
+the protocol-generation field - is on `main` since that tag, not in it. The release includes four desktop archives, a Python wheel,
 a source distribution and `SHA256SUMS.txt`. Each desktop executable is run on its
 target OS by the release workflow before its archive is published.
 
-`main` at `bf182a6` runs 820 tests with the backup extra installed: 773 pass and
+at `bf182a6` runs 820 tests with the backup extra installed: 773 pass and
 47 skip, 45 of them needing the official Monero binaries and 2 needing GTK and a
 display. Measured with `make test` on a clean checkout of that commit, Python
 3.11.18. A skip is a test this machine could not run, not a test that passed.
@@ -229,7 +228,7 @@ not change that.
 | restore matrix | working: four kinds of seed, three of them restored and checked against the chain, the fourth recorded as the pinned engine's refusal, in [docs/restore-matrix.md](docs/restore-matrix.md) |
 | restore claim and its conformance checks | working: twelve named checks over a claim, a restore and a chain, each with a stated meaning; run against a recorded chain and against a node, in [docs/restore-claim.md](docs/restore-claim.md) |
 | signed restore attestation | working: nine named checks, Ed25519 only, verified against a node that mined the chain, in [docs/restore-attestation.md](docs/restore-attestation.md) |
-| sealed backup | experimental, not audited: `python3 -m xzprv backup` seals a file to a key agreement that is a suite slot, not a fixed scheme. Suite 1 is X25519 with ML-KEM-768 in container version 1, and that is what ships. Suite 2 is X25519 with HQC-128 in version 2, carried to prove the slot is a slot rather than because HQC was chosen. A container opens only if both halves of its own suite are broken. It needs the optional `backup` extra, and it seals files, not the wallet |
+| sealed backup | experimental, not audited: `python3 -m xzprv backup seal` seals a file to a key agreement that is a suite slot, not a fixed scheme. Suite 1 is X25519 with ML-KEM-768 in container version 1, and that is what ships. Suite 2 is X25519 with HQC-128 in version 2, carried to prove the slot is a slot rather than because HQC was chosen. A container opens only if both halves of its own suite are broken. It needs the optional `backup` extra, and it seals files, not the wallet |
 | protocol generation in a claim | working: claim schema v2 names the generation a receipt belongs to (`ringct`, `fcmp++`, `jamtis`) and the check refuses to compare across generations; a version 1 claim is unchanged in bytes and meaning |
 | seed formats | reads a legacy 25-word phrase, a 16-word polyseed and a passphrase-encrypted seed; restoring a polyseed is not possible with any released engine, because none reads a 16-word phrase. A build of monero master restores one on a private chain, in [docs/restore-matrix.md](docs/restore-matrix.md) |
 | graphical console | working (GTK 3), clearly marked test-only |
@@ -246,8 +245,8 @@ python3 -m xzprv acceptance             # run the harness over every known engin
 python3 -m xzprv acceptance --only-mock # synthetic engines only, no wallet needed
 python3 -m xzprv address                # the wallet commands: address, receive, send, new,
                                         # export-seed, restore, set-password (see QUICKSTART.md)
-python3 -m xzprv backup                 # seal and open a container to X25519 + ML-KEM-768
-                                        # (needs the optional backup extra)
+python3 -m xzprv backup --help          # the container commands: keygen, pubkey, seal,
+                                        # describe and open (needs the optional backup extra)
 python3 -m xzprv backup restore-check --container C --key K --restored R --chain X
                                         # the twelve conformance checks, over a recorded chain
 python3 -m xzprv backup verify-attestation --attestation A --public-key P --chain-daemon 127.0.0.1:38081
@@ -266,8 +265,11 @@ python3 -m xzprv ui                     # the test console (needs GTK 3 through 
 make test                               # the whole suite, no wallet and no network needed
 ```
 
-On a headless machine the console prints one line saying it needs a display and
-exits 2, rather than a GTK traceback. To photograph it from the X server
+On a headless machine the console exits 2 rather than with a GTK traceback, and
+prints three lines: the error it hit, that the console needs GTK 3 and a display
+(run it on a desktop session or under Xvfb), and the pointer to `make capture-ui`.
+Where GTK 3 is not installed at all, the first line is the PyGObject import error
+with the apt command that fixes it. To photograph it from the X server
 (Xvfb + `xwd` + Pillow):
 
 ```sh
