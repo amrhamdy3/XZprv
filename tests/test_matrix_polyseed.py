@@ -138,12 +138,17 @@ class FakeWalletRpc:
                 "failed verification'}"
             )
         name = str(params["filename"])
-        address = self._address_for(seed)
+        address = self._address_for(seed + str(params.get("seed_offset") or ""))
         if len(seed.split()) == seedformats.POLYSEED_WORDS:
             self.polyseed_restores += 1
             if self.drifts_on_restore and self.polyseed_restores > 1:
                 address = address_for(seed + " a different wallet")
-        self.wallets[name] = {"seed": seed, "address": address, "restore_height": height}
+        self.wallets[name] = {
+            "seed": seed,
+            "address": address,
+            "restore_height": height,
+            "refreshed": False,
+        }
         self._write(name)
         self._open(name)
         return {}
@@ -157,6 +162,8 @@ class FakeWalletRpc:
         return {}
 
     def _refresh(self, params: dict) -> dict:
+        if self.open_wallet:
+            self.wallets[self.open_wallet]["refreshed"] = True
         return {"busy": False}
 
     def _query_key(self, params: dict) -> dict:
@@ -167,6 +174,8 @@ class FakeWalletRpc:
 
     def _rows(self) -> list[dict]:
         wallet = self.wallets[self.open_wallet]
+        if not wallet.get("refreshed", True):
+            return []
         return [
             row for row in self.paid_to(wallet["address"]) if int(row["height"]) >= wallet["restore_height"]
         ]
@@ -223,14 +232,16 @@ class CellHarness(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def run_cell(self, *, blocks: int = CELL_BLOCKS, decoder: dict | None = "default"):
+    def run_cell(self, *, blocks: int = CELL_BLOCKS, decoder: dict | None = "default", controls=None):
         # The proven shape needs an expectation that is not the engine, so the
         # default here is a scripted decoder that names the address this double's
         # engine derives. Pass decoder=None for the engine-only diagnostic shape.
         if decoder == "default":
             decoder = {"address": address_for(xmr_matrix.POLYSEED_CELL_PHRASE), "name": "a scripted decoder"}
         checks = xmr_matrix.Checks()
-        detail = xmr_matrix.cell_polyseed(self.chain, checks, blocks=blocks, decoder=decoder)
+        detail = xmr_matrix.cell_polyseed(
+            self.chain, checks, blocks=blocks, decoder=decoder, controls=controls
+        )
         cell = next(item for item in xmr_matrix.CELLS if item.id == "polyseed-16")
         return checks, detail, xmr_matrix._cell_report(cell, checks, detail)
 
@@ -286,6 +297,20 @@ class AReadingEngineTests(CellHarness):
     def test_the_report_carries_no_phrase(self):
         _checks, detail, _report = self.run_cell()
         self.assertNotIn(xmr_matrix.POLYSEED_VECTOR, repr(detail))
+
+
+class TheControlsTests(CellHarness):
+    """Every control has to be observed failing, in the same pipeline as the cell."""
+
+    def test_every_control_is_observed_failing_and_recorded_with_its_message(self):
+        controls = xmr_matrix.Controls()
+        _checks, detail, _report = self.run_cell(controls=controls)
+        self.assertEqual(controls.unobserved, [])
+        self.assertEqual(set(detail["controls_run"]), set(xmr_matrix.CONTROL_DESCRIPTIONS))
+        for row in controls.rows:
+            self.assertTrue(row["observed_failed"], row["control"])
+            self.assertTrue(row["observed"], row["control"])
+            self.assertTrue(row["detail"], row["control"])
 
 
 class ADecoderThatIsNotTheEngineTests(CellHarness):
