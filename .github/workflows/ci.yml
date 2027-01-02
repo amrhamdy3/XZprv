@@ -48,6 +48,13 @@ jobs:
       - name: Sealed backup tests (the optional extra)
         run: python -m unittest tests.test_backup tests.test_backup_kems -v
 
+      # The script exists and refuses a stale number, but nothing ran it, so the
+      # line it owns in docs/status.md drifted from the tree it describes. The
+      # tree here is a clean checkout of the commit under test, which is what
+      # the check needs to name.
+      - name: The test count in docs/status.md is the one this tree produces
+        run: python scripts/update_test_count.py --check
+
       - name: Security gate
         run: make security
 
