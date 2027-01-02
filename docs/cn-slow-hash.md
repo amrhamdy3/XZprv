@@ -3,8 +3,11 @@
 `scripts/cn_slow_hash.py` is XZprv's own implementation of CryptoNight v0: the
 hash Monero's wallet applies to a passphrase before it turns it into a key
 offset. It exists because the polyseed decoder in this tree (`docs/polyseed-decoder.md`)
-deliberately does not implement it, and a plain polyseed phrase plus a passphrase
-cannot be checked end to end without it.
+needs it: Monero applies a passphrase given for a *plain* polyseed as an offset,
+`sc_sub(key, cn_slow_hash(passphrase))`, and the decoder now applies that itself
+rather than refusing the case. Monero's functional test phrase with passphrase
+`abc` reproduces its published address through the two scripts together, and
+`tests/test_polyseed_decoder.py` holds it to that address.
 
 It is written from Monero's own sources - `src/crypto/slow-hash.c` (the portable
 fallback), `aesb.c`, `blake256.c`, `groestl.c`, `jh.c`, `skein.c` - and not from

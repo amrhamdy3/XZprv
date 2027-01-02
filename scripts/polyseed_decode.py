@@ -19,7 +19,9 @@ What it does, in the order the format defines:
         -> 150-bit secret, 5 feature bits, 10 birthday bits
         -> optional passphrase: the polyseed "encrypted" feature bit means the
            passphrase is the decryption key, and the secret is XORed with
-           PBKDF2-HMAC-SHA256 of it
+           PBKDF2-HMAC-SHA256 of it; on a *plain* seed a passphrase is Monero's
+           non-standard offset instead, and the spend key has
+           cn_slow_hash(passphrase) subtracted from it as a scalar
         -> 32-byte key: PBKDF2-HMAC-SHA256 over the secret, salted with the coin,
            the birthday and the features
         -> spend key = sc_reduce32(key), view key = sc_reduce32(keccak256(spend))
@@ -113,6 +115,13 @@ class PassphraseRequired(PolyseedError):
 
 
 class PassphraseNotNeeded(PolyseedError):
+    """Kept for callers that catch it; the decoder no longer raises it.
+
+    A plain polyseed phrase with a passphrase used to be refused here, because
+    the offset needs cn_slow_hash. scripts/cn_slow_hash.py is in this tree now,
+    so derive_address applies the offset instead.
+    """
+
     pass
 
 
@@ -400,6 +409,11 @@ def sc_reduce32(value: bytes) -> bytes:
     return (int.from_bytes(value, "little") % _L).to_bytes(32, "little")
 
 
+def sc_sub(a: bytes, b: bytes) -> bytes:
+    """a - b modulo the ed25519 group order, on 32-byte little-endian scalars."""
+    return ((int.from_bytes(a, "little") - int.from_bytes(b, "little")) % _L).to_bytes(32, "little")
+
+
 def public_key(secret: bytes) -> bytes:
     return _encode_point(_scalarmult_base(int.from_bytes(secret, "little")))
 
@@ -433,6 +447,30 @@ def address_from_keys(spend_public: bytes, view_public: bytes, network: str = "m
     return base58_encode(payload + keccak256(payload)[:4])
 
 
+def cn_slow_hash(passphrase: bytes) -> bytes:
+    """Monero's CryptoNight v0 hash, from the script beside this one.
+
+    scripts/cn_slow_hash.py is this tree's own implementation, held to Monero's
+    published vectors by tests/test_cn_slow_hash.py. It is imported lazily
+    because only the plain-seed-with-a-passphrase path needs it, and loading it
+    builds the AES and Groestl tables.
+    """
+    try:
+        from cn_slow_hash import cn_slow_hash as _hash
+    except ImportError:  # loaded by path, as the tests do
+        import importlib.util
+        from pathlib import Path
+
+        path = Path(__file__).resolve().with_name("cn_slow_hash.py")
+        spec = importlib.util.spec_from_file_location("cn_slow_hash", path)
+        if spec is None or spec.loader is None:
+            raise PolyseedError(f"cannot load {path}, which the passphrase offset needs") from None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        _hash = module.cn_slow_hash
+    return _hash(passphrase)
+
+
 def derive_address(phrase: str, passphrase: str | None = None, coin: str = "monero", network: str = "mainnet",
                    words: list[str] | None = None) -> dict:
     """Decode a phrase and derive everything the wallet needs from it."""
@@ -441,6 +479,7 @@ def derive_address(phrase: str, passphrase: str | None = None, coin: str = "mone
     secret, birthday, features = coeffs_to_seed(coeffs)
     encrypted = bool(features & ENCRYPTED_MASK)
     encoded_features = features
+    offset = False
     warnings: list[str] = []
     if features & RESERVED_FEATURES:
         # The format reserves three bits for the library that made the seed. They
@@ -471,12 +510,16 @@ def derive_address(phrase: str, passphrase: str | None = None, coin: str = "mone
                 "seed's own"
             )
     elif passphrase:
-        raise PassphraseNotNeeded(
-            "this phrase is not encrypted, and this decoder does not implement Monero's non-standard seed "
-            "offsetting for a passphrase over a plain polyseed: decode it without --passphrase"
-        )
+        # A plain seed with a passphrase is Monero's own non-standard offset, not
+        # the format's: polyseed.cpp's generate_secret_key sends it through
+        # cryptonote::decrypt_key, and that is sc_sub(key, cn_slow_hash(passphrase))
+        # with the passphrase's bytes exactly as typed. Applied below, to the
+        # reduced spend key, which is the same scalar.
+        offset = True
     key = keygen(secret, birthday, features, coin)
     spend_secret = sc_reduce32(key)
+    if offset:
+        spend_secret = sc_sub(spend_secret, cn_slow_hash(passphrase.encode("utf-8")))
     view_secret = sc_reduce32(keccak256(spend_secret))
     spend_public = public_key(spend_secret)
     view_public = public_key(view_secret)
