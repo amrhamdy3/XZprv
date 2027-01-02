@@ -4,6 +4,22 @@ This file separates what was actually exercised from what is still only planned.
 Nothing in this repository is production ready, and no wallet holds or moves
 real funds.
 
+## The white paper, and the numbers behind it
+
+`docs/whitepaper.md`, and its Arabic translation `docs/whitepaper.ar.md`, report
+one composite figure for how much of this project's own surface has been
+verified. That figure is not a separate claim: every row behind it is a count
+this file or `evidence/` carries, or a list written out in
+`docs/claims-and-coverage.md`, which names the 21 user-facing commands and which
+nine a CI job runs on every push, and the 19 documented claims and the two that
+failed. Section 6 of the paper states the six areas, each numerator and
+denominator, the composite, and the weights it uses - 30% restore-matrix cells,
+20% evidence files a reader can reproduce, 20% tests passing, 15% commands run by
+CI on every push, 10% release platforms green, 5% documented claims that held -
+so a reader can recompute the figure or change the weights. Where the paper and
+this file disagree, this file and the evidence are what the paper is corrected
+to.
+
 ## Verified in this milestone
 
 | item | evidence |
