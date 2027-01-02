@@ -90,6 +90,15 @@ controls, now against real bytes.
 **Does not claim.** Mainnet, a public network, a third-party verifier, or that a
 receipt's amount is a chain fact on a chain where amounts are hidden.
 
+**Also done, 2 January 2027.** The checks have now run on a chain that hides
+amounts: a regtest chain at hard-fork version 16, where a second wallet pays the
+first, so the claim holds a receipt whose amount only the wallet can decrypt
+(`evidence/restore-claim-hidden.json`, 89 receipts, 87 visible and 2 decrypted,
+twelve of twelve, six controls). What that proves is narrower than it looks and the
+record says so: the chain anchors the transaction and the block, not the amount, and
+a decrypted amount raised by one piconero is caught by the restore and not by the
+node. `docs/restore-claim.md` names the four defects the run exposed on the way.
+
 ### Stage 3 - a proof someone else can check
 
 **Deliverable.** A detached restore attestation: the claim's digest, the anchor,
@@ -215,7 +224,7 @@ Dec 2026:
   isogenies": "FWIW, I do not trust lattices." Neither side has won.
 - The research moved on to a classical hedge: tevador's **Jamtis-383** spec
   (first version 15 Dec 2026, described as "basically completed" on 18 Dec and
-  revised repeatedly through December 2026,
+  revised repeatedly since 15 December 2026,
   <https://gist.github.com/8fc1e47ef9bce264a614fad71e335801/revisions>)
   sits on new 383-bit curves, described as a hedge against a faster classical
   attack, not against a quantum computer. It specifies a migration sketch in
