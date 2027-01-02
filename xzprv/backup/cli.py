@@ -675,6 +675,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(list(argv) if argv is not None else None)
     if not getattr(args, "backup_command", None):
+        # `backup` on its own is a usage error and exits 2, which is the code the
+        # suite pins; the docs point at `backup --help` for the list instead.
         parser.print_help()
         return 2
     handler = {
