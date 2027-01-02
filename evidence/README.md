@@ -26,6 +26,14 @@ Two things a reader should know before reading them:
   phrase; the history scan described in `docs/threat-model.md` is the second
   guard.
 
+- **`polyseed-cell-master-<xzprv sha7>-<monero sha7>.json` is a CI run, not a
+  local one.** Its name carries both commits, because a build of monero master is
+  a moving target. It is written by `.github/workflows/polyseed-master.yml` in
+  the shape `xzprv/live/polyseed_evidence.py` builds: checks counted by side,
+  controls that had to be observed failing, and `not_proven` / `cannot_be_trusted`
+  inside the file. The phrase it restores is monero's own pinned functional-test
+  phrase, named by id and sha256 rather than written, for the same reason no
+  seed appears here.
 - **`two-wallet-legacy.json` is a historical capture, not reproducible evidence.**
   It was made on 21 Dec 2026 by `scripts/two_wallet_check.py`, which derived the
   same wallet with monero-python and with monero-wallet-rpc. The 25-word seed it

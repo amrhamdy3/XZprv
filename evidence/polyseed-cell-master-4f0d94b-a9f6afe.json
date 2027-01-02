@@ -1,0 +1,413 @@
+{
+  "schema": "xzprv.evidence.polyseed-cell/1",
+  "identity": {
+    "run": "polyseed-16 cell on a monero master build",
+    "when": "2027-01-02T12:50:10Z",
+    "cell_script": "scripts/polyseed_matrix_cell.py",
+    "chain": {
+      "nettype": "fakechain",
+      "height": 1
+    }
+  },
+  "status": {
+    "status": "proven",
+    "reason": "the decoder derived the address the engine restores, the chain paid the decoder's address, the restored balance and history equal what the daemon reports, and every control was observed failing",
+    "exit_code": 0,
+    "checks_run": 8,
+    "checks_ok": 8,
+    "checks_required": 6,
+    "checks_by_side": {
+      "independent": {
+        "run": 2,
+        "ok": 2
+      },
+      "daemon": {
+        "run": 4,
+        "ok": 4
+      },
+      "engine_internal": {
+        "run": 2,
+        "ok": 2
+      }
+    },
+    "controls_run": 8,
+    "controls_observed_failing": 8
+  },
+  "provenance": {
+    "engine": {
+      "name": "monero",
+      "commit": "a9f6afe1de960868c6ca5c0bd256b63d8ab7a1ff",
+      "commit_date": "2026-12-30 10:49:58 +0000",
+      "subject": "Merge pull request #11983",
+      "dirty": false,
+      "refetch": "git clone https://github.com/monero-project/monero.git && git checkout a9f6afe1de960868c6ca5c0bd256b63d8ab7a1ff",
+      "binaries": {
+        "monerod": {
+          "path": "monero-master/build/bin/monerod",
+          "sha256": "d1fe88aedd88788f77727d543546fe9e7720b3cff4d00e0e1e1b140ffbe2b536"
+        },
+        "monero-wallet-rpc": {
+          "path": "monero-master/build/bin/monero-wallet-rpc",
+          "sha256": "66525dcf90f86a43d02b432064c50fe6add875192f84d97117563be3119747eb"
+        }
+      },
+      "monerod_version": "Monero 'Fluorine Fermi' (v0.18.1.0-a9f6afe1d)"
+    },
+    "source_proof": {
+      "engine": "monero",
+      "monero_commit": {
+        "commit": "a9f6afe1de960868c6ca5c0bd256b63d8ab7a1ff",
+        "date": "2026-12-30 10:49:58 +0000",
+        "subject": "Merge pull request #11983"
+      },
+      "source_hits": [
+        {
+          "file": "src/mnemonics/polyseed/polyseed.cpp",
+          "needle": "data::decode(",
+          "proves": "the polyseed decoder itself is in the tree this build compiled",
+          "line": 195,
+          "text": "language data::decode(const char* phrase) {"
+        },
+        {
+          "file": "src/mnemonics/polyseed/polyseed.cpp",
+          "needle": "data::keygen(",
+          "proves": "the tree turns a decoded polyseed into a key, rather than only parsing it",
+          "line": 249,
+          "text": "void data::keygen(void* ptr, size_t key_size) const {"
+        },
+        {
+          "file": "src/mnemonics/electrum-words.cpp",
+          "needle": "polyseed.decode(",
+          "proves": "a phrase is handed to the polyseed decoder before the legacy word lists are tried",
+          "line": 474,
+          "text": "polyseed_language = polyseed.decode(zero_terminated_words.data());"
+        },
+        {
+          "file": "src/mnemonics/electrum-words.cpp",
+          "needle": "POLYSEED_ERR_NUM_WORDS",
+          "proves": "a phrase that fails for a reason other than its word count is treated as a polyseed",
+          "line": 479,
+          "text": "if (e.status() != POLYSEED_ERR_NUM_WORDS) {"
+        },
+        {
+          "file": "src/mnemonics/electrum-words.cpp",
+          "needle": "polyseed.keygen(&dst",
+          "proves": "the spend key handed back comes from the polyseed, not from a legacy seed",
+          "line": 491,
+          "text": "polyseed.keygen(&dst, sizeof(crypto::secret_key));"
+        },
+        {
+          "file": "src/wallet/wallet_rpc_server.cpp",
+          "needle": "polyseed.generate_secret_key(",
+          "proves": "the wallet RPC's restore path derives the spend key from the polyseed",
+          "line": 2675,
+          "text": "crypto::secret_key polyseed_spend_key = polyseed.generate_secret_key(req.seed_offset);"
+        },
+        {
+          "file": "src/wallet/wallet_rpc_server.cpp",
+          "needle": "create_from_polyseed(",
+          "proves": "the wallet RPC's restore path builds the account from the polyseed",
+          "line": 2678,
+          "text": "account.create_from_polyseed(polyseed_spend_key, polyseed_storage, polyseed.birthday());"
+        },
+        {
+          "file": "src/wallet/wallet2.cpp",
+          "needle": "create_from_polyseed(",
+          "proves": "the wallet itself generates a wallet from a polyseed",
+          "line": 6044,
+          "text": "m_account.create_from_polyseed(spend_secret_key, polyseed_storage, seed.birthday());"
+        }
+      ],
+      "binary": {
+        "binaries": {
+          "monero-wallet-rpc": "monero-master/build/bin/monero-wallet-rpc"
+        },
+        "symbols": [
+          {
+            "symbol": "polyseed::data::decode(char const*)",
+            "proves": "the built binary carries polyseed::data::decode"
+          },
+          {
+            "symbol": "polyseed::data::decode(char const*) [clone .cold]",
+            "proves": "the built binary carries polyseed::data::decode"
+          },
+          {
+            "symbol": "polyseed::data::keygen(void*, unsigned long) const",
+            "proves": "the built binary carries polyseed::data::keygen"
+          },
+          {
+            "symbol": "polyseed::data::keygen(void*, unsigned long) const [clone .cold]",
+            "proves": "the built binary carries polyseed::data::keygen"
+          }
+        ]
+      },
+      "missing": [],
+      "reads_polyseed": true,
+      "why_it_matters": "a 16-word phrase reaches the polyseed decoder in this build, so a wallet created from one and restored from the same words is a polyseed wallet and not a legacy seed that happened to verify"
+    },
+    "cell_script": ""
+  },
+  "phrase": {
+    "id": "monero-functional-wallet-py",
+    "source": "monero tests/functional_tests/wallet.py:108-110 (the phrase upstream CI pins to an address)",
+    "words": 16,
+    "coin": "monero",
+    "sha256_utf8": "915f0d6b69458d2ab31fda97b70c8769aa82f6e52326880a0fcd791c0caf784a",
+    "passphrase": null,
+    "note": "the phrase is named, not written: the exact bytes handed to the RPC are identified by their sha256, and tests/test_no_network_or_secrets.py fails on a polyseed phrase here",
+    "birthday": "2026-07",
+    "secret_fingerprint": "0d5661a9349a0884"
+  },
+  "expectation": {
+    "address": {
+      "address": "455jFA8HBVzH6nMt2AnNXGR77VR3BypYJXYiYCRkHmTY6XtqebWpu9RhA8gv6q68fC9cuSg2NUX49Wtgtr9Az5ynGgogCzt",
+      "derived_by": "decoder",
+      "decoder": {
+        "name": "polyseed_decode.py",
+        "kind": "decoder",
+        "address": "455jFA8HBVzH6nMt2AnNXGR77VR3BypYJXYiYCRkHmTY6XtqebWpu9RhA8gv6q68fC9cuSg2NUX49Wtgtr9Az5ynGgogCzt",
+        "validated_against": null,
+        "agrees_with_the_engine": true,
+        "key_material": {
+          "spend_pub": "5b46d1c16333096040f694b6023ec7901ddbd7ad2e9553b6a0a83e508414a321",
+          "view_pub": "13db01bb1566e0f015f3f56e27fc4b3387a4da95e25156b2b526f2d3d969a58b",
+          "birthday_utc": "2026-07-02T23:09:36Z"
+        }
+      },
+      "key_material": {
+        "spend_pub": "5b46d1c16333096040f694b6023ec7901ddbd7ad2e9553b6a0a83e508414a321",
+        "view_pub": "13db01bb1566e0f015f3f56e27fc4b3387a4da95e25156b2b526f2d3d969a58b",
+        "birthday_utc": "2026-07-02T23:09:36Z"
+      },
+      "decoder_validated_against": null,
+      "engine_derived_address": "455jFA8HBVzH6nMt2AnNXGR77VR3BypYJXYiYCRkHmTY6XtqebWpu9RhA8gv6q68fC9cuSg2NUX49Wtgtr9Az5ynGgogCzt",
+      "addresses_agree": true
+    },
+    "chain": {
+      "reported_by": "daemon",
+      "nettype": "fakechain",
+      "tip": 1,
+      "blocks_mined": 20,
+      "coinbase_piconero": 703674020161902,
+      "coinbase_transactions": 20
+    }
+  },
+  "restore": {
+    "reported_by": "engine",
+    "address": "455jFA8HBVzH6nMt2AnNXGR77VR3BypYJXYiYCRkHmTY6XtqebWpu9RhA8gv6q68fC9cuSg2NUX49Wtgtr9Az5ynGgogCzt",
+    "balance": 703674020161902,
+    "txids": [
+      "111098b099c237dee5062f52435bdfaf60012ae00dc6e280d2fac89f1b7308fd",
+      "e257d50038172eba641dabfcd68f3d61598f73e1c23bac90e9779bfd3fb8f22d",
+      "a1ecebe1afc010b9c95396c658a768e03f63868d476d73aa747b78fb65262094",
+      "f0ca21716058d9d147ffce889c85deed6735bbc239b2082c714274f8650d089d",
+      "bfae8e54849fc08295d8b9ab2c3f00494061d5aa7fb2533625bf323b5da78ad6",
+      "50bfc1256e8885b961761be21e05b7be730856e8fe9b998746762587c7f49adf",
+      "6b8cfde2b783f242e3885473558fff7d1855b33b08e623370ef1d3a03c3d07f9",
+      "bad4fb624453527ee054d45714ebf0334b9bbe585b7bfbf74427f38d96831777",
+      "443636a541f6a06621c57ef0fd8f0e8de7dcb3e4cbbad6ad09c99103571db309",
+      "051a81bbb6dc0f39342548d6d962eaebfa322305dad639830ddbbbabe35b102d",
+      "c49c88f06caeb6bfc45355454a534fc53685596115169c7bf3bd307dd9d1f978",
+      "44508affc7a44b603faa8cffe7c0ff7b6d390a03f341cc05eaeffb0a443468ff",
+      "d256b7a9a8d81a119e9ac842d08ad3331008213e814e87da7e70dc63fc1717e1",
+      "570473f0de22766398a9dfaead873c04eca34358cc18e39b1dcc76645f1271a4",
+      "13af6af27ea5bb4371b2aeb94e1b1998d679276da2134b0592ccebbda88de9b1",
+      "857c5278962b1db2ae1f639f7a36e9c6bcc7a706022eca3a2a109b29440bf0ea",
+      "98c5323ebf5eb1a59598da8396caac33e8d9430686b1a0a6e647c323411eb518",
+      "eaaea820c8fdc91925474e429875e2771a630a2198ad49397c8216f2e205535e",
+      "f3332f5819f6d989762acfa35e15e6077e4882dee464aa83f1395ba03df568dd",
+      "0a575b6da6b111f5e57e911ffe39be696d610fbe903b39cc0becf4be29b03ec3"
+    ],
+    "error": null,
+    "history_length": 20
+  },
+  "checks": [
+    {
+      "check": "polyseed_decoder_derives_the_address_the_engine_restores",
+      "side": "independent",
+      "required": true,
+      "ok": true,
+      "detail": "polyseed_decode.py derives 455jFA8HBVzH6nMt2AnNXGR77VR3BypYJXYiYCRkHmTY6XtqebWpu9RhA8gv6q68fC9cuSg2NUX49Wtgtr9Az5ynGgogCzt from the same 16 words; the engine restored 455jFA8HBVzH6nMt2AnNXGR77VR3BypYJXYiYCRkHmTY6XtqebWpu9RhA8gv6q68fC9cuSg2NUX49Wtgtr9Az5ynGgogCzt",
+      "description": "a decoder that is not this engine derives the same address from the 16 words that the engine restores, so the address the chain pays is not the engine grading its own reading of the phrase"
+    },
+    {
+      "check": "polyseed_cell_mined_the_blocks_it_expects",
+      "side": "daemon",
+      "required": true,
+      "ok": true,
+      "detail": "the daemon shows 20 coinbase outputs above height 0 summing to 703674020161902 piconero, the first 35184338534400 and the spread between them 1275045313; the cell asked for 20 blocks",
+      "description": "the daemon shows exactly the blocks this cell mined, each paying the block reward, so an empty or partly read chain cannot be compared against itself and called a pass"
+    },
+    {
+      "check": "polyseed_restore_returns_the_address_the_chain_paid",
+      "side": "independent",
+      "required": true,
+      "ok": true,
+      "detail": "address, balance and transaction ids match what the chain says: 455jFA8HBVzH6nMt2AnNXGR77VR3BypYJXYiYCRkHmTY6XtqebWpu9RhA8gv6q68fC9cuSg2NUX49Wtgtr9Az5ynGgogCzt, 703674020161902 piconero, 20 transaction",
+      "description": "the 16 words, restored into a fresh wallet, derive the address the independent decoder names and the chain paid, whose coinbase the daemon reports as one-time outputs that address's keys can spend rather than as an address written into a block"
+    },
+    {
+      "check": "polyseed_restore_balance_equals_the_chain_coinbase",
+      "side": "daemon",
+      "required": true,
+      "ok": true,
+      "detail": "the chain paid 703674020161902 piconero in 20 coinbase outputs at heights 1 to 20, restore reports 703674020161902",
+      "description": "the restored wallet reports exactly the coinbase the chain shows was paid to that address, summed from the blocks this cell mined and no others"
+    },
+    {
+      "check": "polyseed_restore_names_the_coinbase_transactions",
+      "side": "daemon",
+      "required": true,
+      "ok": true,
+      "detail": "the chain has 20 coinbase transactions above height 0; restore history carries 20 and is missing 0",
+      "description": "the restored wallet's history contains every coinbase transaction the daemon has at the heights this cell mined, so the restore found the money and not only the address"
+    },
+    {
+      "check": "the_polyseed_comparison_can_fail",
+      "side": "engine_internal",
+      "required": false,
+      "ok": true,
+      "detail": "expectation 703674020161903 against 703674020161902 was reported as: the address matches but the balance does not: the chain paid 703674020161903 piconero and the restore reports 703674020161902",
+      "description": "the same comparison, given a polyseed expectation one piconero too high, reports a failure: a green polyseed cell is not a rubber stamp"
+    },
+    {
+      "check": "polyseed_restore_needs_no_height_from_the_user",
+      "side": "engine_internal",
+      "required": false,
+      "ok": true,
+      "detail": "restored with restore_height 0, address 455jFA8HBVzH6nMt2AnNXGR77VR3BypYJXYiYCRkHmTY6XtqebWpu9RhA8gv6q68fC9cuSg2NUX49Wtgtr9Az5ynGgogCzt against 455jFA8HBVzH6nMt2AnNXGR77VR3BypYJXYiYCRkHmTY6XtqebWpu9RhA8gv6q68fC9cuSg2NUX49Wtgtr9Az5ynGgogCzt",
+      "description": "the same 16 words restored with no height given derive the same address, because the phrase carries the wallet's birthday and a polyseed restore does not ask for one"
+    },
+    {
+      "check": "polyseed_restore_at_a_later_height_excludes_the_earlier_blocks",
+      "side": "daemon",
+      "required": true,
+      "ok": true,
+      "detail": "restored at height 10: address 455jFA8HBVzH6nMt2AnNXGR77VR3BypYJXYiYCRkHmTY6XtqebWpu9RhA8gv6q68fC9cuSg2NUX49Wtgtr9Az5ynGgogCzt, balance 387017389258357 piconero; the coinbase at or above that height is 387017389258357 of 703674020161902",
+      "description": "a restore started at a height above the first blocks this cell mined reports only the coinbase above that height, so the restore height is load-bearing and not ignored"
+    }
+  ],
+  "controls": [
+    {
+      "control": "the_address_comparison_fails_on_an_address_alone",
+      "must_fail": true,
+      "observed_failed": true,
+      "observed": "the restored wallet derives address 455jFA8HBVzH6nMt2AnNXGR77VR3BypYJXYiYCRkHmTY6XtqebWpu9RhA8gv6q68fC9cuSg2NUX49Wtgtr9Az5ynGgogCzt; the chain paid 455jFA8HBVzH6nMt2AnNXGR77VR3BypYJXYiYCRkHmTY6XtqebWpu9RhA8gv6q68fC9cuSg2NUX49Wtgtr9Az5ynGgogCz2. Those are two different wallets: this one has 703674020161902 piconero and will never receive the payment, so the seed, the offset or the passphrase used here is not the one that wallet was made with",
+      "detail": "an expectation whose address alone is another wallet is reported as a failure, so the address half of the comparison is load-bearing"
+    },
+    {
+      "control": "the_balance_comparison_fails_on_a_balance_alone",
+      "must_fail": true,
+      "observed_failed": true,
+      "observed": "the address matches but the balance does not: the chain paid 703674020161903 piconero and the restore reports 703674020161902",
+      "detail": "an expectation whose balance alone is one piconero too high is reported as a failure, so the balance half is load-bearing"
+    },
+    {
+      "control": "the_history_comparison_fails_on_a_transaction_alone",
+      "must_fail": true,
+      "observed_failed": true,
+      "observed": "the address and balance match but the history is missing 1 transaction the chain has: 0000000000000000000000000000000000000000000000000000000000000000",
+      "detail": "an expectation naming one transaction the restore does not have is reported as a failure, so the history half is load-bearing"
+    },
+    {
+      "control": "a_decoy_wallet_on_the_same_chain_reports_no_coinbase",
+      "must_fail": true,
+      "observed_failed": true,
+      "observed": "a wallet created on this chain at 46Huz9SXY3baDMR5V34YC5Dyo5rM6ZrKHNz2yjmYVBXVaVyAsfKzC1t3EC6kfhaQw4dvG2LJtFPLPUWKMji6Ph8FQrzDFSq reports 0 piconero; the chain paid 703674020161902 to 455jFA8HBVzH6nMt2AnNXGR77VR3BypYJXYiYCRkHmTY6XtqebWpu9RhA8gv6q68fC9cuSg2NUX49Wtgtr9Az5ynGgogCzt",
+      "detail": "a wallet created on the same chain that is not the one the words derive reports zero, so the coinbase this cell mined is not visible to every wallet on the node"
+    },
+    {
+      "control": "an_unrefreshed_restore_reports_zero_and_the_real_balance_after_refresh",
+      "must_fail": true,
+      "observed_failed": true,
+      "observed": "before refresh 0 piconero, after refresh 703674020161902 piconero, the chain paid 703674020161902",
+      "detail": "a restored wallet that has not been refreshed reports zero and reports the coinbase after a refresh, so a zero balance is not read as a lost wallet"
+    },
+    {
+      "control": "a_restore_started_above_the_mined_heights_reports_zero",
+      "must_fail": true,
+      "observed_failed": true,
+      "observed": "restored at height 25, above the tip 20: address 455jFA8HBVzH6nMt2AnNXGR77VR3BypYJXYiYCRkHmTY6XtqebWpu9RhA8gv6q68fC9cuSg2NUX49Wtgtr9Az5ynGgogCzt, balance 0 piconero",
+      "detail": "a restore that starts above the heights this cell mined reports zero while deriving the right address, so a wrong restore height is a visible failure and not a silent empty wallet"
+    },
+    {
+      "control": "a_changed_word_does_not_restore_the_funded_wallet",
+      "must_fail": true,
+      "observed_failed": true,
+      "observed": "the phrase with its last word changed returned restore_deterministic_wallet: {'code': -1, 'message': 'Mnemonic seed failed verification'}, against the funded 455jFA8HBVzH6nMt2AnNXGR77VR3BypYJXYiYCRkHmTY6XtqebWpu9RhA8gv6q68fC9cuSg2NUX49Wtgtr9Az5ynGgogCzt",
+      "detail": "the phrase with one word changed does not land in the funded wallet: the engine refuses it, or it derives something else, and either way the cell says so"
+    },
+    {
+      "control": "a_wrong_passphrase_restores_a_valid_wallet_that_is_not_the_funded_one",
+      "must_fail": true,
+      "observed_failed": true,
+      "observed": "restored with the passphrase 'abc': address 49PemLZHxP1hCUsbcRZVrAJWBjn7dYi9UQGEqTVAo3hWY1a8PD14Mdcf2fNC5QN3iM6XahTc9qdMi2W3i75C2KU5B7ZDiqn, balance 0 piconero; the funded wallet is 455jFA8HBVzH6nMt2AnNXGR77VR3BypYJXYiYCRkHmTY6XtqebWpu9RhA8gv6q68fC9cuSg2NUX49Wtgtr9Az5ynGgogCzt and the passphrase wallet upstream publishes is 49PemLZHxP1hCUsbcRZVrAJWBjn7dYi9UQGEqTVAo3hWY1a8PD14Mdcf2fNC5QN3iM6XahTc9qdMi2W3i75C2KU5B7ZDiqn",
+      "detail": "a passphrase nobody used restores a valid wallet that is not the funded one, which is the case a wallet cannot detect for itself"
+    }
+  ],
+  "not_proven": [
+    {
+      "cell": "polyseed-16 with a passphrase",
+      "part": "restore from the chain with the right passphrase and with the wrong one",
+      "why": "the same engine gap. What is proven offline in tests/test_seedformats.py is worse than a missing feature: a wrong passphrase decrypts to a phrase that still passes its checksum with a different secret, so the format cannot detect it and only a chain comparison can",
+      "source": "monero-project/monero src/mnemonics/polyseed/polyseed.cpp on master (see docs/restore-matrix.md for the link)"
+    },
+    {
+      "cell": "polyseed-16 across implementations",
+      "part": "that the address an engine derives from the 16 words is the address another wallet derives",
+      "why": "the cell restores the phrase into a second wallet on the same engine and compares it with the chain, so it proves the phrase survives a restore and that the money is where the phrase says. It does not prove that a different implementation reading the same 16 words derives the same wallet, because no second implementation of the format was used here; the legacy row has that comparison in scripts/two_wallet_check.py, and a polyseed has none",
+      "source": "docs/restore-matrix.md, the two-wallet comparison section"
+    },
+    {
+      "cell": "all four kinds",
+      "part": "behaviour on mainnet, and on a chain mature enough to hide amounts",
+      "why": "the chain here is a local, peerless stagenet node on a young hard fork. Nothing in this run says anything about mainnet, and the run never holds or moves real funds",
+      "source": "docs/status.md"
+    },
+    {
+      "cell": "polyseed-16",
+      "part": "the decoder's own validation",
+      "why": "the decoder did not say which published secret or vector it was checked against, so a decoder that agrees with the engine could still be agreeing with itself",
+      "source": "docs/restore-matrix.md, the decoder rule"
+    },
+    {
+      "cell": "polyseed-16",
+      "part": "an encrypted polyseed's passphrase on the chain",
+      "why": "the tree holds no published encrypted polyseed vector and this build does not encode one, so the encrypted-passphrase control was not run on the chain; the format half is held offline by tests/test_seedformats.py",
+      "source": "docs/restore-matrix.md"
+    }
+  ],
+  "cannot_be_trusted": [
+    {
+      "part": "the elapsed time and the block counts",
+      "why": "the chain is a throwaway regtest node with fixed difficulty 1 and no peers, so its block times and heights say nothing about a real network, and a run that is fast here can be slow or impossible on mainnet",
+      "source": "docs/restore-matrix.md"
+    },
+    {
+      "part": "the secret fingerprint as a statement about secrecy",
+      "why": "the fingerprint names a secret so two readings can be compared without printing one; it is an identity, not a proof that the secret is unknown to anyone else, and the phrase it names is a published test vector",
+      "source": "xzprv/seedformats.py fingerprint()"
+    },
+    {
+      "part": "the address the words derive, as absolute truth",
+      "why": "the address is what the decoder and the engine agree on; agreement between two implementations is strong evidence and is still not the same as the format's spec, and a third implementation could disagree with both",
+      "source": "docs/restore-matrix.md, 'What this does not prove'"
+    },
+    {
+      "part": "the birthday restore as proof that no height is needed",
+      "why": "the phrase carries a birthday, and on a chain this young a restore that ignores it and a restore that uses it scan the same blocks; the check is weak here and would need a chain with history before the birthday to mean more",
+      "source": "docs/restore-matrix.md"
+    },
+    {
+      "part": "anything about a released wallet or about mainnet",
+      "why": "this runs on a build of monero master, which is in no release, and on a private chain: nothing here transfers to a released binary, to stagenet, or to mainnet, and the pinned release refuses a 16-word phrase outright",
+      "source": "docs/restore-matrix.md, 'Why no release fills the polyseed cell'"
+    }
+  ],
+  "reproduce": {
+    "workflow": ".github/workflows/polyseed-master.yml",
+    "dispatch": "gh workflow run polyseed-master.yml -f monero_ref=a9f6afe1de960868c6ca5c0bd256b63d8ab7a1ff",
+    "monero_refetch": "git clone https://github.com/monero-project/monero.git && git checkout a9f6afe1de960868c6ca5c0bd256b63d8ab7a1ff",
+    "cell": "XZPRV_MONERO_BIN=monero-master/build/bin python3 scripts/polyseed_matrix_cell.py --provenance polyseed-provenance.json --source-proof polyseed-source.json --evidence-out evidence/polyseed-cell-master-<xzprv sha7>-<monero sha7>.json"
+  }
+}

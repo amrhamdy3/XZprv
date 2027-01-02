@@ -110,15 +110,23 @@ class ProvenLabelTests(unittest.TestCase):
     def cell(self, cell_id):
         return next(cell for cell in xmr_matrix.CELLS if cell.id == cell_id)
 
-    def test_a_restore_cell_with_passing_checks_is_proven(self):
+    def test_a_restore_cell_with_its_whole_set_passing_is_proven(self):
         checks = xmr_matrix.Checks()
-        checks.record("legacy_seed_restores_the_address_the_chain_paid", True, "matches")
+        for name in xmr_matrix.CELL_CHECK_SETS["legacy-25"]:
+            checks.record(name, True, "matches")
         report = xmr_matrix._cell_report(self.cell("legacy-25"), checks, {})
         self.assertEqual(report["status"], "proven")
 
+    def test_a_cell_that_records_fewer_checks_than_its_shape_is_failed(self):
+        checks = xmr_matrix.Checks()
+        checks.record("legacy_seed_restores_the_address_the_chain_paid", True, "matches")
+        report = xmr_matrix._cell_report(self.cell("legacy-25"), checks, {})
+        self.assertEqual(report["status"], "failed")
+
     def test_the_polyseed_cell_records_a_refusal_and_is_not_proven(self):
         checks = xmr_matrix.Checks()
-        checks.record("the_pinned_engine_refuses_a_polyseed_and_says_why", True, "refused")
+        for name in xmr_matrix.REFUSAL_CHECK_SETS["polyseed-16"]:
+            checks.record(name, True, "refused")
         report = xmr_matrix._cell_report(self.cell("polyseed-16"), checks, {})
         self.assertEqual(report["status"], "refusal recorded")
         self.assertNotEqual(report["status"], "proven")
@@ -138,8 +146,8 @@ class ProvenLabelTests(unittest.TestCase):
 
         self.assertEqual([cell.id for cell in xmr_matrix.CELLS if not cell.proves_a_restore], [])
         refusal = xmr_matrix.Checks()
-        refusal.record("the_pinned_engine_refuses_a_polyseed_and_says_why", True, "refused")
-        refusal.record("a_refused_polyseed_leaves_no_wallet_behind", True, "nothing left")
+        for name in xmr_matrix.REFUSAL_CHECK_SETS["polyseed-16"]:
+            refusal.record(name, True, "refused")
         cell = next(item for item in xmr_matrix.CELLS if item.id == "polyseed-16")
         self.assertEqual(xmr_matrix._cell_report(cell, refusal, {})["status"], "refusal recorded")
 

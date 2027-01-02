@@ -122,7 +122,7 @@ class FakeWalletRpc:
     def _create_wallet(self, params: dict) -> dict:
         seed = " ".join(seedformats.WORDS[: seedformats.LEGACY_WORDS])
         name = str(params["filename"])
-        self.wallets[name] = {"seed": seed, "address": self._address_for(seed)}
+        self.wallets[name] = {"seed": seed, "address": self._address_for(seed), "restore_height": 0}
         self._write(name)
         self._open(name)
         return {}
@@ -138,12 +138,17 @@ class FakeWalletRpc:
                 "failed verification'}"
             )
         name = str(params["filename"])
-        address = self._address_for(seed)
+        address = self._address_for(seed + str(params.get("seed_offset") or ""))
         if len(seed.split()) == seedformats.POLYSEED_WORDS:
             self.polyseed_restores += 1
             if self.drifts_on_restore and self.polyseed_restores > 1:
                 address = address_for(seed + " a different wallet")
-        self.wallets[name] = {"seed": seed, "address": address}
+        self.wallets[name] = {
+            "seed": seed,
+            "address": address,
+            "restore_height": height,
+            "refreshed": False,
+        }
         self._write(name)
         self._open(name)
         return {}
@@ -157,6 +162,8 @@ class FakeWalletRpc:
         return {}
 
     def _refresh(self, params: dict) -> dict:
+        if self.open_wallet:
+            self.wallets[self.open_wallet]["refreshed"] = True
         return {"busy": False}
 
     def _query_key(self, params: dict) -> dict:
@@ -165,8 +172,16 @@ class FakeWalletRpc:
     def _get_address(self, params: dict) -> dict:
         return {"address": self.wallets[self.open_wallet]["address"]}
 
+    def _rows(self) -> list[dict]:
+        wallet = self.wallets[self.open_wallet]
+        if not wallet.get("refreshed", True):
+            return []
+        return [
+            row for row in self.paid_to(wallet["address"]) if int(row["height"]) >= wallet["restore_height"]
+        ]
+
     def _get_balance(self, params: dict) -> dict:
-        rows = self.paid_to(self.wallets[self.open_wallet]["address"])
+        rows = self._rows()
         total = sum(int(row["amount"]) for row in rows)
         unlocked = sum(
             int(row["amount"]) for row in rows if self.tip - int(row["height"]) + 1 >= COINBASE_UNLOCK_BLOCKS
@@ -174,7 +189,7 @@ class FakeWalletRpc:
         return {"balance": total, "unlocked_balance": unlocked}
 
     def _get_transfers(self, params: dict) -> dict:
-        rows = self.paid_to(self.wallets[self.open_wallet]["address"])
+        rows = self._rows()
         return {"in": [{"txid": row["txid"], "amount": row["amount"], "height": row["height"]} for row in rows]}
 
     def _get_info(self, params: dict) -> dict:
@@ -217,9 +232,16 @@ class CellHarness(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def run_cell(self, *, blocks: int = CELL_BLOCKS):
+    def run_cell(self, *, blocks: int = CELL_BLOCKS, decoder: dict | None = "default", controls=None):
+        # The proven shape needs an expectation that is not the engine, so the
+        # default here is a scripted decoder that names the address this double's
+        # engine derives. Pass decoder=None for the engine-only diagnostic shape.
+        if decoder == "default":
+            decoder = {"address": address_for(xmr_matrix.POLYSEED_CELL_PHRASE), "name": "a scripted decoder"}
         checks = xmr_matrix.Checks()
-        detail = xmr_matrix.cell_polyseed(self.chain, checks, blocks=blocks)
+        detail = xmr_matrix.cell_polyseed(
+            self.chain, checks, blocks=blocks, decoder=decoder, controls=controls
+        )
         cell = next(item for item in xmr_matrix.CELLS if item.id == "polyseed-16")
         return checks, detail, xmr_matrix._cell_report(cell, checks, detail)
 
@@ -232,16 +254,10 @@ class AReadingEngineTests(CellHarness):
         self.assertEqual(checks.failed, [], report["checks"])
         self.assertEqual(report["status"], "proven")
         self.assertTrue(detail["engine_reads_polyseed"])
-        names = [row["check"] for row in checks.rows]
-        for expected in (
-            "polyseed_engine_reads_the_format",
-            "polyseed_restore_returns_the_address_the_chain_paid",
-            "polyseed_restore_balance_equals_the_chain_coinbase",
-            "polyseed_restore_names_the_coinbase_transactions",
-            "the_polyseed_comparison_can_fail",
-            "polyseed_restore_needs_no_height_from_the_user",
-        ):
-            self.assertIn(expected, names)
+        names = {row["check"] for row in checks.rows}
+        # The exact set, not a subset: a cell that stops recording a check is a
+        # failed report, not a smaller proof.
+        self.assertEqual(names, set(xmr_matrix.CELL_CHECK_SETS["polyseed-16"]))
 
     def test_the_expected_balance_is_the_coinbase_this_cell_mined_and_no_one_else_s(self):
         # Blocks mined before the cell belong to another wallet: a cell that
@@ -283,6 +299,103 @@ class AReadingEngineTests(CellHarness):
         self.assertNotIn(xmr_matrix.POLYSEED_VECTOR, repr(detail))
 
 
+class TheControlsTests(CellHarness):
+    """Every control has to be observed failing, in the same pipeline as the cell."""
+
+    def test_every_control_is_observed_failing_and_recorded_with_its_message(self):
+        controls = xmr_matrix.Controls()
+        _checks, detail, _report = self.run_cell(controls=controls)
+        self.assertEqual(controls.unobserved, [])
+        self.assertEqual(set(detail["controls_run"]), set(xmr_matrix.CONTROL_DESCRIPTIONS))
+        for row in controls.rows:
+            self.assertTrue(row["observed_failed"], row["control"])
+            self.assertTrue(row["observed"], row["control"])
+            self.assertTrue(row["detail"], row["control"])
+
+
+class ADecoderThatIsNotTheEngineTests(CellHarness):
+    """The expectation comes from the decoder, which is the defect being fixed.
+
+    The cell used to take the address it mined and compared against from the
+    engine's own first restore of the same phrase, so it would have passed just
+    as well if the engine misread the format the same way twice. These tests hold
+    the shape that replaces it: the decoder names the address, the chain is paid
+    there, and the engine has to reach it.
+    """
+
+    def test_the_chain_is_paid_at_the_address_the_decoder_names(self):
+        decoder = {"address": address_for(xmr_matrix.POLYSEED_CELL_PHRASE), "name": "a scripted decoder"}
+        checks, detail, report = self.run_cell(decoder=decoder)
+        self.assertEqual(checks.failed, [], report["checks"])
+        self.assertEqual(report["status"], "proven")
+        names = [row["check"] for row in checks.rows]
+        self.assertIn("polyseed_decoder_derives_the_address_the_engine_restores", names)
+        self.assertTrue(detail["decoder"]["agrees_with_the_engine"])
+        self.assertEqual(detail["expected_address"], decoder["address"])
+        self.assertIn("decoder", detail["expected_address_source"])
+        self.assertIn(decoder["address"], [row["address"] for row in self.rpc.blocks])
+
+    def test_a_decoder_that_names_another_address_fails_the_cell_and_names_both(self):
+        wrong = "5decoderaddress" + "0" * 60
+        checks, _detail, report = self.run_cell(decoder={"address": wrong, "name": "a scripted decoder"})
+        row = next(
+            item
+            for item in checks.rows
+            if item["check"] == "polyseed_decoder_derives_the_address_the_engine_restores"
+        )
+        self.assertFalse(row["ok"])
+        self.assertIn(wrong, row["detail"])
+        self.assertIn(address_for(xmr_matrix.POLYSEED_CELL_PHRASE), row["detail"])
+        self.assertEqual(report["status"], "failed")
+
+    def test_the_same_wallet_on_another_network_is_not_a_derivation_defect(self):
+        """A prefix difference is a network fact, not a wrong wallet.
+
+        The engine's own reading picks which published form this chain uses, and
+        the check is that it is one of them; both strings are recorded with the
+        network each decodes to, so a reader can see which one ran.
+        """
+
+        wallet = address_for(xmr_matrix.POLYSEED_CELL_PHRASE)
+        decoder = {
+            "address": "4mainnet-form",
+            "addresses": {"mainnet": "4mainnet-form", "stagenet": wallet, "testnet": "9testnet-form"},
+            "name": "a scripted decoder",
+        }
+        checks, detail, report = self.run_cell(decoder=decoder)
+        self.assertEqual(checks.failed, [], report["checks"])
+        self.assertEqual(report["status"], "proven")
+        self.assertEqual(detail["network_form"], "stagenet")
+        self.assertEqual(detail["published_forms"]["stagenet"], wallet)
+        self.assertEqual(detail["expected_address"], wallet)
+
+    def test_a_decoder_whose_wallet_is_on_no_published_form_fails(self):
+        decoder = {
+            "address": "4mainnet-form",
+            "addresses": {"mainnet": "4mainnet-form", "stagenet": "5another-wallet"},
+            "name": "a scripted decoder",
+        }
+        checks, detail, report = self.run_cell(decoder=decoder)
+        row = next(
+            item
+            for item in checks.rows
+            if item["check"] == "polyseed_decoder_derives_the_address_the_engine_restores"
+        )
+        self.assertFalse(row["ok"])
+        self.assertEqual(detail["network_form"], "not one of the published forms")
+        self.assertEqual(report["status"], "failed")
+
+    def test_without_a_decoder_the_report_says_the_expectation_came_from_the_engine(self):
+        checks, detail, report = self.run_cell(decoder=None)
+        self.assertIsNone(detail["decoder"])
+        self.assertIn("engine's own reading", detail["expected_address_source"])
+        names = [row["check"] for row in checks.rows]
+        self.assertNotIn("polyseed_decoder_derives_the_address_the_engine_restores", names)
+        # Not proven, and the missing check is what says why: a short set is a
+        # failed report, not a smaller proof.
+        self.assertEqual(report["status"], "failed")
+
+
 class ARestoreOfAnotherWalletTests(CellHarness):
     """The comparison must fail, and name both wallets, when the restore differs."""
 
@@ -297,7 +410,7 @@ class ARestoreOfAnotherWalletTests(CellHarness):
         )
         self.assertFalse(row["ok"])
         self.assertIn("two different wallets", row["detail"])
-        self.assertIn(address_for(xmr_matrix.POLYSEED_VECTOR), row["detail"])
+        self.assertIn(address_for(xmr_matrix.POLYSEED_CELL_PHRASE), row["detail"])
         self.assertEqual(report["status"], "failed")
 
     def test_a_failing_cell_is_never_called_proven(self):
@@ -348,13 +461,20 @@ class StatusTests(unittest.TestCase):
 
     def test_refusal_checks_alone_are_a_refusal(self):
         checks = xmr_matrix.Checks()
-        checks.record("the_pinned_engine_refuses_a_polyseed_and_says_why", True, "refused")
+        for name in xmr_matrix.REFUSAL_CHECK_SETS["polyseed-16"]:
+            checks.record(name, True, "refused")
         self.assertEqual(xmr_matrix.cell_status(self.cell(), checks), "refusal recorded")
 
-    def test_a_restore_check_makes_the_same_cell_proven(self):
+    def test_the_full_restore_set_makes_the_cell_proven(self):
+        checks = xmr_matrix.Checks()
+        for name in xmr_matrix.CELL_CHECK_SETS["polyseed-16"]:
+            checks.record(name, True, "matches")
+        self.assertEqual(xmr_matrix.cell_status(self.cell(), checks), "proven")
+
+    def test_a_short_set_is_a_failed_report_not_a_smaller_proof(self):
         checks = xmr_matrix.Checks()
         checks.record("polyseed_restore_returns_the_address_the_chain_paid", True, "matches")
-        self.assertEqual(xmr_matrix.cell_status(self.cell(), checks), "proven")
+        self.assertEqual(xmr_matrix.cell_status(self.cell(), checks), "failed")
 
     def test_no_checks_at_all_is_failed_not_proven(self):
         self.assertEqual(xmr_matrix.cell_status(self.cell(), xmr_matrix.Checks()), "failed")
