@@ -29,6 +29,12 @@ Four rules, each of them a refusal rather than a guess:
   ``None`` for the one answer that means the height is past the tip, and raises
   ``ChainUnavailable`` for every other error, so "the node could not answer" can
   never read as "there is no such block".
+* **An amount the chain does not show is not an amount the chain shows.** On a
+  RingCT transaction every output carries an amount of zero and the real value
+  lives in ``rct_signatures``, which only the wallet's own keys open. A coinbase
+  output is the exception: its amount is in the clear at every fork. The adapter
+  answers which of the two an output is, so a claim's ``amount_source`` is decided
+  by the module that owns chain facts rather than by whoever wrote the caller.
 * **Nothing is cached across a question it could have changed the answer to.**
   A hash and a transaction list for a height are stable once a block is buried, so
   they are cached. Absence is not cached, and neither is ``get_info``: a height
@@ -56,6 +62,11 @@ NETWORK_BY_NETTYPE = {
     "mainnet": "mainnet",
     "testnet": "testnet",
     "stagenet": "stagenet",
+    # monerod calls a regtest chain a fakechain: that is the string it reports for
+    # --regtest, and the claim's vocabulary calls the same chain regtest. Without
+    # this line a claim sealed on a regtest chain could never be checked against
+    # the node that made it, which is how the live run found it.
+    "fakechain": "regtest",
     "regtest": "regtest",
 }
 
@@ -103,8 +114,26 @@ def _post(address: str, method: str, params: Mapping[str, Any] | None, timeout: 
     body = json.dumps({"jsonrpc": "2.0", "id": "0", "method": method, "params": dict(params or {})}).encode(
         "utf-8"
     )
+    return _exchange(f"http://{address}/json_rpc", body, timeout, address)
+
+
+def _post_plain(address: str, method: str, params: Mapping[str, Any] | None, timeout: float) -> dict:
+    """A daemon method served at its own path instead of under ``/json_rpc``.
+
+    ``get_transactions`` is one: monerod answers it at ``/get_transactions`` with
+    the parameters as the whole body, and posting a JSON-RPC envelope to that path
+    gets an answer that carries no transactions at all.
+    """
+
+    body = json.dumps(dict(params or {})).encode("utf-8")
+    return _exchange(f"http://{address}/{method}", body, timeout, address)
+
+
+def _exchange(url: str, body: bytes, timeout: float, address: str) -> dict:
+    """POST one body, and turn every transport failure into a refusal."""
+
     request = urllib.request.Request(
-        f"http://{address}/json_rpc",
+        url,
         data=body,
         headers={"Content-Type": "application/json"},
     )
@@ -162,6 +191,7 @@ class DaemonChain:
         self.timeout = timeout
         self._hashes: dict[int, str | None] = {}
         self._txids: dict[int, tuple[str, ...]] = {}
+        self._transactions: dict[str, Mapping[str, Any]] = {}
 
     # -- what the checks use ------------------------------------------------
     @property
@@ -245,6 +275,111 @@ class DaemonChain:
             txids = (coinbase,) + txids
         self._txids[height] = txids
         return txids
+
+    def transaction_json(self, txid: str) -> Mapping[str, Any]:
+        """One transaction's body, decoded by the node.
+
+        This is the third question the claim asks of a chain, and the only one
+        about a transaction rather than a block: an output's amount is either in
+        the clear in ``vout`` or it is not, and which one it is decides whether a
+        claim may call an amount a chain fact.
+
+        Cached per txid. A transaction's bytes are fixed once it is in a block, so
+        the only thing a second read could return is the same answer.
+        """
+
+        txid = str(txid)
+        cached = self._transactions.get(txid)
+        if cached is not None:
+            return cached
+        payload = _post_plain(
+            self.address,
+            "get_transactions",
+            {"txs_hashes": [txid], "decode_as_json": True, "split_transactions": False},
+            self.timeout,
+        )
+        error = payload.get("error")
+        if error:
+            code = error.get("code") if isinstance(error, dict) else None
+            message = error.get("message") if isinstance(error, dict) else str(error)
+            raise ChainUnavailable(
+                f"the node at {self.address} refused get_transactions: {code} {message}"
+            )
+        txs = payload.get("txs")
+        if not isinstance(txs, list):
+            raise ChainUnavailable(
+                f"the node at {self.address} answered get_transactions without a list of transactions"
+            )
+        if not txs:
+            # An empty list is the node saying it does not have this transaction.
+            # That is not an output with no amount: it is nothing to read.
+            raise ChainUnavailable(
+                f"the node at {self.address} does not have transaction {txid}, so it shows "
+                "nothing about that transaction's outputs"
+            )
+        entry = txs[0]
+        if not isinstance(entry, Mapping):
+            raise ChainUnavailable(
+                f"the node at {self.address} answered transaction {txid} as a "
+                f"{type(entry).__name__}, not an object"
+            )
+        raw = entry.get("as_json")
+        if not isinstance(raw, str):
+            raise ChainUnavailable(
+                f"the node at {self.address} answered transaction {txid} without its json body"
+            )
+        try:
+            parsed = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise ChainUnavailable(
+                f"the node at {self.address} answered transaction {txid} with a body that is not "
+                f"JSON: {exc}"
+            ) from exc
+        if not isinstance(parsed, dict):
+            raise ChainUnavailable(
+                f"the node at {self.address} answered transaction {txid} with a "
+                f"{type(parsed).__name__}, not an object"
+            )
+        self._transactions[txid] = parsed
+        return parsed
+
+    def output_amount_visible(self, txid: str, index: int) -> bool:
+        """Whether the chain itself shows the amount of this output.
+
+        On a chain before RingCT an output carries its amount in the clear, and a
+        coinbase output carries it in the clear at every fork, because a miner has
+        to be able to add up what it was paid. A RingCT output carries zero there
+        and its real amount in ``rct_signatures``, encrypted to the wallet's own
+        keys: the chain shows that the output exists and who can open it, not what
+        it holds.
+
+        False therefore means "the chain does not show this amount", which is the
+        conservative answer and the one a claim records as ``wallet-decryption``.
+        It never means "this output is worth nothing".
+        """
+
+        index = int(index)
+        if index < 0:
+            raise ChainUnavailable(f"an output index cannot be negative, and {index} is")
+        body = self.transaction_json(txid)
+        vout = body.get("vout")
+        if not isinstance(vout, list):
+            raise ChainUnavailable(
+                f"the node at {self.address} answered transaction {txid} without a vout array"
+            )
+        if index >= len(vout):
+            raise ChainUnavailable(
+                f"transaction {txid} has {len(vout)} output(s), and the receipt names output "
+                f"{index}: the chain cannot show an amount for an output that is not there"
+            )
+        entry = vout[index]
+        if not isinstance(entry, Mapping):
+            raise ChainUnavailable(
+                f"the node at {self.address} answered output {index} of transaction {txid} as a "
+                f"{type(entry).__name__}, not an object"
+            )
+        amount = entry.get("amount")
+        return isinstance(amount, int) and not isinstance(amount, bool) and amount > 0
 
     def info(self) -> NodeInfo:
         payload = self._call("get_info", {})

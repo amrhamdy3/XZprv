@@ -308,7 +308,8 @@ def _amount_note(claim: claim_module.Claim) -> str:
         f"{len(outputs)} receipt(s) claimed: {visible} carry an amount the chain shows, "
         f"{len(outputs) - visible} carry an amount the wallet decrypted. The chain check anchors the "
         "transaction and the block; it does not confirm a decrypted amount, and this report does not "
-        "call one a chain fact."
+        "call one a chain fact. A receipt's index is the wallet's attribution rather than a position "
+        "the chain confirms, and the restore comparison is what checks it."
     )
 
 
