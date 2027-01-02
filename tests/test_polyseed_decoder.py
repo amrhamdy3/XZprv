@@ -33,6 +33,7 @@ engine's restore instead of with another run of this decoder.
 from __future__ import annotations
 
 import ast
+import datetime
 import importlib.util
 import json
 import subprocess
@@ -118,6 +119,21 @@ MONERO_FUNCTIONAL_ADDRESS = (
 )
 MONERO_FUNCTIONAL_SPEND_UNREDUCED = (
     "65074f82f608601d9cd8f470b4cb5bc7609ac3bcd4bd6385a0ff3c6f8718539e"
+)
+
+# --- monero master's own wallet -------------------------------------------
+#
+# A phrase monero master (a9f6afe1) created a wallet from and restored, on a
+# regtest chain: the keys below are the engine's own output, which is the one
+# anchor here that comes from the software a user actually runs. The engine's
+# chain used the stagenet network byte; the address recorded is the mainnet one
+# for the same key material, because the network byte is not part of the key.
+ENGINE_PHRASE = "rescue spoil hammer stand demise excuse armed tent blind ready very miracle muffin rail thrive clever"
+ENGINE_SPEND_KEY = "379c30e26f9aa8dee5ce9a94ea41abcdd0e7cbd174686392645a62a22447280e"
+ENGINE_VIEW_KEY = "fd2195eba3204573dfd27152b72d5ee8b341ed94706f9c33370c7372fa586f06"
+ENGINE_BIRTHDAY = 1798812252
+ENGINE_MAINNET_ADDRESS = (
+    "49BhfcAuh1xfMqDPiSwvSyf8iogtdJ6LR2ri39TZ928QAZHfeVYj493NMPSXf5wn62cw3MuRg91o4DXBxZEkF2oa4EnQWmN"
 )
 
 # --- addresses --------------------------------------------------------------
@@ -305,6 +321,18 @@ class PublishedVectorTests(unittest.TestCase):
             unreduced % self.pd._L,
             "the reported spend secret and the decoder's are the same scalar; one is not reduced",
         )
+
+    def test_the_engine_phrase_derives_the_engines_keys(self) -> None:
+        derived = self.derive(ENGINE_PHRASE)
+        self.assertEqual(derived["spend_secret_key"], ENGINE_SPEND_KEY)
+        self.assertEqual(derived["view_secret_key"], ENGINE_VIEW_KEY)
+        stamp = datetime.datetime.strptime(derived["birthday_utc"], "%Y-%m-%dT%H:%M:%SZ")
+        self.assertEqual(int(stamp.replace(tzinfo=datetime.timezone.utc).timestamp()), ENGINE_BIRTHDAY)
+        self.assertEqual(derived["address"], ENGINE_MAINNET_ADDRESS)
+        # The same key material under another network byte is a different string
+        # and the same wallet: the cell compares key material, not addresses.
+        self.assertNotEqual(self.derive(ENGINE_PHRASE, network="stagenet")["address"], ENGINE_MAINNET_ADDRESS)
+        self.assertEqual(self.derive(ENGINE_PHRASE, network="stagenet")["spend_secret_key"], ENGINE_SPEND_KEY)
 
     def test_the_jamtis_phrase_gives_tevardors_published_key(self) -> None:
         derived = self.derive(JAMTIS_PHRASE)
