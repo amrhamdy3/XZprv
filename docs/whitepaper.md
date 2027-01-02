@@ -2,7 +2,7 @@
 
 Canonical English text. The Arabic translation is `docs/whitepaper.ar.md` and is generated from this file; where they differ, this one is right.
 
-Draft for the project repository. Describes `main` at `9719c02` (2 January 2027): `v0.4.4` at `b37ac43`, the polyseed decoder at `de80ffd`, the documentation change at `8edb32c`, and the polyseed cell proven at `e81f368` with its evidence file committed at `9719c02`. The audit behind this paper was made on `9ad3406`, the audited tree; `git diff 9ad3406..b37ac43` touches only CHANGELOG, QUICKSTART, README, docs/security-model.md, docs/status.md, pyproject.toml and xzprv/\_\_init\_\_.py, and the two commits after it add the decoder and this documentation. Every claim that rests on a measurement carries its source; the lists behind the composite figure are in `docs/claims-and-coverage.md`, added in `8edb32c`, the merge commit that also corrects `docs/status.md` line 29. Unproven things are marked unproven in the sentence that states them.
+Draft for the project repository. Describes `main` at `a990d26` (2 January 2027): `v0.4.4` at `b37ac43`, the polyseed decoder at `de80ffd`, the documentation change at `8edb32c`, and the polyseed cell proven at `e81f368` with its evidence file committed at `d6f834b`. The audit behind this paper was made on `9ad3406`, the audited tree; `git diff 9ad3406..b37ac43` touches only CHANGELOG, QUICKSTART, README, docs/security-model.md, docs/status.md, pyproject.toml and xzprv/\_\_init\_\_.py, and the two commits after it add the decoder and this documentation. Every claim that rests on a measurement carries its source; the lists behind the composite figure are in `docs/claims-and-coverage.md`, added in `8edb32c`, the merge commit that also corrects `docs/status.md` line 29. Unproven things are marked unproven in the sentence that states them.
 
 > **Status.** Experimental. Not audited by anyone outside the project. The desktop binaries are unsigned. Mainnet is reachable only with an explicit opt-in and has never been tested. No wallet here holds or moves real funds. Nothing in this document is a claim of production readiness.
 
@@ -109,7 +109,7 @@ Nobody outside this project has reviewed the code, the container format or the c
 
 Stagenet is the default. Mainnet is reachable only with `--accept-mainnet-risk`, and sending on it has never been tested. The launch build described in section 5 disables the path outright, so that nobody can lose funds on a route this project has not exercised.
 
-### 4.3 macOS and Windows binaries are unverified by us
+### 4.3 The desktop builds run in CI; what does not run there is the offline suite
 
 The release workflow builds a one-file binary for four platforms, and since commit `ee1496f` CI rebuilds the three desktop ones on every push and runs each on its own machine: six console checks per build plus a sealed backup sealed and opened again on the machine, 27 to 81 seconds per job in the run I checked. That is a real run, not a compile, and it is stronger than the release-only check this section described before. Two limits stay. First, the jobs use `macos-15` and `macos-15-intel` because `macos-14` and `macos-13` are unavailable on the account, and the arm64 pool was flaky once - queued for sixteen minutes, cancelled, then green on re-run - so a red arm64 job is worth one re-run before it is believed. Second, the offline unittest suite still does not run on macOS or Windows: parts of it assert POSIX file modes. The binaries are unsigned, so both macOS and Windows warn on first run.
 
@@ -128,19 +128,68 @@ A wrong polyseed passphrase produces a phrase that still validates, with a diffe
   - No second wallet: the matrix compares one engine against the chain, not two wallets against each other.
   - The console's two screenshots are the same frame today, and `docs/status.md` says so rather than claiming two states.
 
-## 5\. Roadmap
+## 5\. Schedule, cadence and monitoring
 
-Dates are for our side of the work. Where a step depends on someone outside the project, the dependency is named and no date is promised past it.
+The dates here are the ones in the launch plan the project's owner already has. They are repeated so a reader can check this paper against the plan, and none of them has moved. Where a gate has already closed, the commit or run that closed it is named. Where a step depends on someone outside the project, the dependency is named and no date is promised past it.
 
-| When            | What ends it                                                                                                                                                                                                                                                                                                  |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 16-23 Jan 2027  | Foundation closed: `v0.4.4` was tagged on 2 January, and its binaries have not yet been run off CI by a person; still to come are the docs-evidence drift gate and a published security channel (`SECURITY.md` does not exist today)                                                                          |
-| 24 Jan - 6 Feb  | A build whose inputs can be verified, with a published key and signed checksums; the external-review package ready                                                                                                                                                                                            |
-| 7-13 Feb        | Scope decisions written down: F-Droid out of the launch, mainnet off in the launch build; the project site is moving to a real domain, work in progress, and it is not a launch gate                                                                                                                          |
-| 14 Feb - 6 Mar  | Release candidate, then two weeks of fixes only, with every number in the statement regenerated from evidence                                                                                                                                                                                                 |
-| **13 Mar 2027** | **Launch:** `v1.0.0`, signed checksums, a statement whose every claim carries a run link, matrix 4 of 4, mainnet disabled                                                                                                                                                                                     |
-| After launch    | Monthly patch (second Saturday), quarterly minor; the offset half of the decoder, which needs CryptoNight and is refused today, 10 Apr; signed desktop binaries and other seed formats 12 Jun; cross-wallet interoperability proof 10 Jul; external review and mainnet as gate sequences, F-Droid by decision |
-| 13 Mar 2028     | The whole plan re-measured and the new figure published, even if it is lower                                                                                                                                                                                                                                  |
+### 5.1 From today to launch
+
+Today is 2 January 2027 and this paper describes `main` at `a990d26`. The critical path starts on 16 January and runs seven weeks, plus a launch week: 16 January plus seven weeks plus one is Saturday 13 March 2027. Today therefore sits two weeks before the critical path begins, and the work done today is foundation work finished early, not a slip. Two items closed today that were on the foundation list: the whole suite now runs in CI with no skips (PR #102), and the claim lists behind this paper are corrected to what the runs show. That buys the first phase slack it did not have this morning and consumes none of the plan's fallbacks. The launch date is unchanged.
+
+| Phase | Dates | What closes it | Evidence a reader can check | State today |
+| --- | --- | --- | --- | --- |
+| L1 Foundation closed | 16-23 January 2027, with the items below closed early on 2 January | A published release with a green run; the docs-evidence drift gate; a published security channel | `v0.4.4` at `b37ac43`, release run `53290932420`; the polyseed cell proven at `e81f368` with its evidence file, run `51113816599`; the whole suite in CI since PR #102, 954 tests and 0 skipped, run `53316274530`; the drift gate that regenerates `evidence/restore-claim-live.json` and `evidence/restore-claim-hidden.json` and compares them on every push; the maintainer ran the published Linux binary by hand | Mostly closed. Still open: `SECURITY.md` and a published security channel do not exist, and the matrix's offset cell still has no independent derivation (section 4.4) |
+| L2 A build whose inputs can be verified | 24 January - 6 February 2027 | A build script that runs from a clean checkout; two builds on two machines compared by source and package hashes, not by the binary, because PyInstaller does not guarantee byte-identical output; a published GPG key; signed `SHA256SUMS`; a CI step that verifies the signature before publishing | The green run of that step and the key in the repository | Not started. Fallback: three days. If it is not done by 6 February the release ships with unsigned checksums and the statement says so; the launch is not moved for a signature |
+| L3 The external-review package | 24 January - 6 February 2027, in parallel with L2 | A published scope file saying what is reviewed and what is not, a pack for the reviewer, a list of candidates, a budget, a draft contract, and three requests for quote sent | The scope file and the sent requests | Not started. The review itself has no date until it is funded, and our side ends on 6 February |
+| L4 Scope decisions | 7-13 February 2027 | One written decision each: F-Droid out of the launch, because `main` does not produce an APK; the site, which is moving to a real domain and is not a launch gate and whose name is not stated before it is registered and running; Reddit out of the launch plan; mainnet disabled in the launch build. Plus `docs/ccs-readiness.md` updated | The commitment file and the updated doc | Not started. Fallback: two days |
+| L5 Release candidate | 14-20 February 2027 | Feature freeze; the statement written with every claim linked to a run or an evidence file; the unverified list reviewed item by item; `v1.0.0-rc1` tagged; a green run; the statement committed in the repository | The tag, the run and the file | Not started. Fallback: three days |
+| L6 Soak | 21 February - 6 March 2027 | Two weeks of fixes only, no new features; every defect fixed with a test that fails before it and passes after; every number in the statement regenerated from evidence after the last fix | `rc2` or the final tag, and a statement whose numbers are generated from files | Not started. Fallback: one week, and this is the first slack the plan spends if anything slips |
+| L7 Launch week | 7-13 March 2027 | `v1.0.0` tagged and released with seven files and a signed `SHA256SUMS`; every binary run on its own machine and the Linux one downloaded and run; the statement published; a forum thread and a Matrix room with links; the awesome-monero request sent; `docs/status.md` carrying the launch date and the unverified list | The release page, the runs, the statement and the links | Not started. Launch day is Saturday 13 March 2027 |
+
+### 5.2 After launch: the cadence
+
+The launch opens the road; it does not close the work. From 13 March 2027 the cadence below has dates, not intentions.
+
+| What | When | What it commits to |
+| --- | --- | --- |
+| Monthly patch | The second Saturday of each month. The first three: 10 April 2027, 8 May 2027, 12 June 2027 | Routine fixes, and any claim correction that does not qualify as out-of-band |
+| Minor release | Every three months: 10 July 2027, 9 October 2027, 8 January 2028 | New capability from the list below, with its own evidence |
+| Out-of-band release | On any one of four triggers: a security defect, a defect that breaks a restore, a claim found to be false, or a broken build or release | Shipped within 72 hours of confirmation |
+| A security report | Acknowledge within 48 hours, assess within 7 days, fix or a published plan within 30 days | A report with no published channel is a report that never arrives, which is why `SECURITY.md` is an L1 item and not a later one |
+| A broken release: a binary that does not run, or a wrong checksum | Within 72 hours | A fixed release, or the release withdrawn with a statement saying so |
+| A false claim in the documentation | Corrected within 7 days, with an entry in the changelog | Never edited silently: the entry says what was claimed and what is true |
+| An ordinary defect | The next monthly patch | A test that fails before the fix and passes after |
+| The whole plan re-measured | 13 March 2028 | The same items and the same weights, the new number published next to the difference and its cause, even if it is lower than today's |
+
+What is built after launch, with its dates:
+
+| Date | What ships | Why it matters to a user |
+| --- | --- | --- |
+| 10 April 2027 | An independent decoder for the offset and passphrase half, which needs CryptoNight and is refused today; a subaddress sweep that handles hundreds of addresses in one call | Someone who mistypes an offset needs a tool that says "this is a different wallet", not one that shows a zero balance |
+| 12 June 2027 | Signed desktop binaries; more seed formats read, including polyseed on a released engine and import from other wallets' formats | The first-run warning stops many people, and "unsigned" stays a permanent defect until it is fixed |
+| 10 July 2027 | A cross-wallet interoperability proof, one seed against a second independent implementation, published as evidence; the restore check as a CLI and a library another wallet can run on its own seed | The first question any user asks is whether this restores the wallet their other wallet restores |
+| Each opened by its own gate, no date before that | External review (package 6 February, sent to reviewers 20 March, report published within 30 days of receipt); mainnet (starts 30 days after the review ends); F-Droid (decision 13 February, application 8 May 2027 if the build is chosen) | These depend on money and on other people, so they are gates rather than dates on the launch path |
+
+### 5.3 Monitoring
+
+What is watched, how often, by what, and what it sets off. Everything marked manual is manual: there is no watcher process in this repository for the published binaries, the dependency advisories, the campaign or the forum.
+
+| What is watched | How often | By what | What it triggers |
+| --- | --- | --- | --- |
+| CI on `main`, including the docs-evidence drift gate and the test-count check | Every push and every pull request | GitHub Actions, `.github/workflows/ci.yml` | A red job blocks the next release until it is fixed |
+| The whole suite with the Monero binaries and a display | Every push and every pull request | `.github/workflows/full-suite.yml`, job "every test, no skips" | A red job means the 954 tests no longer all pass; nothing ships until they do |
+| The three desktop builds, each run on its own machine | Every push and every pull request | `.github/workflows/platform.yml` | A red macOS or Windows job is a build claim that no longer holds |
+| The current Monero release, probed with a published polyseed | Weekly, Mondays 06:17 UTC, and by hand | `.github/workflows/polyseed-release.yml`, which is scheduled | A release that reads polyseed turns the matrix's refusal cell into a provable restore; a release that changes the pinned behaviour is a 72-hour patch trigger |
+| Monero master, to see when the polyseed restore path reaches a release | By hand, when there is a reason to look | `.github/workflows/polyseed-master.yml`, manual dispatch | The day a release reads polyseed, the polyseed restore cell can be filled and the unverified list in section 6 changes |
+| The pinned engine `v0.18.5.5`, tarball SHA256 `143522112e46ff2a878e96986302da732fa51a34411e4a3a75e75c3775f82978` | On every run that uses it, cache hit or miss | `ci.yml` native job and `full-suite.yml` | A hash that does not match stops the job: either the pin is wrong or the tarball changed |
+| Published release binaries: download the Linux one, run it, check the checksums | Weekly | Manual | A binary that does not run, or a checksum that does not match, is an out-of-band trigger, 72 hours |
+| The dependency pins in `pyproject.toml` and the hash-pinned backup extra | On every push for the pins in use; by hand at each monthly patch for new versions and advisories | CI, and manual review | A pin that cannot be installed blocks the build; an advisory against a pinned version is an out-of-band trigger |
+| The arm64 macOS runner pool | As jobs run | GitHub's infrastructure, not ours | The pool was flaky once: queued for sixteen minutes, cancelled, green on re-run. A red arm64 job is re-run once before it is believed, and this is a fact about GitHub's pool, not about our code |
+| The claims in this paper and in `docs/status.md` | The test count on every push; the rest at every release; everything on 13 March 2028 | `scripts/update_test_count.py --check` in CI, and a manual re-measure | A claim that drifts fails the check or is corrected within 7 days with a changelog entry |
+| The CCS campaign and the issue tracker | The campaign weekly, the tracker daily | Manual | Funding changes what the plan can promise; the launch does not wait for it |
+| The forum thread and the Matrix room | Daily for the first month after launch, then weekly | Manual | A report of a restore that failed is a 72-hour trigger |
+
+What is automated is the four workflows above and the test-count check, and each is named by the file that runs it. What is not named there does not run by itself.
 
 ## 6\. How the numbers are measured
 
