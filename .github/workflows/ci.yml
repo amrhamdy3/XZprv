@@ -36,12 +36,12 @@ jobs:
           set -euo pipefail
           python -m unittest discover -s tests -t . -v 2>&1 | tee suite.log
           # Every test that can run here does run here: the extra is installed
-          # above, so only the 46 that need the Monero binaries and the 2 that
+          # above, so only the 47 that need the Monero binaries and the 2 that
           # need GTK skip. A different number means a module stopped being
           # collected, which a bare "OK" would not show.
           skipped="$(sed -n 's/.*(skipped=\([0-9]*\)).*/\1/p' suite.log | tail -1)"
-          if [ "${skipped:-none}" != "48" ]; then
-            echo "the suite ran with ${skipped:-no} skips, not 48: a module is not being collected"
+          if [ "${skipped:-none}" != "49" ]; then
+            echo "the suite ran with ${skipped:-no} skips, not 49: a module is not being collected"
             exit 1
           fi
 
@@ -197,7 +197,10 @@ jobs:
           BIN="$PWD/monero-x86_64-linux-gnu-v0.18.5.5"
           mkdir -p transcript
           : > transcript/transcript.txt
-          for cmd in "live-xmr --blocks 70" "live-ringct" "live-subaddress" "demo-wrong-offset"; do
+          # restore-matrix, live-seed and live-stagenet were run by nothing: no
+          # workflow set XZPRV_MONERO_BIN, so the only step that mentioned the
+          # live paths could only print "skipped". This job has the binaries.
+          for cmd in "live-xmr --blocks 70" "live-ringct" "live-subaddress" "demo-wrong-offset" "live-seed" "live-stagenet" "restore-matrix --blocks 61"; do
             echo "===== xzprv $cmd =====" | tee -a transcript/transcript.txt
             python -m xzprv $cmd --monero-bin "$BIN" 2>&1 | tee -a transcript/transcript.txt
             echo "===== exit 0 =====" | tee -a transcript/transcript.txt

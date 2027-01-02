@@ -120,6 +120,21 @@ class CommittedEvidenceTests(unittest.TestCase):
         self.assertEqual(self.completed.returncode, 0, self.completed.stderr)
         self.assertEqual(shape(self.committed), shape(self.fresh))
 
+    def test_every_meaning_in_the_committed_evidence_is_the_catalogue_s(self):
+        # The committed file is presented as a verbatim capture, so its prose has
+        # to be the prose the code prints today. It drifted once - the catalogue
+        # changed on 26 Dec and the file kept the older wording - and nothing
+        # compared these strings, only exit codes and failed check names.
+        from xzprv.restorecheck import CHECK_MEANINGS
+
+        stale = []
+        for case_name, case in self.committed["cases"].items():
+            for check in case["report"]["checks"]:
+                expected = CHECK_MEANINGS.get(check["name"])
+                if expected is not None and check["meaning"] != expected:
+                    stale.append((case_name, check["name"]))
+        self.assertEqual(stale, [], "the committed evidence carries prose the code no longer prints")
+
     def test_the_committed_evidence_still_says_no_node_was_contacted(self):
         self.assertTrue(self.committed["synthetic"])
         self.assertFalse(self.committed["node_contacted"])

@@ -33,12 +33,12 @@ jobs:
         run: |
           set -euo pipefail
           python -m unittest discover -s tests -t . -v 2>&1 | tee gate.log
-          # 48 is what skips on this runner with the extra installed: 46 need the
+          # 49 is what skips on this runner with the extra installed: 47 need the
           # Monero binaries and XZPRV_MONERO_BIN, which no workflow sets, and 2
           # need GTK. A different number means a module stopped being collected.
           skipped="$(sed -n 's/.*(skipped=\([0-9]*\)).*/\1/p' gate.log | tail -1)"
-          if [ "${skipped:-none}" != "48" ]; then
-            echo "the gate ran with ${skipped:-no} skips, not 48: something is not being collected"
+          if [ "${skipped:-none}" != "49" ]; then
+            echo "the gate ran with ${skipped:-no} skips, not 49: something is not being collected"
             exit 1
           fi
           make security

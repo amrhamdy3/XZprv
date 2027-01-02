@@ -142,6 +142,13 @@ class CapturedRunTests(unittest.TestCase):
                 "the captured run appears to contain a 25-word seed",
             )
 
+    def test_the_funded_restore_prints_the_seed_warning(self):
+        # d6bee13 added this warning to the restore's output on 29 Dec, four days
+        # after this run was captured, and nothing compared per-step stdout, so
+        # the committed file described a tree that no longer existed.
+        stdout = self.report["steps"][4]["stdout"]
+        self.assertIn("Nobody who can help you needs these words", stdout)
+
     def test_the_captured_run_was_offline_and_peerless(self):
         self.assertTrue(self.report["offline"])
         self.assertTrue(self.report["peerless"])
@@ -175,10 +182,40 @@ class LiveDemoTests(unittest.TestCase):
         self.assertEqual(step["balance_piconero"], xmr_demo.AMOUNT)
         self.assertEqual(step["address"], self.report["steps"][0]["address_with_offset"])
 
+    def test_each_step_prints_what_the_committed_run_printed(self):
+        committed = json.loads(EVIDENCE.read_text(encoding="utf-8"))
+        self.assertEqual(len(self.report["steps"]), len(committed["steps"]))
+        for fresh, old in zip(self.report["steps"], committed["steps"]):
+            self.assertEqual(
+                normalise_stdout(fresh.get("stdout") or ""),
+                normalise_stdout(old.get("stdout") or ""),
+                f"step {fresh.get('step')} prints something the committed run did not",
+            )
+
     def test_the_run_deleted_every_wallet_it_made(self):
         self.assertTrue(self.report["workdir_deleted"])
         self.assertEqual(self.report["wallet_files_left"], [])
 
+
+# Values a fresh run cannot reproduce: addresses, txids, heights, amounts, ports
+# and the run's own timestamps. Everything else is prose, and prose drift is what
+# this test is for.
+_NORMALISERS = (
+    (re.compile(r"\b[48][1-9A-HJ-NP-Za-km-z]{94}\b"), "<address>"),
+    (re.compile(r"\b[59][1-9A-HJ-NP-Za-km-z]{94}\b"), "<address>"),
+    (re.compile(r"\b[0-9a-f]{64}\b"), "<hex>"),
+    (re.compile(r"\b\d+ piconero\b"), "<amount>"),
+    (re.compile(r"height \d+"), "height <n>"),
+    (re.compile(r"127\.0\.0\.1:\d+"), "127.0.0.1:<port>"),
+)
+
+
+def normalise_stdout(text: str) -> str:
+    """A step's output with the values that change from run to run replaced."""
+
+    for pattern, replacement in _NORMALISERS:
+        text = pattern.sub(replacement, text)
+    return text
 
 def looks_like_a_seed(value: str) -> bool:
     """Whether a string reads as a 25-word seed, however it is laid out.
