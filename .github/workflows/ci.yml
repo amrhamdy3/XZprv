@@ -227,6 +227,53 @@ jobs:
           python scripts/restore_claim_live.py --monero-bin "$BIN" --chain ringct \
             --json-out evidence/restore-claim-hidden.json 2>&1 | tee -a transcript/transcript.txt
 
+      # A fresh run legitimately changes seeds, txids, addresses and timings, so a
+      # byte diff would only teach people to re-commit noise. What must not drift
+      # without the file being re-committed is the prose: the check names, their
+      # meanings and the top-level shape. That is what shipped a claim file
+      # describing a tree four days older than the code it came from.
+      - name: The regenerated claim files still say what the committed ones say
+        run: |
+          set -euo pipefail
+          for f in evidence/restore-claim-live.json evidence/restore-claim-hidden.json; do
+            git show "HEAD:$f" > "committed-$(basename "$f")"
+            python - "$f" "committed-$(basename "$f")" <<'PY'
+          import json, sys
+
+          def prose(path):
+              with open(path, encoding="utf-8") as handle:
+                  doc = json.load(handle)
+              names, meanings = set(), set()
+
+              def walk(node):
+                  if isinstance(node, dict):
+                      for key, value in node.items():
+                          if key == "name" and isinstance(value, str):
+                              names.add(value)
+                          elif key == "meaning" and isinstance(value, str):
+                              meanings.add(value)
+                          else:
+                              walk(value)
+                  elif isinstance(node, list):
+                      for item in node:
+                          walk(item)
+
+              walk(doc)
+              return sorted(doc), sorted(names), sorted(meanings)
+
+          fresh, committed = prose(sys.argv[1]), prose(sys.argv[2])
+          if fresh != committed:
+              print(f"{sys.argv[1]} has drifted from the committed copy:")
+              for label, new, old in zip(("top-level keys", "check names", "meanings"), fresh, committed):
+                  for item in sorted(set(new) - set(old)):
+                      print(f"  {label}: only in this run: {item!r}")
+                  for item in sorted(set(old) - set(new)):
+                      print(f"  {label}: only in the committed file: {item!r}")
+              sys.exit(1)
+          print(f"{sys.argv[1]}: same keys, check names and meanings as the committed copy")
+          PY
+          done
+
       - name: Put the verdict on the run summary
         if: always()
         run: |
