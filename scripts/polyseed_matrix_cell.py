@@ -57,7 +57,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from xzprv.live import xmr_matrix  # noqa: E402
+from xzprv.live import polyseed_evidence, xmr_matrix  # noqa: E402
 from xzprv.live.xmr_testnet import ChainFacts  # noqa: E402
 
 BLOCKS = xmr_matrix.POLYSEED_BLOCKS
