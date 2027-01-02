@@ -10,9 +10,12 @@
 #
 # This workflow closes that gap on every push and every pull request: the same
 # one-file build, and the same smoke test release.yml runs before it publishes,
-# on macOS arm64, macOS x86_64 and Windows. The console commands the paper quotes
-# are run from the built binary rather than from the checkout, and each one is
-# counted, so "it ran here" is a number in the run summary and not a claim.
+# on macOS arm64, macOS x86_64 and Windows, on the same three images release.yml
+# builds on. Those images are the point: the release proves them once, on the
+# afternoon of a tag, and this proves them on the tree in front of you. The
+# console commands the paper quotes are run from the built binary rather than
+# from the checkout, and each one is counted, so "it ran here" is a number in the
+# run summary and not a claim.
 #
 # What this does not do is run the offline unittest suite on those platforms.
 # Parts of that suite read POSIX file modes, which Windows does not have; running
@@ -36,9 +39,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
-      # macos-14 is the arm64 image and macos-13 the x86_64 one. They are not the
-      # images release.yml builds on, so a green release run cannot stand in for
-      # this job, and a broken runner image here is visible instead of hidden.
+      # macos-15 is the arm64 image and macos-15-intel the x86_64 one: the two
+      # images release.yml builds on. macos-14 and macos-13 are not available
+      # here - a job asking for macos-14 is cancelled with "The configuration
+      # 'macos-14-arm64-us-default' is not supported", and the macos-13 job never
+      # left the queue - so asking for them would be a job that cannot run.
       #
       # `backup` says whether this build bundles the sealed backup. It is false
       # for macos-x86_64 alone, and not by preference: cryptography publishes no
@@ -50,11 +55,11 @@ jobs:
       matrix:
         include:
           - name: macos-arm64
-            os: macos-14
+            os: macos-15
             platform: macos
             backup: true
           - name: macos-x86_64
-            os: macos-13
+            os: macos-15-intel
             platform: macos
             backup: false
           - name: windows-x64
@@ -116,6 +121,11 @@ jobs:
       # platform reports everything that is red on it instead of the first thing.
       - name: The smoke test release.yml runs before it publishes, on this machine
         run: |
+          # GitHub runs a bash step with -e, and a command that exits non-zero is
+          # exactly what most of these checks are looking for: `restore-matrix`
+          # has to exit 2. errexit is off here and every exit code is read
+          # explicitly, so one red command cannot end the step before the rest run.
+          set +e
           set -uo pipefail
           BIN="dist/xzprv"
           if [ -f "$BIN.exe" ]; then BIN="$BIN.exe"; fi
